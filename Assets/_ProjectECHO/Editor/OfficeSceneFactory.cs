@@ -115,9 +115,15 @@ namespace ProjectEcho.Editor
             var supports = Node("Support items", objects);
             foreach (var point in layout.supports)
             {
+                // Decoy, Smoke Bomb và Giáp dùng chung prefab "Stun Grenade Pickup" (SupportPickup tự tô màu theo loại).
                 string prefab = point.item == SupportItem.Emp ? "EMP Mine Pickup" : "Stun Grenade Pickup";
-                if (point.item == SupportItem.Armor) continue;
-                Instance<SupportPickup>(prefab, supports, point.position + Vector3.up * 0.65f, () => MakeSupport(point.item));
+                var pickup = Instance<SupportPickup>(prefab, supports, point.position + Vector3.up * 0.65f,
+                    () => MakeSupport(point.item == SupportItem.Emp ? SupportItem.Emp : SupportItem.Stun));
+                if (pickup.item != point.item)
+                {
+                    pickup.item = point.item;
+                    pickup.name = PlayerEquipment.ItemName(point.item) + " Pickup";
+                }
             }
 
             var doors = Node("Doors", objects);

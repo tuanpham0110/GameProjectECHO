@@ -5,7 +5,8 @@ namespace ProjectEcho
 {
     public enum EscalationPolicy { VersusValidData, HighestReached }
     public enum Skill { None, BurstSprint, Dash, HunterSensor }
-    public enum SupportItem { Emp, Stun, Armor }
+    // Thêm loại mới ở cuối để giữ nguyên giá trị đã serialize trong scene và layout (Emp = 0, Stun = 1, Armor = 2).
+    public enum SupportItem { Emp, Stun, Armor, Decoy, Smoke }
 
     [CreateAssetMenu(menuName = "Project ECHO/Level Rules")]
     public sealed class LevelRules : ScriptableObject
@@ -22,7 +23,8 @@ namespace ProjectEcho
         [Min(0)] public int captureLoss = 2;
         [Min(0)] public float captureSeconds = 1.2f;
         [Min(0)] public float spawnProtection = 1.5f;
-        public Skill[] playtestSkills = { Skill.BurstSprint };
+        [Tooltip("Chỉ dùng khi playtest: kỹ năng coi như đã mở dù hồ sơ chưa mở. Để trống trong bản bàn giao (GDD 8, Spec tình huống 1).")]
+        public Skill[] playtestSkills = Array.Empty<Skill>();
         public Skill completionUnlock = Skill.BurstSprint;
         [Tooltip("Mô tả vị trí Relay trong briefing và HUD.")] public string relayLocation = "phía nam phòng server";
         [Tooltip("Mô tả vị trí cổng thoát trong briefing và HUD.")] public string exitLocation = "sảnh lễ tân, logo AETHER";

@@ -11,11 +11,15 @@ namespace ProjectEcho
         [Min(0.1f)] public float sprintSpeed = 5;
         [Min(0.1f)] public float crouchSpeed = 1.7f;
         [Min(0.7f)] public float crouchHeight = 1.05f;
+        [Tooltip("Chiều cao thân khi Nằm nấp (GDD 2.2.2 Prone). Không nhỏ hơn 2 × bán kính CharacterController.")]
+        [Min(0.7f)] public float proneHeight = 0.7f;
         [Min(0.1f)] public float jumpHeight = 1.2f;
         [Min(0.1f)] public float gravity = 15;
         [Min(0.01f)] public float mouseSensitivity = 0.12f;
         [Min(0.1f)] public float interactionRange = 2.2f;
         [Min(1)] public float scannerExposure = 20;
+        [Tooltip("Gameplay Specification: tắt đèn trước 20 s thì đèn hồi chiêu 1 phút, tránh bật/tắt liên tục để reset bộ đếm.")]
+        [Min(0)] public float scannerCooldown = 60;
         [Min(0.1f)] public float scannerSignalRadius = 15;
         [Min(1)] public float burstMultiplier = 1.45f;
         [Min(0.1f)] public float burstDuration = 4;
@@ -34,5 +38,13 @@ namespace ProjectEcho
         [Min(0.1f)] public float stunSeconds = 5;
         [Min(0.1f)] public float enrageSeconds = 4;
         [Range(0, 1)] public float enrageBonus = 0.15f;
+        [Tooltip("GDD Draft mục 9: Hunter bỏ hướng đi hiện tại, chạy tới đập nát Decoy, mất khoảng 6 giây.")]
+        [Min(0.1f)] public float decoySeconds = 6;
+        [Tooltip("GDD Draft mục 9, Spec: Hunter trong khói mất phương hướng 3–4 giây.")]
+        [Min(0.1f)] public float smokeConfuseSeconds = 3.5f;
+        [Tooltip("Bán kính vùng khói. Tài liệu chưa quy định, giá trị khởi điểm để playtest.")]
+        [Min(0.5f)] public float smokeRadius = 3;
+        [Tooltip("Thời gian vùng khói tồn tại. Tài liệu chưa quy định, giá trị khởi điểm để playtest.")]
+        [Min(0.5f)] public float smokeSeconds = 8;
     }
 }

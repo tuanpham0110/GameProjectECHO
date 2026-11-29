@@ -1,26 +1,41 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectEcho
 {
     public sealed class SupportDevice : MonoBehaviour
     {
+        private static readonly List<SupportDevice> Clouds = new();
         private LevelManager level;
         private PlayerTuning tuning;
         private SupportItem item;
         private Vector3 velocity;
         private float fuse;
+        private bool deployed;
+        private float cloudRemaining;
+        private bool confusedHunter;
+
+        public SupportItem Item => item;
 
         public static void Spawn(LevelManager level, PlayerTuning tuning, SupportItem item, Vector3 position, Vector3 velocity)
         {
-            var node = GameObject.CreatePrimitive(item == SupportItem.Emp ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
-            node.name = item == SupportItem.Emp ? "EMP Mine" : "Stun Grenade";
+            var node = GameObject.CreatePrimitive(item switch
+            {
+                SupportItem.Emp => PrimitiveType.Cylinder,
+                SupportItem.Decoy => PrimitiveType.Cube,
+                _ => PrimitiveType.Sphere
+            });
+            node.name = PlayerEquipment.ItemName(item);
             node.layer = 2;
             node.GetComponent<Collider>().enabled = false;
             node.transform.SetPositionAndRotation(position, Quaternion.identity);
-            node.transform.localScale = item == SupportItem.Emp ? new Vector3(0.33f, 0.07f, 0.33f) : Vector3.one * 0.21f;
-            var tint = new MaterialPropertyBlock();
-            tint.SetColor("_BaseColor", item == SupportItem.Emp ? new Color(0.16f, 0.86f, 0.95f) : new Color(1, 0.56f, 0.17f));
-            node.GetComponent<Renderer>().SetPropertyBlock(tint);
+            node.transform.localScale = item switch
+            {
+                SupportItem.Emp => new Vector3(0.33f, 0.07f, 0.33f),
+                SupportItem.Decoy => new Vector3(0.22f, 0.14f, 0.22f),
+                _ => Vector3.one * 0.21f
+            };
+            Tint(node.GetComponent<Renderer>(), ItemColor(item));
             var device = node.AddComponent<SupportDevice>();
             device.level = level;
             device.tuning = tuning;
@@ -28,6 +43,43 @@ namespace ProjectEcho
             device.velocity = velocity;
             device.fuse = 0.9f;
         }
+
+        /// <summary>Màu nhận diện từng công cụ, dùng chung cho thiết bị đã ném và pickup trên map.</summary>
+        public static Color ItemColor(SupportItem item) => item switch
+        {
+            SupportItem.Emp => new Color(0.16f, 0.86f, 0.95f),
+            SupportItem.Decoy => new Color(0.78f, 0.36f, 1),
+            SupportItem.Smoke => new Color(0.55f, 0.58f, 0.6f),
+            SupportItem.Armor => new Color(0.32f, 0.9f, 0.45f),
+            _ => new Color(1, 0.56f, 0.17f)
+        };
+
+        public static void Tint(Renderer renderer, Color color)
+        {
+            if (renderer == null) return;
+            var tint = new MaterialPropertyBlock();
+            tint.SetColor("_BaseColor", color);
+            renderer.SetPropertyBlock(tint);
+        }
+
+        /// <summary>
+        /// GDD Draft mục 9: khói cắt đứt Line of Sight của Hunter. Spec: Hunter vẫn có đường nhìn không đi qua khói thì
+        /// khói không có tác dụng.
+        /// </summary>
+        public static bool SmokeBlocks(Vector3 from, Vector3 to)
+        {
+            foreach (var cloud in Clouds)
+            {
+                Vector3 center = cloud.transform.position;
+                float radius = cloud.tuning.smokeRadius;
+                Vector3 segment = to - from;
+                float t = segment.sqrMagnitude > 0.0001f ? Mathf.Clamp01(Vector3.Dot(center - from, segment) / segment.sqrMagnitude) : 0;
+                if ((from + segment * t - center).sqrMagnitude <= radius * radius) return true;
+            }
+            return false;
+        }
+
+        private void OnDisable() => Clouds.Remove(this);
 
         private void Update()
         {
@@ -46,6 +98,13 @@ namespace ProjectEcho
             }
 
             float delta = Time.deltaTime;
+            if (deployed)
+            {
+                if (item == SupportItem.Decoy) TickDecoy(hunter);
+                else if (item == SupportItem.Smoke) TickSmoke(hunter, delta);
+                return;
+            }
+
             fuse -= delta;
             velocity += Physics.gravity * delta;
             Vector3 step = velocity * delta;
@@ -57,6 +116,20 @@ namespace ProjectEcho
             else position += step;
             transform.position = position;
             if (fuse > 0) return;
+
+            switch (item)
+            {
+                case SupportItem.Decoy:
+                    Settle();
+                    level.game.Notify("Decoy phát tín hiệu giả. Hunter sẽ bỏ hướng đi để tới phá thiết bị.", 3);
+                    return;
+                case SupportItem.Smoke:
+                    Settle();
+                    MakeCloud();
+                    level.game.Notify("Bom khói: Hunter không nhìn xuyên qua vùng khói.", 3);
+                    return;
+            }
+
             bool inRange = InRange(hunter, position, tuning.stunRadius);
             bool stunned = inRange && hunter.ApplyStun(tuning.stunSeconds, tuning.enrageSeconds, tuning.enrageBonus);
             level.game.Notify(stunned ? $"Stun trúng: Hunter choáng {tuning.stunSeconds:0} s, sau đó nổi giận và nhanh hơn."
@@ -64,6 +137,60 @@ namespace ProjectEcho
                 : "Stun nổ trượt Hunter. Tiếng nổ có thể thu hút Hunter.", 3);
             level.EmitNoise(position, 15);
             Destroy(gameObject);
+        }
+
+        /// <summary>Dừng thiết bị trên mặt sàn bên dưới (nếu có) sau khi ném.</summary>
+        private void Settle()
+        {
+            deployed = true;
+            velocity = Vector3.zero;
+            if (Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, out var ground, 6, level.worldMask, QueryTriggerInteraction.Ignore))
+                transform.position = ground.point + Vector3.up * transform.localScale.y * 0.5f;
+        }
+
+        /// <summary>GDD Draft mục 9: Hunter bị đánh lừa hoàn toàn, bỏ hướng đi hiện tại để chạy tới phá Decoy.</summary>
+        private void TickDecoy(HunterBrain hunter)
+        {
+            if (hunter.LuredBy == this) return;
+            if (hunter.LuredBy == null) hunter.ApplyDecoy(this);
+        }
+
+        private void MakeCloud()
+        {
+            cloudRemaining = tuning.smokeSeconds;
+            Clouds.Add(this);
+            GetComponent<Renderer>().enabled = false;
+            // Placeholder như các thiết bị khác: vài khối cầu xám mờ đục tạo thành đám khói.
+            var color = ItemColor(SupportItem.Smoke);
+            float r = tuning.smokeRadius;
+            var offsets = new[] { Vector3.zero, new Vector3(0.45f, 0.1f, 0.2f), new Vector3(-0.4f, 0.15f, 0.3f), new Vector3(0.1f, 0.2f, -0.45f), new Vector3(-0.2f, 0.45f, -0.1f) };
+            foreach (var offset in offsets)
+            {
+                var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                puff.name = "Smoke puff";
+                puff.layer = 2;
+                puff.GetComponent<Collider>().enabled = false;
+                puff.transform.SetParent(transform, false);
+                puff.transform.position = transform.position + offset * r + Vector3.up * r * 0.35f;
+                // Cha đang co nhỏ (0,21) nên quy đổi để khối khói có đường kính ~1,25 × bán kính vùng khói.
+                puff.transform.localScale = new Vector3(r * 1.25f / transform.lossyScale.x, r * 1.25f / transform.lossyScale.y, r * 1.25f / transform.lossyScale.z);
+                var renderer = puff.GetComponent<Renderer>();
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Tint(renderer, color);
+            }
+        }
+
+        private void TickSmoke(HunterBrain hunter, float delta)
+        {
+            cloudRemaining -= delta;
+            if (cloudRemaining <= 0)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            float r = tuning.smokeRadius;
+            if (!confusedHunter && (hunter.transform.position - transform.position).sqrMagnitude <= r * r)
+                confusedHunter = hunter.ApplySmoke(tuning.smokeConfuseSeconds);
         }
 
         private bool InRange(HunterBrain hunter, Vector3 origin, float radius)

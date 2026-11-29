@@ -18,6 +18,8 @@ namespace ProjectEcho
         public InputAction UseItem { get; private set; }
         public InputAction SelectEmp { get; private set; }
         public InputAction SelectStun { get; private set; }
+        public InputAction SelectDecoy { get; private set; }
+        public InputAction SelectSmoke { get; private set; }
         public InputAction Pause { get; private set; }
 
         private void Awake()
@@ -40,6 +42,8 @@ namespace ProjectEcho
             UseItem.AddBinding("<Keyboard>/q");
             SelectEmp = Button("Select EMP", "1");
             SelectStun = Button("Select Stun", "2");
+            SelectDecoy = Button("Select Decoy", "3");
+            SelectSmoke = Button("Select Smoke", "4");
             Pause = Button("Pause", "escape");
         }
 

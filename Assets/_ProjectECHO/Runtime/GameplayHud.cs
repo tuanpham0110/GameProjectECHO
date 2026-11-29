@@ -15,6 +15,7 @@ namespace ProjectEcho
         private RectTransform hud;
         private RectTransform menu;
         private RectTransform relayFill;
+        private Image captureFade;
         private Text time;
         private Text progress;
         private Text objective;
@@ -71,6 +72,7 @@ namespace ProjectEcho
             if (!game.IsRunning) return;
 
             var mission = game.Mission;
+            captureFade.color = new Color(0, 0, 0, Mathf.SmoothStep(0, 0.92f, game.CaptureFade));
             int seconds = Mathf.CeilToInt(game.Timer.Remaining);
             time.text = $"{seconds / 60:00}:{seconds % 60:00}";
             time.color = seconds <= 30 ? new Color(1, 0.48f, 0.4f) : ink;
@@ -95,6 +97,8 @@ namespace ProjectEcho
             }
             else if (hunter.Current is HunterState.Stunned or HunterState.Recovery)
                 warning.text = $"HUNTER BỊ CHOÁNG {Mathf.CeilToInt(hunter.StunRemaining)}s  ·  " + warning.text;
+            if (hunter.LuredBy != null) warning.text = "HUNTER BỊ DECOY DỤ  ·  " + warning.text;
+            if (hunter.SmokeRemaining > 0) warning.text = $"HUNTER MẤT PHƯƠNG HƯỚNG {Mathf.CeilToInt(hunter.SmokeRemaining)}s  ·  " + warning.text;
             if (hunter.EmpRemaining > 0) warning.text = $"EMP: HUNTER CHẬM {Mathf.CeilToInt(hunter.EmpRemaining)}s  ·  " + warning.text;
             if (hunter.EnrageRemaining > 0)
             {
@@ -103,13 +107,14 @@ namespace ProjectEcho
             }
             var player = game.level.player;
             var equipment = player.equipment;
-            string emp = equipment.SelectedItem == SupportItem.Emp ? "› EMP" : "EMP";
-            string stun = equipment.SelectedItem == SupportItem.Stun ? "› Stun" : "Stun";
-            items.text = $"1  {emp} ×{game.Inventory.Count(SupportItem.Emp)}      2  {stun} ×{game.Inventory.Count(SupportItem.Stun)}      G  Dùng";
+            items.text = $"{Tool(1, SupportItem.Emp, "EMP")}    {Tool(2, SupportItem.Stun, "Stun")}    {Tool(3, SupportItem.Decoy, "Decoy")}    " +
+                $"{Tool(4, SupportItem.Smoke, "Khói")}    G  Dùng";
             if (game.Inventory.Count(SupportItem.Armor) > 0) items.text += $"    Giáp ×{game.Inventory.Count(SupportItem.Armor)}";
             string activity = equipment.SkillSeconds > 0
                 ? $"  ·  {(equipment.SkillActive ? "Hiệu lực" : "Hồi chiêu")} {Mathf.CeilToInt(equipment.SkillSeconds)}s" : "";
-            string scanner = !equipment.ScannerOn ? "tắt" : equipment.ScannerSignalled ? "bật · Hunter đã bắt sóng"
+            string scanner = !equipment.ScannerOn
+                ? equipment.ScannerCooldown > 0 ? $"hồi {Mathf.CeilToInt(equipment.ScannerCooldown)}s" : "tắt"
+                : equipment.ScannerSignalled ? "bật · Hunter đã bắt sóng"
                 : $"bật · phát tín hiệu sau {Mathf.CeilToInt(equipment.ScannerSignalIn)}s";
             skill.text = $"E  {SkillLabel(game.Equipped)}{activity}      T  Scanner {scanner}";
             skill.color = equipment.SkillActive ? teal : muted;
@@ -201,6 +206,10 @@ namespace ProjectEcho
 
         private void BuildHud()
         {
+            // Tạo đầu tiên để nằm dưới mọi chữ của HUD (chữ "BỊ BẮT" và thông báo vẫn đọc được khi màn hình tối).
+            var fade = Rect("Capture fade", hud, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
+            Stretch(fade);
+            captureFade = Image(fade, Color.clear);
             Vector2 topLeft = new(0, 1);
             var stats = Rect("Status", hud, topLeft, new Vector2(345, -122), new Vector2(620, 184));
             Image(stats, panel);
@@ -210,7 +219,7 @@ namespace ProjectEcho
             warning = Label(hud, Vector2.up + Vector2.right, new Vector2(-244, -67), new Vector2(450, 50), "", 26, teal, TextAnchor.MiddleRight);
             var tools = Rect("Equipment", hud, Vector2.zero, new Vector2(485, 71), new Vector2(900, 85));
             Image(tools, panel);
-            items = Label(tools, topLeft, new Vector2(448, -23), new Vector2(865, 32), "", 21, ink);
+            items = Label(tools, topLeft, new Vector2(448, -23), new Vector2(865, 32), "", 19, ink);
             skill = Label(tools, topLeft, new Vector2(448, -58), new Vector2(865, 30), "", 19, muted);
             var center = new Vector2(0.5f, 0.5f);
             var bottom = new Vector2(0.5f, 0);
@@ -395,6 +404,9 @@ namespace ProjectEcho
             image.raycastTarget = false;
             return image;
         }
+
+        private string Tool(int key, SupportItem item, string label) =>
+            $"{key}  {(game.level.player.equipment.SelectedItem == item ? "› " : "")}{label} ×{game.Inventory.Count(item)}";
 
         private static string TierLabel(int tier) => tier switch { 4 => "LOCKDOWN", 3 => "HUNT", 2 => "SEARCH", _ => "PATROL" };
         private static string SkillLabel(Skill value) => value switch

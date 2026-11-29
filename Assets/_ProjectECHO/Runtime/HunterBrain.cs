@@ -19,6 +19,14 @@ namespace ProjectEcho
         public float EmpRemaining => emp;
         public float EnrageRemaining => enrage;
         public float StunRemaining => Current == HunterState.Stunned ? stun : Current == HunterState.Recovery ? recovery : 0;
+        /// <summary>Decoy mà Hunter đang bị dụ tới phá (GDD Draft mục 9); null khi không bị dụ.</summary>
+        public SupportDevice LuredBy => decoy != null ? decoy : null;
+        /// <summary>Số giây Hunter còn mất phương hướng trong khói.</summary>
+        public float SmokeRemaining => confused;
+        private SupportDevice decoy;
+        private float decoyWork;
+        private float decoyTime;
+        private float confused;
         private NavMeshAgent agent;
         private NavMeshPath candidatePath;
         private Vector3? goal;
@@ -92,16 +100,30 @@ namespace ProjectEcho
             HunterTier tier = profile.ForLevel(Threat);
             agent.speed = level.player.tuning.forwardSpeed * tier.speedRatio * (emp > 0 ? 0.5f : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
             agent.isStopped = false;
-            Observe(tier, delta);
+            if (confused > 0)
+            {
+                TickConfused(delta);
+                return;
+            }
+            bool lured = LuredBy != null;
+            if (lured) IsTrackingPlayer = false;
+            else Observe(tier, delta);
             if (TryCapture()) return;
-            CheckLongHide();
+            if (!lured) CheckLongHide();
             DetectDoorAhead();
             if (TickDoor()) return;
+            if (lured && TickDecoy(delta)) return;
 
             switch (Current)
             {
                 case HunterState.Chase:
-                    if (IsTrackingPlayer && LastKnownPosition.HasValue) MoveTo(LastKnownPosition.Value);
+                    if (IsTrackingPlayer && LastKnownPosition.HasValue)
+                    {
+                        // GDD Draft 7.2 vùng tấn công: TAY đủ gần thì Hunter lao thẳng vào, không chờ chu kỳ tính lại đường.
+                        if ((transform.position - level.player.transform.position).sqrMagnitude <= profile.attackRange * profile.attackRange)
+                            repath = 0;
+                        MoveTo(LastKnownPosition.Value);
+                    }
                     else if (LastKnownPosition.HasValue) Enter(HunterState.Investigate, LastKnownPosition);
                     break;
                 case HunterState.Investigate:
@@ -150,10 +172,16 @@ namespace ProjectEcho
             if (reaction >= tier.reaction && Current != HunterState.Chase) Enter(HunterState.Chase, LastKnownPosition);
         }
 
+        /// <summary>
+        /// GDD Draft 7.2 vùng đỏ: TAY trong bán kính bắt là bị bắt, kể cả khi đứng sau lưng Hunter, trừ khi đang ở chỗ nấp
+        /// tuyệt đối hợp lệ (<see cref="GameManager.CanBeCaptured"/>). Tường/cửa đóng giữa hai bên thì không bắt xuyên qua.
+        /// </summary>
         private bool TryCapture()
         {
-            if (Current != HunterState.Chase || !IsTrackingPlayer || !level.game.CanBeCaptured) return false;
-            if ((transform.position - level.player.transform.position).sqrMagnitude > profile.captureRange * profile.captureRange) return false;
+            if (!level.game.CanBeCaptured) return false;
+            var player = level.player;
+            if ((transform.position - player.transform.position).sqrMagnitude > profile.captureRange * profile.captureRange) return false;
+            if (!HunterPerception.IsClear(Eye, player.Eye, Obstacles)) return false;
             if (!level.game.TryCapture()) return false;
             Enter(HunterState.Capture);
             agent.isStopped = true;
@@ -164,7 +192,7 @@ namespace ProjectEcho
 
         private void OnNoise(Vector3 position, float radius)
         {
-            if (!level.game.CanAct || IsTrackingPlayer || Current is HunterState.Stunned or HunterState.Recovery) return;
+            if (!level.game.CanAct || IsTrackingPlayer || Current is HunterState.Stunned or HunterState.Recovery || LuredBy != null) return;
             float range = Mathf.Min(profile.ForLevel(Threat).hearing, radius);
             if (!HunterPerception.IsClear(Eye, position + Vector3.up * 0.8f, Obstacles))
                 range *= profile.occludedHearing;
@@ -173,7 +201,7 @@ namespace ProjectEcho
 
         public void ReceiveScannerSignal(Vector3 position, float radius)
         {
-            if (!level.game.CanAct || IsTrackingPlayer || Current is HunterState.Stunned or HunterState.Recovery) return;
+            if (!level.game.CanAct || IsTrackingPlayer || Current is HunterState.Stunned or HunterState.Recovery || LuredBy != null) return;
             if ((transform.position - position).sqrMagnitude <= radius * radius) InvestigateSignal(position);
         }
 
@@ -181,7 +209,81 @@ namespace ProjectEcho
         {
             Vector2 uncertainty = Random.insideUnitCircle * profile.signalUncertainty;
             LastKnownPosition = position + new Vector3(uncertainty.x, 0, uncertainty.y);
+            // Spec Smoke Bomb: trong khói Hunter vẫn nghe được; ghi nhận vị trí, hết mất phương hướng mới đi điều tra.
+            if (confused > 0) return;
             Enter(HunterState.Investigate, LastKnownPosition);
+        }
+
+        /// <summary>GDD Draft mục 9: Hunter bỏ hướng đi hiện tại (kể cả đang đuổi) để chạy tới phá Decoy.</summary>
+        public bool ApplyDecoy(SupportDevice device)
+        {
+            if (device == null || LuredBy != null || Current is HunterState.Stunned or HunterState.Recovery || !agent.isOnNavMesh) return false;
+            decoy = device;
+            decoyWork = 0;
+            decoyTime = 0;
+            IsTrackingPlayer = false;
+            ReleaseDoor();
+            Enter(HunterState.Investigate, device.transform.position);
+            return true;
+        }
+
+        /// <summary>Đi tới Decoy rồi đứng phá trong <see cref="PlayerTuning.decoySeconds"/>. Trả về true khi còn bận với Decoy.</summary>
+        private bool TickDecoy(float delta)
+        {
+            Vector3 target = decoy.transform.position;
+            decoyTime += delta;
+            Vector3 offset = target - transform.position;
+            offset.y = 0;
+            if (offset.sqrMagnitude > 1.3f * 1.3f)
+            {
+                // Không tới được (bị chặn hoàn toàn) thì bỏ Decoy, tránh kẹt vô hạn.
+                if (decoyTime > 30 || failedPaths >= 5)
+                {
+                    FinishDecoy(false);
+                    return false;
+                }
+                if (!goal.HasValue || (goal.Value - target).sqrMagnitude > 1) MoveTo(target);
+                TrackMovement(delta);
+                return true;
+            }
+            agent.isStopped = true;
+            if (offset.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(offset), agent.angularSpeed * delta);
+            decoyWork += delta;
+            if (decoyWork >= level.player.tuning.decoySeconds) FinishDecoy(true);
+            return true;
+        }
+
+        private void FinishDecoy(bool destroyed)
+        {
+            Vector3 spot = decoy.transform.position;
+            Destroy(decoy.gameObject);
+            decoy = null;
+            if (destroyed) level.game.Notify("Hunter đã phá Decoy và quay lại tìm kiếm.", 2.5f);
+            searchOrigin = spot;
+            Enter(HunterState.Search, spot);
+        }
+
+        /// <summary>GDD Draft mục 9, Spec: Hunter trong khói mất phương hướng 3–4 giây. Trả về false nếu đang choáng.</summary>
+        public bool ApplySmoke(float seconds)
+        {
+            if (Current is HunterState.Stunned or HunterState.Recovery) return false;
+            confused = Mathf.Max(confused, seconds);
+            IsTrackingPlayer = false;
+            return true;
+        }
+
+        /// <summary>Đứng xoay loạn trong khói, không nhìn thấy TAY nhưng vẫn có thể bắt nếu TAY lọt vào vùng đỏ.</summary>
+        private void TickConfused(float delta)
+        {
+            agent.isStopped = true;
+            IsTrackingPlayer = false;
+            confused = Mathf.Max(0, confused - delta);
+            transform.Rotate(0, Mathf.Sin(stateElapsed * 4.5f) * 260 * delta, 0);
+            if (TryCapture()) return;
+            if (confused > 0) return;
+            // Không mất vị trí cuối cùng đã biết (Spec): hết khói thì tìm tiếp quanh đó.
+            Enter(HunterState.Search, LastKnownPosition ?? transform.position);
         }
 
         private void FollowRoute()
@@ -506,6 +608,8 @@ namespace ProjectEcho
             checkedHide = null;
             failedPaths = 0;
             reaction = stuck = stun = recovery = emp = enrage = 0;
+            decoy = null;
+            decoyWork = decoyTime = confused = 0;
             Enter(HunterState.Patrol);
         }
 

@@ -6062,7 +6062,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 976382374697223257, guid: 7e5c327e1b77cb9448a87c753cb7f660, type: 3}
       propertyPath: m_Name
-      value: "Data \xB7 Archive Fragment"
+      value: "Data \xB7 Research File 2"
       objectReference: {fileID: 0}
     - target: {fileID: 6452767280015550403, guid: 7e5c327e1b77cb9448a87c753cb7f660, type: 3}
       propertyPath: dataId
@@ -6070,7 +6070,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6452767280015550403, guid: 7e5c327e1b77cb9448a87c753cb7f660, type: 3}
       propertyPath: displayName
-      value: Archive Fragment
+      value: Research File
       objectReference: {fileID: 0}
     - target: {fileID: 7256735407249765746, guid: 7e5c327e1b77cb9448a87c753cb7f660, type: 3}
       propertyPath: m_LocalPosition.x

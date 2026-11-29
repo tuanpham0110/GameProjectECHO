@@ -20,6 +20,14 @@ namespace ProjectEcho
         /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: Hunter vẫn đuổi nhưng không bắt, để đo hết tuyến ở Lockdown.</summary>
         internal bool captureSuppressed;
         public string Status { get; private set; }
+        /// <summary>
+        /// 0..1: màn hình tối dần khi bị bắt rồi sáng lại ở điểm xuất phát (Spec: fade black out → fade black in;
+        /// GDD Draft 12: hiệu ứng bắt giữ).
+        /// </summary>
+        public float CaptureFade => State.Current == GameState.Captured
+            ? 1 - captureRemaining / Mathf.Max(0.01f, level.rules.captureSeconds)
+            : spawnProtection > 0 && Captures + armorSaves > 0 ? spawnProtection / Mathf.Max(0.01f, level.rules.spawnProtection) : 0;
+        private int armorSaves;
         public int Captures { get; private set; }
         private SaveSystem save;
         private SaveProfile profile;
@@ -44,7 +52,12 @@ namespace ProjectEcho
 
         private void Update()
         {
-            if (level.player.input.Pause.WasPressedThisFrame()) TogglePause();
+            if (level.player.input.Pause.WasPressedThisFrame())
+            {
+                // GDD 2.2.3.1: ESC mở Pause hoặc đóng cửa sổ hiện tại (màn chuẩn bị nhiệm vụ quay về menu chính).
+                if (State.Current == GameState.Briefing) OpenMainMenu();
+                else TogglePause();
+            }
             if (!IsRunning) return;
             Step(Time.deltaTime);
         }
@@ -118,12 +131,18 @@ namespace ProjectEcho
         {
             if (!CanStart || !State.MoveTo(GameState.Playing)) return;
             Equipped = Confirmed;
-            profile.lastSkill = Equipped;
+            // Spec mục 8: nhớ kỹ năng dùng gần nhất làm mặc định ở sảnh, kể cả khi lượt này thất bại.
+            if (profile.lastSkill != Equipped)
+            {
+                profile.lastSkill = Equipped;
+                save.Save(profile);
+            }
             Mission = new MissionManager(level.rules);
             Inventory = new InventorySystem();
             Timer.Start(level.rules.timeLimit);
             Status = null;
             Captures = 0;
+            armorSaves = 0;
             wasInRelay = false;
             spawnProtection = level.rules.spawnProtection;
             level.ResetRun();
@@ -168,11 +187,16 @@ namespace ProjectEcho
             bool transmitting = Mission.Relay == RelayState.Transmitting;
             bool delivered = Mission.Relay == RelayState.Complete;
             int lost = Mission.ApplyCapture(armored, count => Random.Range(0, count)).Count;
-            Captures++;
+            // GDD 2.5.5 trường hợp 1: có Giáp thì không tính là bị Hunter bắt.
+            if (!armored) Captures++;
+            else armorSaves++;
             captureRemaining = level.rules.captureSeconds;
             level.player.OnCaptured();
             level.SyncWorld();
-            string message = armored ? "Giáp đã bảo vệ dữ liệu." : lost > 0 ? $"Bị bắt. Mất {lost} gói, gói bị mất trở về chỗ cũ." : "Bị bắt.";
+            // GDD Draft 12: thông báo "Mất 2 dữ liệu", số vật phẩm còn lại; đồng hồ vẫn chạy.
+            string message = armored ? "Giáp đã bảo vệ dữ liệu." : lost > 0
+                ? $"Bị bắt. Mất {lost} dữ liệu, còn {Mission.ValidData}/{Mission.RequiredData}. Gói bị mất trở về chỗ cũ."
+                : "Bị bắt.";
             if (transmitting) message += " Truyền bị hủy.";
             else if (delivered && Mission.Relay != RelayState.Complete) message += " Dữ liệu đã truyền bị lỗi, cổng đóng lại.";
             Notify(message, captureRemaining + 4);

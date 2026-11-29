@@ -54,7 +54,7 @@ MonoBehaviour:
     displayName: Access Key
     position: {x: 7, y: 0, z: 7}
   - id: office-data-06
-    displayName: Archive Fragment
+    displayName: Research File
     position: {x: 16, y: 0, z: 10}
   supports:
   - item: 0

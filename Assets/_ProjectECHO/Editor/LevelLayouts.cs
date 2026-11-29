@@ -10,7 +10,8 @@ namespace ProjectEcho.Editor
     {
         private static readonly string[] DataNames =
         {
-            "Research File", "Memory Fragment", "Clone ID", "DNA Sample", "Access Key", "Archive Fragment"
+            // GDD 2.5.2 chỉ có 5 loại vật phẩm nhiệm vụ; gói thứ 6 lặp lại một loại có trong danh sách.
+            "Research File", "Memory Fragment", "Clone ID", "DNA Sample", "Access Key", "Research File"
         };
 
         internal static void FillOffice(LevelLayout layout)
@@ -54,7 +55,11 @@ namespace ProjectEcho.Editor
                 new LevelLayout.SupportPoint { item = SupportItem.Emp, position = new Vector3(-3, 0, -12) },
                 new LevelLayout.SupportPoint { item = SupportItem.Emp, position = new Vector3(8, 0, -37) },
                 new LevelLayout.SupportPoint { item = SupportItem.Stun, position = new Vector3(-6, 0, -38) },
-                new LevelLayout.SupportPoint { item = SupportItem.Stun, position = new Vector3(10.5f, 0, 1.5f) }
+                new LevelLayout.SupportPoint { item = SupportItem.Stun, position = new Vector3(10.5f, 0, 1.5f) },
+                // GDD 2.6.2, 2.5.5: Decoy, Smoke Bomb, Giáp; đặt trên tuyến tuần tra (chắc chắn đi được).
+                new LevelLayout.SupportPoint { item = SupportItem.Decoy, position = new Vector3(-4, 0, -27) },
+                new LevelLayout.SupportPoint { item = SupportItem.Smoke, position = new Vector3(14, 0, -33) },
+                new LevelLayout.SupportPoint { item = SupportItem.Armor, position = new Vector3(-11, 0, -12) }
             };
 
             layout.waypoints = new Vector3[]

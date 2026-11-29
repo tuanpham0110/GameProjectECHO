@@ -18,11 +18,13 @@ MonoBehaviour:
   sprintSpeed: 5
   crouchSpeed: 1.7
   crouchHeight: 1.05
+  proneHeight: 0.7
   jumpHeight: 1.2
   gravity: 15
   mouseSensitivity: 0.12
   interactionRange: 2.2
   scannerExposure: 20
+  scannerCooldown: 60
   burstMultiplier: 1.45
   burstDuration: 4
   burstCooldown: 25
@@ -40,3 +42,7 @@ MonoBehaviour:
   stunSeconds: 5
   enrageSeconds: 4
   enrageBonus: 0.15
+  decoySeconds: 6
+  smokeConfuseSeconds: 3.5
+  smokeRadius: 3
+  smokeSeconds: 8

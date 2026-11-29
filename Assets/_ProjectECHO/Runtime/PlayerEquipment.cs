@@ -11,7 +11,10 @@ namespace ProjectEcho
         private float cooldown;
         private float sensorNext;
         private float scannerTime;
+        private float scannerRest;
         private bool scannerAlert;
+        /// <summary>Số giây còn lại trước khi bật lại được Scanner sau khi người chơi tắt.</summary>
+        public float ScannerCooldown => scannerRest;
         public float SkillSeconds => active > 0 ? active : cooldown;
         public bool SkillActive => active > 0;
         public bool ScannerOn => scannerLight != null && scannerLight.enabled;
@@ -35,14 +38,17 @@ namespace ProjectEcho
                 }
             }
             else cooldown = Mathf.Max(0, cooldown - delta);
+            if (!ScannerOn) scannerRest = Mathf.Max(0, scannerRest - delta);
             if (!canUse) return;
 
             var input = player.input;
             if (input.Ability.WasPressedThisFrame()) Activate();
             if (input.SelectEmp.WasPressedThisFrame()) Select(SupportItem.Emp);
             if (input.SelectStun.WasPressedThisFrame()) Select(SupportItem.Stun);
+            if (input.SelectDecoy.WasPressedThisFrame()) Select(SupportItem.Decoy);
+            if (input.SelectSmoke.WasPressedThisFrame()) Select(SupportItem.Smoke);
             if (input.UseItem.WasPressedThisFrame()) UseItem();
-            if (input.Scanner.WasPressedThisFrame()) SetScanner(!ScannerOn);
+            if (input.Scanner.WasPressedThisFrame()) ToggleScanner();
             if (ScannerOn)
             {
                 scannerLight.transform.rotation = player.view.transform.rotation;
@@ -101,7 +107,8 @@ namespace ProjectEcho
 
         public static string ItemName(SupportItem item) => item switch
         {
-            SupportItem.Emp => "EMP Mine", SupportItem.Stun => "Stun Grenade", _ => "Giáp"
+            SupportItem.Emp => "EMP Mine", SupportItem.Stun => "Stun Grenade", SupportItem.Decoy => "Decoy",
+            SupportItem.Smoke => "Smoke Bomb", _ => "Giáp"
         };
 
         private void Select(SupportItem item)
@@ -131,6 +138,22 @@ namespace ProjectEcho
                 Skill.HunterSensor => player.tuning.sensorCooldown,
                 _ => cooldown
             };
+        }
+
+        private void ToggleScanner()
+        {
+            if (ScannerOn)
+            {
+                SetScanner(false);
+                scannerRest = player.tuning.scannerCooldown;
+                return;
+            }
+            if (scannerRest > 0)
+            {
+                player.Level.game.Notify($"Scanner đang hồi, bật lại sau {Mathf.CeilToInt(scannerRest)} s.");
+                return;
+            }
+            SetScanner(true);
         }
 
         private void SetScanner(bool enabled)
@@ -182,7 +205,7 @@ namespace ProjectEcho
             inventory.Use(SelectedItem);
             level.game.Notify(SelectedItem == SupportItem.Emp
                 ? $"Đã đặt EMP Mine. Hunter đi qua trong {player.tuning.empRadius:0} m sẽ chậm 50% trong {player.tuning.empSeconds:0} s."
-                : "Đã ném Stun Grenade.", 2.5f);
+                : $"Đã ném {ItemName(SelectedItem)}.", 2.5f);
         }
 
         public void OnCaptured()
@@ -195,6 +218,7 @@ namespace ProjectEcho
         {
             EndActive();
             cooldown = 0;
+            scannerRest = 0;
             SelectedItem = SupportItem.Emp;
             SetScanner(false);
         }

@@ -24,7 +24,7 @@ MonoBehaviour:
   captureLoss: 2
   captureSeconds: 1.2
   spawnProtection: 1.5
-  playtestSkills: 01000000
+  playtestSkills: []
   completionUnlock: 1
   relayLocation: "phía nam phòng server"
   exitLocation: "sảnh lễ tân, logo AETHER"

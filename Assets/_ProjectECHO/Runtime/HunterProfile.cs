@@ -26,11 +26,15 @@ namespace ProjectEcho
     [CreateAssetMenu(menuName = "Project ECHO/Hunter Profile")]
     public sealed class HunterProfile : ScriptableObject
     {
-        public HunterTier patrol = new(0.8f, 90, 0, 0.35f, 3);
-        public HunterTier search = new(1, 110, 0, 0.25f, 5);
-        public HunterTier hunt = new(1.1f, 130, 15, 0.16f, 7);
-        public HunterTier lockdown = new(1.2f, 150, 15, 0.08f, 9);
+        // GDD 2.4.3: nhìn thấy TAY là chuyển Chase ngay, không có thanh nghi ngờ, nên reaction mặc định = 0.
+        public HunterTier patrol = new(0.8f, 90, 0, 0, 3);
+        public HunterTier search = new(1, 110, 0, 0, 5);
+        public HunterTier hunt = new(1.1f, 130, 15, 0, 7);
+        public HunterTier lockdown = new(1.2f, 150, 15, 0, 9);
+        [Tooltip("GDD Draft 7.2 vùng đỏ: TAY trong bán kính này là bị bắt (trừ chỗ nấp tuyệt đối hoặc bị vật cản chắn).")]
         [Min(0.1f)] public float captureRange = 1.5f;
+        [Tooltip("GDD Draft 7.2 vùng xanh lá: khi đang đuổi và TAY trong bán kính này, Hunter lao thẳng vào TAY.")]
+        [Min(0.1f)] public float attackRange = 3;
         [Min(0.1f)] public float eyeHeight = 1.55f;
         [Min(0.1f)] public float investigateSeconds = 4;
         [Min(0.1f)] public float repathSeconds = 0.22f;

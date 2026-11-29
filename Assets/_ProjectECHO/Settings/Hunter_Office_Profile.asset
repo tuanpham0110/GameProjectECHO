@@ -17,30 +17,31 @@ MonoBehaviour:
     sight: 8
     angle: 90
     hearing: 0
-    reaction: 0.35
+    reaction: 0
     searchSeconds: 3
   search:
     speedRatio: 1
     sight: 8
     angle: 110
     hearing: 0
-    reaction: 0.25
+    reaction: 0
     searchSeconds: 5
   hunt:
     speedRatio: 1.1
     sight: 8
     angle: 130
     hearing: 15
-    reaction: 0.16
+    reaction: 0
     searchSeconds: 7
   lockdown:
     speedRatio: 1.2
     sight: 8
     angle: 150
     hearing: 15
-    reaction: 0.08
+    reaction: 0
     searchSeconds: 9
   captureRange: 1.5
+  attackRange: 3
   eyeHeight: 1.55
   investigateSeconds: 4
   repathSeconds: 0.22

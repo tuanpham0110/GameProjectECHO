@@ -200,7 +200,7 @@ namespace ProjectEcho
                 entryWitnessed |= WitnessedNow();
                 IsSafelyHidden = hiding.absolute && !entryWitnessed;
                 Place(hiding.inside.position, hiding.inside.rotation);
-                SetHeight(tuning.crouchHeight);
+                SetHeight(!hiding.absolute && hiding.prone ? tuning.proneHeight : tuning.crouchHeight);
                 HiddenSeconds = 0;
                 RefreshHidePrompt();
                 return;
@@ -210,7 +210,8 @@ namespace ProjectEcho
                 HiddenSeconds += delta;
                 RefreshHidePrompt();
             }
-            if (!exitingHide && input.Hide.WasPressedThisFrame())
+            var leave = hiding.absolute ? input.Interact : input.Hide;
+            if (!exitingHide && leave.WasPressedThisFrame())
             {
                 exitingHide = true;
                 IsSafelyHidden = false;
@@ -224,11 +225,11 @@ namespace ProjectEcho
         {
             if (hiding.absolute)
             {
-                HidePrompt = IsSafelyHidden ? "Trong tủ kín · an toàn    C  Ra" : "Hunter đã thấy bạn vào tủ!    C  Ra ngay";
+                HidePrompt = IsSafelyHidden ? "Trong tủ kín · an toàn    F  Ra" : "Hunter đã thấy bạn vào tủ!    F  Ra ngay";
                 return;
             }
             float check = Level.hunter.profile.relativeHideCheckSeconds;
-            HidePrompt = $"Nấp sau vật cản · {Mathf.FloorToInt(HiddenSeconds)} s" +
+            HidePrompt = $"{(hiding.prone ? "Nằm" : "Ngồi")} nấp · {Mathf.FloorToInt(HiddenSeconds)} s" +
                 (HiddenSeconds >= check ? " · Hunter có thể tới kiểm tra" : HiddenSeconds >= check - 10 ? $" · Hunter kiểm tra sau {Mathf.CeilToInt(check - HiddenSeconds)} s" : "") +
                 "    C  Ra";
         }
