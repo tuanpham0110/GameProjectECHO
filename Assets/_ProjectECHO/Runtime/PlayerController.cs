@@ -112,7 +112,7 @@ namespace ProjectEcho
             if (Grounded && !IsCrouched && input.Jump.WasPressedThisFrame() && dashRemaining <= 0)
             {
                 verticalSpeed = Mathf.Sqrt(2 * tuning.gravity * tuning.jumpHeight);
-                Level.EmitNoise(transform.position, 7);
+                Level.EmitNoise(transform.position, tuning.jumpNoise);
             }
             verticalSpeed -= tuning.gravity * delta;
             if (dashRemaining > 0)
@@ -130,7 +130,7 @@ namespace ProjectEcho
             if (Grounded && traveled.sqrMagnitude > 0.00005f && Time.time >= nextFootstep)
             {
                 nextFootstep = Time.time + (sprint ? 0.29f : 0.48f);
-                Level.EmitNoise(transform.position, IsCrouched ? 2 : sprint ? 13 : 6);
+                Level.EmitNoise(transform.position, IsCrouched ? tuning.crouchStepNoise : sprint ? tuning.sprintStepNoise : tuning.walkStepNoise);
             }
         }
 
@@ -168,7 +168,7 @@ namespace ProjectEcho
             }
             dashRemaining = tuning.dashDuration;
             dashVelocity = direction * (tuning.dashDistance / tuning.dashDuration);
-            Level.EmitNoise(transform.position, 12);
+            Level.EmitNoise(transform.position, tuning.dashNoise);
             return true;
         }
 

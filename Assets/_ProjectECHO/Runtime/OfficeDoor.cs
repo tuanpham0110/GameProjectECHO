@@ -11,14 +11,18 @@ namespace ProjectEcho
         public Collider Blocker => panel != null && panel.activeInHierarchy && panel.TryGetComponent<Collider>(out var c) ? c : null;
         public bool locked;
         public bool startsOpen = true;
+        [Tooltip("Gameplay Specification tr. 20: giữ F để mở khóa, có thanh tiến độ. Tài liệu chưa quy định thời gian; giá trị khởi điểm để playtest. 0 = không mở khóa được.")]
+        [Min(0)] public float unlockSeconds = 3;
         [Tooltip("Gameplay Specification tr. 21: đóng cửa cản Hunter 3 giây.")] [Min(0)] public float hunterOpenDelay = 3;
         [Tooltip("Xoay cánh cửa quanh bản lề khi mở; tắt để ẩn cánh cửa khi mở.")] public bool swingVisuals = true;
         [Range(10, 120)] public float swingAngle = 95;
         [Min(0.01f)] public float swingSeconds = 0.35f;
         public bool IsOpen { get; private set; }
-        public override string Prompt => locked ? "Cửa khóa" : IsOpen ? "Đóng cửa" : "Mở cửa";
+        public override string Prompt => locked ? unlockSeconds > 0 ? "Giữ để mở khóa cửa" : "Cửa khóa" : IsOpen ? "Đóng cửa" : "Mở cửa";
         public override Vector3 Point => transform.position + Vector3.up;
+        public override float HoldSeconds => locked ? unlockSeconds : 0;
         private float openAt;
+        private bool unlockedThisRun;
         private Vector3[] closedPositions;
         private Quaternion[] closedRotations;
         private Vector3[] hinges;
@@ -30,12 +34,19 @@ namespace ProjectEcho
         {
             if (locked)
             {
-                player.Level.game.Notify("Cửa đang khóa.");
-                return;
+                if (unlockSeconds <= 0)
+                {
+                    player.Level.game.Notify("Cửa đang khóa.");
+                    return;
+                }
+                // Tới đây là đã giữ F đủ unlockSeconds (InteractionSystem): mở khóa và mở cửa luôn.
+                locked = false;
+                unlockedThisRun = true;
+                player.Level.game.Notify("Đã mở khóa cửa.", 2);
             }
-            if (IsOpen && IsBlockedBy(player.transform.position)) return;
+            else if (IsOpen && IsBlockedBy(player.transform.position)) return;
             SetOpen(!IsOpen, false);
-            player.Level.EmitNoise(transform.position, 6);
+            player.Level.EmitNoise(transform.position, player.tuning.doorNoise);
         }
 
         /// <summary>Hunter yêu cầu mở cửa; trả về true khi cửa đang được xử lý (chưa mở xong) hoặc đã mở.</summary>
@@ -49,7 +60,14 @@ namespace ProjectEcho
         }
 
         public void CancelHunterOpen() => openAt = 0;
-        public override void ResetRun() => SetOpen(startsOpen, true);
+        public override void ResetRun()
+        {
+            // Lượt mới khóa lại cửa mà người chơi đã mở khóa ở lượt trước.
+            if (unlockedThisRun) locked = true;
+            unlockedThisRun = false;
+            SetOpen(startsOpen, true);
+        }
+
         private void Start() => SetOpen(startsOpen, true);
 
         private void Update()

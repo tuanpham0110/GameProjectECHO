@@ -341,6 +341,7 @@ namespace ProjectEcho.Editor
         {
             var spot = Node(point.absolute ? "Enclosed hide spot" : "Relative hide spot", parent, point.outside).gameObject.AddComponent<HideSpot>();
             spot.absolute = point.absolute;
+            spot.prone = !point.absolute && point.prone;
             spot.inside = Node("Inside", spot.transform, point.inside - point.outside);
             Vector3 facing = point.outside - point.inside;
             facing.y = 0;

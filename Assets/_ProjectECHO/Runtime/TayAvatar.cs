@@ -44,7 +44,7 @@ namespace ProjectEcho
         private Camera view;
         private Vector3 lastPosition;
         private float lastYaw;
-        private float phase, speed, crouch, air, dash, lean, roll, landing, breath;
+        private float phase, speed, crouch, air, dash, lean, roll, landing, breath, captured;
         private bool wasGrounded = true;
         private float fallSpeed;
 
@@ -123,6 +123,9 @@ namespace ProjectEcho
             crouch = Smooth(crouch, crouched ? 1 : 0, 10, delta);
             air = Smooth(air, grounded ? 0 : 1, 9, delta);
             dash = Smooth(dash, player.IsDashing ? 1 : 0, 22, delta);
+            // Spec tr. 39: hoạt ảnh bị bắt. TAY khuỵu xuống, ngả người, giơ tay chắn trong lúc màn hình tối dần.
+            bool isCaptured = player.Level != null && player.Level.game.State.Current == GameState.Captured;
+            captured = Smooth(captured, isCaptured ? 1 : 0, 9, delta);
             if (!grounded) fallSpeed = Mathf.Min(fallSpeed, velocity.y);
             if (grounded && !wasGrounded) landing = Mathf.Clamp01(-fallSpeed / 9);
             if (grounded) fallSpeed = 0;
@@ -146,14 +149,14 @@ namespace ProjectEcho
             float bob = bobHeight * Mathf.Lerp(1, 1.7f, sprint) * Mathf.Lerp(1, 0.5f, crouch) * moving * Mathf.Abs(step);
             float sway = step * Mathf.Lerp(2.5f, 3.5f, sprint) * moving;
             float squash = Mathf.Lerp(1, crouchSquash, crouch) * (1 - 0.08f * landing) * (1 + 0.04f * air) *
-                           (1 + 0.006f * Mathf.Sin(breath) * (1 - moving));
-            float widen = 1 + 0.06f * crouch + 0.05f * landing;
+                           (1 + 0.006f * Mathf.Sin(breath) * (1 - moving)) * Mathf.Lerp(1, 0.8f, captured);
+            float widen = 1 + 0.06f * crouch + 0.05f * landing + 0.04f * captured;
             transform.localPosition = new Vector3(0, bob, 0);
-            transform.localRotation = Quaternion.Euler(lean + crouch * crouchLean + dash * dashLean, 0, sway + roll);
+            transform.localRotation = Quaternion.Euler(lean + crouch * crouchLean + dash * dashLean - 16 * captured, 0, sway + roll);
             transform.localScale = new Vector3(widen, squash, widen * (1 + 0.1f * dash));
 
             float swing = step * armSwing * Mathf.Lerp(1, 1.7f, sprint) * Mathf.Lerp(1, 0.5f, crouch) * moving;
-            float pose = -18 * crouch + 50 * dash - 28 * air;
+            float pose = -18 * crouch + 50 * dash - 28 * air - 80 * captured;
             for (int i = 0; i < arms.Count; i++)
             {
                 float target = (i % 2 == 0 ? swing : -swing) + pose;

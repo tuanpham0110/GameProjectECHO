@@ -91,7 +91,7 @@ namespace ProjectEcho
                 if (InRange(hunter, position, tuning.empRadius))
                 {
                     hunter.ApplyEmp(tuning.empSeconds);
-                    level.game.Notify($"EMP kích hoạt: Hunter chậm 50% trong {tuning.empSeconds:0} s.", 3);
+                    level.game.Notify($"EMP kích hoạt: Hunter chậm {(1 - tuning.empSlow) * 100:0}% và không bắt được TAY trong {tuning.empSeconds:0} s.", 3);
                     Destroy(gameObject);
                 }
                 return;
@@ -135,7 +135,7 @@ namespace ProjectEcho
             level.game.Notify(stunned ? $"Stun trúng: Hunter choáng {tuning.stunSeconds:0} s, sau đó nổi giận và nhanh hơn."
                 : inRange ? "Stun không có tác dụng: Hunter vừa hồi phục và đang nổi giận."
                 : "Stun nổ trượt Hunter. Tiếng nổ có thể thu hút Hunter.", 3);
-            level.EmitNoise(position, 15);
+            level.EmitNoise(position, tuning.stunNoise);
             Destroy(gameObject);
         }
 

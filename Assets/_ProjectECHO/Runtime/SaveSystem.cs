@@ -15,7 +15,7 @@ namespace ProjectEcho
     [Serializable]
     public sealed class SaveProfile
     {
-        public int version = 1;
+        public int version = SaveSystem.CurrentVersion;
         public List<LevelRecord> completed = new();
         public List<Skill> unlocked = new();
         public Skill lastSkill;
@@ -23,6 +23,8 @@ namespace ProjectEcho
 
     public sealed class SaveSystem
     {
+        /// <summary>Phiên bản định dạng hồ sơ hiện tại. Hồ sơ cũ hơn vẫn đọc được; hồ sơ mới hơn (bản game sau) không bị ghi đè.</summary>
+        public const int CurrentVersion = 1;
         private readonly string path;
         public SaveSystem(string directory) => path = Path.Combine(directory, "echo-profile.json");
 
@@ -37,8 +39,10 @@ namespace ProjectEcho
                 File.WriteAllText(temporary, JsonUtility.ToJson(profile, true));
                 if (File.Exists(path))
                 {
+                    // Hồ sơ hiện tại đọc được thì giữ làm .bak; không đọc được (hỏng hoặc của phiên bản mới hơn) thì cất sang
+                    // .unreadable thay vì xóa, để còn khôi phục tay.
                     if (Read(path) != null) File.Replace(temporary, path, path + ".bak");
-                    else File.Replace(temporary, path, null);
+                    else File.Replace(temporary, path, path + ".unreadable");
                 }
                 else File.Move(temporary, path);
                 return true;
@@ -56,7 +60,8 @@ namespace ProjectEcho
             try
             {
                 var profile = JsonUtility.FromJson<SaveProfile>(File.ReadAllText(file));
-                if (profile == null || profile.version != 1) return null;
+                if (profile == null || profile.version < 1 || profile.version > CurrentVersion) return null;
+                profile.version = CurrentVersion;
                 profile.completed ??= new List<LevelRecord>();
                 profile.unlocked ??= new List<Skill>();
                 return profile;

@@ -7,19 +7,55 @@ namespace ProjectEcho
         public PlayerController player;
         public Interactable Target { get; private set; }
         public HideSpot NearbyHide { get; private set; }
+        /// <summary>0..1: tiến độ tương tác có thời gian đang giữ F (cửa khóa); 0 khi không giữ.</summary>
+        public float HoldProgress => holdTarget != null && holdTarget.HoldSeconds > 0 ? Mathf.Clamp01(held / holdTarget.HoldSeconds) : 0;
+        private Interactable holdTarget;
+        private float held;
 
         public void Refresh()
         {
             Target = FindTarget(false);
             NearbyHide = FindTarget(true) as HideSpot;
-            if (player.input.Interact.WasPressedThisFrame()) Target?.Interact(player);
+            if (Target != null && Target.HoldSeconds > 0) TickHold(Time.deltaTime);
+            else
+            {
+                ResetHold();
+                if (player.input.Interact.WasPressedThisFrame()) Target?.Interact(player);
+            }
             if (player.input.Hide.WasPressedThisFrame()) NearbyHide?.Interact(player);
+        }
+
+        /// <summary>
+        /// Gameplay Specification tr. 20, 49 và báo cáo giữa kỳ 2.2.3: giữ F, nhân vật đứng yên (vẫn xoay camera được); nhả phím,
+        /// di chuyển hoặc đổi mục tiêu thì hủy, phải làm lại.
+        /// </summary>
+        private void TickHold(float delta)
+        {
+            bool moving = player.input.Move.ReadValue<Vector2>().sqrMagnitude > 0.01f;
+            if (holdTarget != Target || !player.input.Interact.IsPressed() || moving)
+            {
+                ResetHold();
+                if (!player.input.Interact.IsPressed() || moving) return;
+            }
+            holdTarget = Target;
+            held += delta;
+            if (held < Target.HoldSeconds) return;
+            var finished = Target;
+            ResetHold();
+            finished.Interact(player);
+        }
+
+        private void ResetHold()
+        {
+            holdTarget = null;
+            held = 0;
         }
 
         public void Clear()
         {
             Target = null;
             NearbyHide = null;
+            ResetHold();
         }
 
         private Interactable FindTarget(bool hideOnly)

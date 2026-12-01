@@ -37,6 +37,8 @@ namespace ProjectEcho
         [Min(0.1f)] public float attackRange = 3;
         [Min(0.1f)] public float eyeHeight = 1.55f;
         [Min(0.1f)] public float investigateSeconds = 4;
+        [Tooltip("Thời gian tối đa Hunter cấp 4 phục kích tại Relay/cổng trước khi quay lại tìm kiếm.")]
+        [Min(0.1f)] public float ambushSeconds = 8;
         [Min(0.1f)] public float repathSeconds = 0.22f;
         [Min(0.1f)] public float stuckSeconds = 1.6f;
         [Min(0)] public float recoverySeconds = 0.45f;

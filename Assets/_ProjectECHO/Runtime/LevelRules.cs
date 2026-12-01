@@ -12,10 +12,13 @@ namespace ProjectEcho
     public sealed class LevelRules : ScriptableObject
     {
         public string levelId = "office-01";
+        [Tooltip("Tên hiển thị ở menu chính và sảnh chuẩn bị.")] public string displayName = "Office · Level 01";
         [Min(1)] public int requiredData = 6;
         [Min(1)] public float timeLimit = 720;
         [Min(0.1f)] public float relaySeconds = 20;
         [Min(0.1f)] public float relayRadius = 3;
+        [Tooltip("Bán kính tiếng ồn khi bắt đầu truyền Relay (GDD 2.4.1.4: tín hiệu Data Relay).")]
+        [Min(0)] public float relayNoiseRadius = 15;
         public EscalationPolicy escalation = EscalationPolicy.VersusValidData;
         [Range(0, 0.99f)] public float searchThreshold = 0.30f;
         [Range(0, 0.99f)] public float huntThreshold = 0.70f;

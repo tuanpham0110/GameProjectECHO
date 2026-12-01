@@ -6,6 +6,11 @@ namespace ProjectEcho
     {
         public abstract string Prompt { get; }
         public virtual Vector3 Point => transform.position;
+        /// <summary>
+        /// &gt; 0: tương tác có thời gian (giữ F, đứng yên, vẫn xoay camera được; Spec tr. 18, 49). <see cref="Interact"/> chỉ được
+        /// gọi khi giữ đủ thời gian.
+        /// </summary>
+        public virtual float HoldSeconds => 0;
         public virtual void ResetRun() { }
         public abstract void Interact(PlayerController player);
     }

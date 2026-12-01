@@ -42,6 +42,7 @@ namespace ProjectEcho
         private float enrage;
         private float enrageDuration;
         private float enrageBonus;
+        private HunterState beforeStun;
         private int waypoint;
         private int failedPaths;
         private Vector3 previous;
@@ -82,6 +83,8 @@ namespace ProjectEcho
             {
                 IsTrackingPlayer = false;
                 if (agent.isOnNavMesh) agent.isStopped = true;
+                // Hoạt ảnh bắt giữ (Spec tr. 39): Hunter quay mặt vào TAY trong lúc màn hình tối dần.
+                if (Current == HunterState.Capture && level.game.State.Current == GameState.Captured) FacePlayer(Time.deltaTime);
                 return;
             }
 
@@ -98,7 +101,7 @@ namespace ProjectEcho
 
             enrage = Mathf.Max(0, enrage - delta);
             HunterTier tier = profile.ForLevel(Threat);
-            agent.speed = level.player.tuning.forwardSpeed * tier.speedRatio * (emp > 0 ? 0.5f : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
+            agent.speed = SpeedReference() * tier.speedRatio * (emp > 0 ? level.player.tuning.empSlow : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
             agent.isStopped = false;
             if (confused > 0)
             {
@@ -106,6 +109,12 @@ namespace ProjectEcho
                 return;
             }
             bool lured = LuredBy != null;
+            if (lured && SpotsPlayerWhileLured(tier))
+            {
+                FinishDecoy(false);
+                level.game.Notify("Hunter thấy TAY ở cự ly gần, bỏ Decoy.", 2.5f);
+                lured = false;
+            }
             if (lured) IsTrackingPlayer = false;
             else Observe(tier, delta);
             if (TryCapture()) return;
@@ -136,7 +145,7 @@ namespace ProjectEcho
                     break;
                 case HunterState.Ambush:
                     if (!goal.HasValue) MoveTo(level.game.Mission.CanExit ? level.exit.transform.position : level.relay.transform.position);
-                    if (Arrived || stateElapsed >= 8)
+                    if (Arrived || stateElapsed >= profile.ambushSeconds)
                     {
                         searchOrigin = goal ?? transform.position;
                         Enter(HunterState.Search);
@@ -147,6 +156,32 @@ namespace ProjectEcho
                     break;
             }
             TrackMovement(delta);
+        }
+
+        /// <summary>
+        /// Gameplay Specification tr. 14: "Tốc độ truy đuổi" tính theo % tốc độ người chơi. Khi đuổi, mốc là tốc độ chạy của TAY
+        /// (GDD Draft 13, báo cáo giữa kỳ tr. 77: Hunter cấp 3–4 nhanh hơn TAY); tuần tra, điều tra, tìm kiếm dùng tốc độ đi bộ.
+        /// </summary>
+        private float SpeedReference() =>
+            Current == HunterState.Chase ? level.player.tuning.sprintSpeed : level.player.tuning.forwardSpeed;
+
+        /// <summary>
+        /// Decoy làm Hunter bỏ hướng đi để tới phá nhưng không làm Hunter mù: TAY lọt vào vùng tấn công (GDD Draft 7.2) trong
+        /// tầm nhìn thì Hunter bỏ Decoy (Spec tr. 34: chuyển hướng theo ưu tiên AI).
+        /// </summary>
+        private bool SpotsPlayerWhileLured(HunterTier tier)
+        {
+            var player = level.player;
+            return !player.IsSafelyHidden &&
+                HunterPerception.HasSight(Eye, transform.forward, player.Eye, Mathf.Min(tier.sight, profile.attackRange), tier.angle, Obstacles);
+        }
+
+        private void FacePlayer(float delta)
+        {
+            Vector3 offset = level.player.transform.position - transform.position;
+            offset.y = 0;
+            if (offset.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(offset), agent.angularSpeed * delta);
         }
 
         private void Observe(HunterTier tier, float delta)
@@ -178,10 +213,17 @@ namespace ProjectEcho
         /// </summary>
         private bool TryCapture()
         {
-            if (!level.game.CanBeCaptured) return false;
+            // Gameplay Specification tr. 38: Hunter đang bị Stun hoặc EMP làm gián đoạn thì không thể bắt.
+            if (!level.game.CanBeCaptured || emp > 0) return false;
             var player = level.player;
-            if ((transform.position - player.transform.position).sqrMagnitude > profile.captureRange * profile.captureRange) return false;
-            if (!HunterPerception.IsClear(Eye, player.Eye, Obstacles)) return false;
+            // D09: Hunter đã thấy TAY vào tủ thì đứng ở cửa tủ là lôi được TAY ra; vách tủ không được chặn việc bắt.
+            bool atWitnessedLocker = player.HideWitnessed &&
+                (transform.position - player.CurrentHide.outside.position).sqrMagnitude <= profile.captureRange * profile.captureRange;
+            if (!atWitnessedLocker)
+            {
+                if ((transform.position - player.transform.position).sqrMagnitude > profile.captureRange * profile.captureRange) return false;
+                if (!HunterPerception.IsClear(Eye, player.Eye, Obstacles)) return false;
+            }
             if (!level.game.TryCapture()) return false;
             Enter(HunterState.Capture);
             agent.isStopped = true;
@@ -562,7 +604,11 @@ namespace ProjectEcho
         public bool ApplyStun(float seconds, float fasterFor, float speedBonus)
         {
             if (Current == HunterState.Recovery || enrage > 0 || !agent.isOnNavMesh) return false;
-            if (Current != HunterState.Stunned) Enter(HunterState.Stunned);
+            if (Current != HunterState.Stunned)
+            {
+                beforeStun = Current;
+                Enter(HunterState.Stunned);
+            }
             stun = Mathf.Max(stun, seconds);
             enrageDuration = fasterFor;
             enrageBonus = speedBonus;
@@ -585,7 +631,9 @@ namespace ProjectEcho
             recovery -= delta;
             if (recovery > 0) return;
             enrage = enrageDuration;
-            if (LastKnownPosition.HasValue) Enter(HunterState.Investigate, LastKnownPosition);
+            // Spec tr. 43: hết choáng thì tiếp tục Chase hoặc Investigate theo trạng thái trước khi bị choáng.
+            if (beforeStun == HunterState.Chase && LastKnownPosition.HasValue) Enter(HunterState.Chase, LastKnownPosition);
+            else if (LastKnownPosition.HasValue) Enter(HunterState.Investigate, LastKnownPosition);
             else ReturnToRoute();
         }
 
@@ -610,6 +658,7 @@ namespace ProjectEcho
             reaction = stuck = stun = recovery = emp = enrage = 0;
             decoy = null;
             decoyWork = decoyTime = confused = 0;
+            beforeStun = HunterState.Patrol;
             Enter(HunterState.Patrol);
         }
 

@@ -18,11 +18,14 @@ namespace ProjectEcho
         public float SkillSeconds => active > 0 ? active : cooldown;
         public bool SkillActive => active > 0;
         public bool ScannerOn => scannerLight != null && scannerLight.enabled;
-        /// <summary>Số giây Scanner còn bật được trước khi phát tín hiệu cho Hunter; 0 khi đã phát.</summary>
-        public float ScannerSignalIn => ScannerOn && !scannerAlert ? Mathf.Max(0, player.tuning.scannerExposure - scannerTime) : 0;
+        /// <summary>Số giây tới lần phát tín hiệu điện từ kế tiếp khi Scanner đang bật (lặp lại mỗi <see cref="PlayerTuning.scannerExposure"/> giây).</summary>
+        public float ScannerSignalIn => ScannerOn ? Mathf.Max(0, player.tuning.scannerExposure - scannerTime) : 0;
+        /// <summary>Scanner đã phát tín hiệu ít nhất một lần kể từ khi bật.</summary>
         public bool ScannerSignalled => ScannerOn && scannerAlert;
         public SupportItem SelectedItem { get; private set; }
-        public float SpeedMultiplier => active > 0 && player.Level.game.Equipped == Skill.BurstSprint ? player.tuning.burstMultiplier : 1;
+        // Burst Sprint chỉ tăng tốc khi đứng chạy; cúi trong lúc kỹ năng còn hiệu lực thì đi chậm như thường.
+        public float SpeedMultiplier => active > 0 && player.Level.game.Equipped == Skill.BurstSprint && !player.IsCrouched
+            ? player.tuning.burstMultiplier : 1;
         public Vector3? SensorPosition { get; private set; }
 
         public void Tick(float delta, bool canUse)
@@ -54,11 +57,14 @@ namespace ProjectEcho
                 scannerLight.transform.rotation = player.view.transform.rotation;
                 RefreshScanner(true);
                 scannerTime += delta;
-                if (scannerTime >= player.tuning.scannerExposure && !scannerAlert)
+                // Gameplay Specification tr. 31: dùng liên tục 20 s là phát tín hiệu điện từ. Bật tiếp thì cứ mỗi 20 s phát
+                // lại, không chỉ một lần.
+                if (scannerTime >= player.tuning.scannerExposure)
                 {
-                    scannerAlert = true;
+                    scannerTime -= player.tuning.scannerExposure;
                     player.Level.hunter.ReceiveScannerSignal(player.transform.position, player.tuning.scannerSignalRadius);
-                    player.Level.game.Notify("Scanner đã phát tín hiệu điện từ.");
+                    player.Level.game.Notify(scannerAlert ? "Scanner tiếp tục phát tín hiệu điện từ." : "Scanner đã phát tín hiệu điện từ.");
+                    scannerAlert = true;
                 }
             }
         }
@@ -160,7 +166,12 @@ namespace ProjectEcho
         {
             scannerTime = 0;
             scannerAlert = false;
-            if (scannerLight != null) scannerLight.enabled = enabled;
+            if (scannerLight != null)
+            {
+                scannerLight.range = player.tuning.scannerRange;
+                scannerLight.spotAngle = player.tuning.scannerAngle;
+                scannerLight.enabled = enabled;
+            }
             if (!enabled) RefreshScanner(false);
         }
 
@@ -200,11 +211,11 @@ namespace ProjectEcho
             else
             {
                 start = player.Eye;
-                SupportDevice.Spawn(level, player.tuning, SelectedItem, start, direction * 7 + Vector3.up * 3);
+                SupportDevice.Spawn(level, player.tuning, SelectedItem, start, direction * player.tuning.throwSpeed + Vector3.up * player.tuning.throwLift);
             }
             inventory.Use(SelectedItem);
             level.game.Notify(SelectedItem == SupportItem.Emp
-                ? $"Đã đặt EMP Mine. Hunter đi qua trong {player.tuning.empRadius:0} m sẽ chậm 50% trong {player.tuning.empSeconds:0} s."
+                ? $"Đã đặt EMP Mine. Hunter đi qua trong {player.tuning.empRadius:0} m sẽ chậm {(1 - player.tuning.empSlow) * 100:0}% trong {player.tuning.empSeconds:0} s."
                 : $"Đã ném {ItemName(SelectedItem)}.", 2.5f);
         }
 

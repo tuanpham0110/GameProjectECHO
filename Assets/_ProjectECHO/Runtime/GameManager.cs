@@ -41,6 +41,8 @@ namespace ProjectEcho
             LoadProfile(new SaveSystem(Application.persistentDataPath));
             Mission = new MissionManager(level.rules);
             Inventory = new InventorySystem();
+            // GDD Draft 12: phản hồi âm thanh. Scene dựng trước khi có component này nên tự thêm nếu thiếu.
+            if (!TryGetComponent<AudioFeedback>(out _)) gameObject.AddComponent<AudioFeedback>().game = this;
             SyncCursor();
         }
 
@@ -101,8 +103,10 @@ namespace ProjectEcho
         public void OpenBriefing()
         {
             if (!State.MoveTo(GameState.Briefing)) return;
-            Confirmed = Skill.None;
-            Selected = IsUnlocked(profile.lastSkill) ? profile.lastSkill : Skill.None;
+            // Spec EC-05: rời sảnh rồi quay lại vẫn giữ kỹ năng đã xác nhận (nếu còn hợp lệ, EC-12). Chưa có thì chọn sẵn kỹ năng
+            // dùng gần nhất (Spec mục 8, đề xuất) nhưng vẫn phải xác nhận.
+            if (!IsUnlocked(Confirmed)) Confirmed = Skill.None;
+            Selected = Confirmed != Skill.None ? Confirmed : IsUnlocked(profile.lastSkill) ? profile.lastSkill : Skill.None;
             SyncCursor();
         }
 
@@ -131,16 +135,16 @@ namespace ProjectEcho
         {
             if (!CanStart || !State.MoveTo(GameState.Playing)) return;
             Equipped = Confirmed;
+            Status = null;
             // Spec mục 8: nhớ kỹ năng dùng gần nhất làm mặc định ở sảnh, kể cả khi lượt này thất bại.
             if (profile.lastSkill != Equipped)
             {
                 profile.lastSkill = Equipped;
-                save.Save(profile);
+                Persist();
             }
             Mission = new MissionManager(level.rules);
             Inventory = new InventorySystem();
             Timer.Start(level.rules.timeLimit);
-            Status = null;
             Captures = 0;
             armorSaves = 0;
             wasInRelay = false;
@@ -173,7 +177,7 @@ namespace ProjectEcho
             {
                 wasInRelay = true;
                 level.SyncWorld();
-                level.EmitNoise(level.relay.transform.position, 15);
+                level.EmitNoise(level.relay.transform.position, level.rules.relayNoiseRadius);
                 Notify("Đang truyền, Relay phát tiếng ồn. Hunter tới thì rời vùng, tiến độ được giữ.", 4);
             }
             else if (Mission.Relay == RelayState.Idle)
@@ -220,9 +224,18 @@ namespace ProjectEcho
             record.bestRemaining = Mathf.Max(record.bestRemaining, Timer.Remaining);
             var unlock = level.rules.completionUnlock;
             if (unlock != Skill.None && !profile.unlocked.Contains(unlock)) profile.unlocked.Add(unlock);
-            save.Save(profile);
+            Persist();
             SyncCursor();
             return true;
+        }
+
+        /// <summary>Lần ghi hồ sơ gần nhất thất bại (đĩa đầy, không có quyền ghi…). Màn kết quả báo cho người chơi.</summary>
+        public bool SaveFailed { get; private set; }
+
+        private void Persist()
+        {
+            SaveFailed = !save.Save(profile);
+            if (SaveFailed) Notify("Không lưu được hồ sơ. Tiến trình mở khóa có thể không được giữ.", 6);
         }
 
         public void Notify(string message, float seconds = 3)

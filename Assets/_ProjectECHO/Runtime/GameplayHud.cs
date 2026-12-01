@@ -114,7 +114,7 @@ namespace ProjectEcho
                 ? $"  ·  {(equipment.SkillActive ? "Hiệu lực" : "Hồi chiêu")} {Mathf.CeilToInt(equipment.SkillSeconds)}s" : "";
             string scanner = !equipment.ScannerOn
                 ? equipment.ScannerCooldown > 0 ? $"hồi {Mathf.CeilToInt(equipment.ScannerCooldown)}s" : "tắt"
-                : equipment.ScannerSignalled ? "bật · Hunter đã bắt sóng"
+                : equipment.ScannerSignalled ? $"bật · Hunter đã bắt sóng, phát lại sau {Mathf.CeilToInt(equipment.ScannerSignalIn)}s"
                 : $"bật · phát tín hiệu sau {Mathf.CeilToInt(equipment.ScannerSignalIn)}s";
             skill.text = $"E  {SkillLabel(game.Equipped)}{activity}      T  Scanner {scanner}";
             skill.color = equipment.SkillActive ? teal : muted;
@@ -129,6 +129,7 @@ namespace ProjectEcho
             }
             var target = player.interaction.Target;
             string interaction = target != null && target.isActiveAndEnabled ? $"F  {target.Prompt}" : "";
+            if (player.interaction.HoldProgress > 0) interaction += $"  {Mathf.FloorToInt(player.interaction.HoldProgress * 100)}%";
             if (player.interaction.NearbyHide != null)
                 interaction += (interaction.Length > 0 ? "     " : "") + $"C  {player.interaction.NearbyHide.Prompt}";
             prompt.text = visibleState == GameState.Captured ? "BỊ BẮT" : player.HidePrompt ?? interaction;
@@ -273,13 +274,13 @@ namespace ProjectEcho
             {
                 case GameState.MainMenu:
                     heading.text = "PROJECT ECHO";
-                    subheading.text = "Office · Level 01";
+                    subheading.text = game.level.rules.displayName;
                     AddButton(card, -190, "Chuẩn bị nhiệm vụ", game.OpenBriefing);
                     AddButton(card, -254, "Thoát", game.Quit);
                     break;
                 case GameState.Briefing:
                     heading.text = "Chuẩn bị nhiệm vụ";
-                    subheading.text = $"Office · Level 01  ·  {MissionGuide.Clock(game.level.rules.timeLimit)}  ·  {game.level.rules.requiredData} gói dữ liệu";
+                    subheading.text = $"{game.level.rules.displayName}  ·  {MissionGuide.Clock(game.level.rules.timeLimit)}  ·  {game.level.rules.requiredData} gói dữ liệu";
                     var steps = Label(card, top, new Vector2(0, -206), new Vector2(880, 150), MissionGuide.Briefing(game.level.rules), 19, ink, TextAnchor.UpperLeft);
                     steps.lineSpacing = 1.15f;
                     Label(card, top, new Vector2(0, -306), new Vector2(880, 44), MissionGuide.Controls, 16, muted, TextAnchor.MiddleCenter);
@@ -287,6 +288,8 @@ namespace ProjectEcho
                     {
                         Skill choice = Available[i];
                         skillButtons[i] = AddButton(card, -381 - i * 62, SkillLabel(choice), () => game.Select(choice));
+                        // Mỗi ô hiện tên, tác dụng và giới hạn (Spec mục 6), cần cỡ chữ nhỏ hơn nút thường để vừa một dòng.
+                        skillButtons[i].GetComponentInChildren<Text>().fontSize = 19;
                     }
                     briefingSelection = Label(card, top, new Vector2(0, -565), new Vector2(680, 52), "", 21, muted);
                     confirmButton = AddButton(card, -629, "Xác nhận kỹ năng", game.Confirm);
@@ -311,6 +314,7 @@ namespace ProjectEcho
                         : $"Hết giờ với {result.ValidData}/{result.RequiredData} dữ liệu" +
                             (result.Relay == RelayState.Complete ? ", đã truyền xong nhưng chưa tới cổng." : result.Relay == RelayState.Transmitting
                                 ? $", Relay {Mathf.FloorToInt(result.RelayProgress * 100)}%." : ".") + $"  Bị bắt {game.Captures} lần.";
+                    if (game.SaveFailed) subheading.text += "  Không lưu được hồ sơ.";
                     AddButton(card, -186, "Chuẩn bị lượt mới", game.OpenBriefing);
                     AddButton(card, -250, "Về menu chính", game.OpenMainMenu);
                     break;
@@ -326,11 +330,16 @@ namespace ProjectEcho
                 bool unlocked = game.IsUnlocked(value);
                 skillButtons[i].interactable = unlocked;
                 var text = skillButtons[i].GetComponentInChildren<Text>();
-                text.text = SkillLabel(value) + "    ·    " + SkillDescription(value)
-                    + (unlocked ? (game.Confirmed == value ? "   ✓" : game.Selected == value ? "   ›" : "") : "    [Khóa]");
+                // Spec mục 6: kỹ năng khóa vẫn hiện tác dụng kèm biểu tượng khóa và điều kiện mở; đang chọn có dấu, đã xác nhận có ✓.
+                text.text = (unlocked ? "" : "[Khóa] ") + SkillLabel(value) + "  ·  " + SkillDescription(value, game.level.player.tuning)
+                    + (unlocked ? (game.Confirmed == value ? "   ✓" : game.Selected == value ? "   ›" : "") : $"  ·  mở {UnlockCondition(value)}");
+                text.color = unlocked ? ink : muted;
             }
-            briefingSelection.text = game.Confirmed == Skill.None ? "Chưa trang bị kỹ năng."
-                : $"Đã trang bị {SkillLabel(game.Confirmed)}.";
+            briefingSelection.text = game.Confirmed == Skill.None
+                ? game.IsUnlocked(Skill.BurstSprint) || game.IsUnlocked(Skill.Dash) || game.IsUnlocked(Skill.HunterSensor)
+                    ? "Chưa trang bị kỹ năng. Chọn một kỹ năng rồi xác nhận."
+                    : "Chưa mở kỹ năng nào. Có thể bắt đầu với các thao tác cơ bản."
+                : $"Trang bị kỹ năng thành công: {SkillLabel(game.Confirmed)}.";
             if (game.Selected != Skill.None && game.Selected != game.Confirmed)
                 briefingSelection.text = $"Đang chọn {SkillLabel(game.Selected)}. Xác nhận để trang bị.";
             confirmButton.interactable = game.Selected != Skill.None && game.Selected != game.Confirmed;
@@ -414,11 +423,20 @@ namespace ProjectEcho
             Skill.BurstSprint => "Burst Sprint", Skill.Dash => "Dash", Skill.HunterSensor => "Hunter Sensor", _ => "Không có kỹ năng"
         };
 
-        private static string SkillDescription(Skill value) => value switch
+        /// <summary>Tác dụng và giới hạn lấy từ PlayerTuning để chữ luôn khớp thông số thật.</summary>
+        private static string SkillDescription(Skill value, PlayerTuning tuning) => value switch
         {
-            Skill.BurstSprint => "Tăng tốc trong 4 giây",
-            Skill.Dash => "Lướt qua khoảng trống hợp lệ",
-            _ => "Quét Hunter trong phạm vi 15 m"
+            Skill.BurstSprint => $"tăng tốc ×{tuning.burstMultiplier:0.##} trong {tuning.burstDuration:0.#} s, hồi {tuning.burstCooldown:0} s",
+            Skill.Dash => $"lướt {tuning.dashDistance:0.#} m qua vật cản thấp, hồi {tuning.dashCooldown:0} s",
+            _ => $"định vị Hunter trong {tuning.sensorRange:0} m, {tuning.sensorDuration:0.#} s, hồi {tuning.sensorCooldown:0} s"
+        };
+
+        /// <summary>Mốc mở khóa đề xuất (Gameplay Specification mục 2, GDD Draft 8).</summary>
+        private static string UnlockCondition(Skill value) => value switch
+        {
+            Skill.BurstSprint => "sau Level đầu Arc 1",
+            Skill.Dash => "từ đầu Arc 2",
+            _ => "từ giữa Arc 2"
         };
     }
 }

@@ -21,6 +21,19 @@ namespace ProjectEcho
         [Tooltip("Gameplay Specification: tắt đèn trước 20 s thì đèn hồi chiêu 1 phút, tránh bật/tắt liên tục để reset bộ đếm.")]
         [Min(0)] public float scannerCooldown = 60;
         [Min(0.1f)] public float scannerSignalRadius = 15;
+        [Tooltip("Tầm chiếu của đèn Scanner (gán vào Light khi bắt đầu lượt). Tài liệu chưa quy định.")]
+        [Min(0.5f)] public float scannerRange = 9;
+        [Tooltip("Góc chiếu của đèn Scanner (độ). Tài liệu chưa quy định.")]
+        [Range(5, 120)] public float scannerAngle = 50;
+
+        [Header("Tiếng ồn cho Hunter (bán kính, m). Gameplay Specification tr. 14: Noise Event có bán kính xác định.")]
+        [Min(0)] public float crouchStepNoise = 2;
+        [Min(0)] public float walkStepNoise = 6;
+        [Min(0)] public float sprintStepNoise = 13;
+        [Min(0)] public float jumpNoise = 7;
+        [Min(0)] public float dashNoise = 12;
+        [Min(0)] public float doorNoise = 6;
+        [Min(0)] public float stunNoise = 15;
         [Min(1)] public float burstMultiplier = 1.45f;
         [Min(0.1f)] public float burstDuration = 4;
         [Min(0)] public float burstCooldown = 25;
@@ -34,6 +47,11 @@ namespace ProjectEcho
         [Min(0)] public float sensorCooldown = 30;
         [Min(0.1f)] public float empRadius = 2;
         [Min(0.1f)] public float empSeconds = 8;
+        [Tooltip("Hệ số tốc độ Hunter khi dính EMP (Gameplay Specification tr. 23, 31: giảm 50%).")]
+        [Range(0.05f, 1)] public float empSlow = 0.5f;
+        [Tooltip("Vận tốc ném Stun/Decoy/Smoke theo hướng camera và lên trên (m/s).")]
+        [Min(0)] public float throwSpeed = 7;
+        [Min(0)] public float throwLift = 3;
         [Min(0.1f)] public float stunRadius = 3.2f;
         [Min(0.1f)] public float stunSeconds = 5;
         [Min(0.1f)] public float enrageSeconds = 4;
