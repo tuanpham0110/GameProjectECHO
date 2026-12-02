@@ -25,7 +25,8 @@ MonoBehaviour:
   interactionRange: 2.2
   hideInteractionRange: 1.5
   scannerExposure: 20
-  scannerCooldown: 60
+  scannerCooldown: 2
+  scannerDecayRate: 1
   burstMultiplier: 1.45
   burstDuration: 4
   burstCooldown: 25

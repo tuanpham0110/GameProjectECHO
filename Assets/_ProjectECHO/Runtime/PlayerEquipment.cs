@@ -15,6 +15,8 @@ namespace ProjectEcho
         private bool scannerAlert;
         /// <summary>Số giây còn lại trước khi bật lại được Scanner sau khi người chơi tắt.</summary>
         public float ScannerCooldown => scannerRest;
+        /// <summary>Accumulated exposure in seconds; toggling never clears it.</summary>
+        public float ScannerExposure => scannerTime;
         public float SkillSeconds => active > 0 ? active : cooldown;
         public bool SkillActive => active > 0;
         public bool ScannerOn => scannerLight != null && scannerLight.enabled;
@@ -30,6 +32,7 @@ namespace ProjectEcho
 
         public void Tick(float delta, bool canUse)
         {
+            if (!player.Level.game.CanAct || delta <= 0) return;
             if (active > 0)
             {
                 active = Mathf.Max(0, active - delta);
@@ -41,7 +44,12 @@ namespace ProjectEcho
                 }
             }
             else cooldown = Mathf.Max(0, cooldown - delta);
-            if (!ScannerOn) scannerRest = Mathf.Max(0, scannerRest - delta);
+            if (!canUse && ScannerOn) ToggleScanner();
+            if (!ScannerOn)
+            {
+                scannerRest = Mathf.Max(0, scannerRest - delta);
+                scannerTime = Mathf.Max(0, scannerTime - player.tuning.scannerDecayRate * delta);
+            }
             if (!canUse) return;
 
             var input = player.input;
@@ -61,7 +69,7 @@ namespace ProjectEcho
                 // lại, không chỉ một lần.
                 if (scannerTime >= player.tuning.scannerExposure)
                 {
-                    scannerTime -= player.tuning.scannerExposure;
+                    scannerTime %= player.tuning.scannerExposure;
                     player.Level.hunter.ReceiveScannerSignal(player.transform.position, player.tuning.scannerSignalRadius);
                     player.Level.game.Notify(scannerAlert ? "Scanner tiếp tục phát tín hiệu điện từ." : "Scanner đã phát tín hiệu điện từ.");
                     scannerAlert = true;
@@ -164,7 +172,6 @@ namespace ProjectEcho
 
         private void SetScanner(bool enabled)
         {
-            scannerTime = 0;
             scannerAlert = false;
             if (scannerLight != null)
             {
@@ -222,6 +229,7 @@ namespace ProjectEcho
         public void OnCaptured()
         {
             if (active > 0) EndActive();
+            if (ScannerOn) scannerRest = Mathf.Max(scannerRest, player.tuning.scannerCooldown);
             SetScanner(false);
         }
 
@@ -230,6 +238,7 @@ namespace ProjectEcho
             EndActive();
             cooldown = 0;
             scannerRest = 0;
+            scannerTime = 0;
             SelectedItem = SupportItem.Emp;
             SetScanner(false);
         }

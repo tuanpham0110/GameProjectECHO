@@ -20,8 +20,10 @@ namespace ProjectEcho
         [Tooltip("Gameplay Specification tr. 35: range to a hide entrance, in metres.")]
         [Min(0.1f)] public float hideInteractionRange = 1.5f;
         [Min(1)] public float scannerExposure = 20;
-        [Tooltip("Gameplay Specification: tắt đèn trước 20 s thì đèn hồi chiêu 1 phút, tránh bật/tắt liên tục để reset bộ đếm.")]
-        [Min(0)] public float scannerCooldown = 60;
+        [Tooltip("Minimum seconds off before re-enabling. Exposure also decays instead of resetting; 0 disables only this cooldown.")]
+        [Min(0)] public float scannerCooldown = 2;
+        [Tooltip("Exposure seconds removed per second with Scanner off. Group C playtest default.")]
+        [Min(0)] public float scannerDecayRate = 1;
         [Min(0.1f)] public float scannerSignalRadius = 15;
         [Tooltip("Tầm chiếu của đèn Scanner (gán vào Light khi bắt đầu lượt). Tài liệu chưa quy định.")]
         [Min(0.5f)] public float scannerRange = 9;

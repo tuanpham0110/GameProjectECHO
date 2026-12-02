@@ -411,15 +411,71 @@ namespace ProjectEcho.Tests
             Assert.That(player.equipment.ScannerSignalled, Is.True);
             Assert.That(hunter.LastKnownPosition, Is.EqualTo(player.transform.position));
             Invoke(player.equipment, "ToggleScanner");
-            Assert.That(player.equipment.ScannerCooldown, Is.EqualTo(60));
+            Assert.That(player.equipment.ScannerCooldown, Is.EqualTo(tuning.scannerCooldown));
             Invoke(player.equipment, "ToggleScanner");
             Assert.That(player.equipment.ScannerOn, Is.False);
-            player.equipment.Tick(60, false);
+            player.equipment.Tick(tuning.scannerCooldown, false);
             Invoke(player.equipment, "ToggleScanner");
             Assert.That(player.equipment.ScannerOn, Is.True);
             Assert.That(player.equipment.ScannerSignalIn, Is.EqualTo(20));
             Assert.That(game.TryCapture(), Is.True);
             Assert.That(player.equipment.ScannerOn, Is.False);
+        }
+
+        [Test] public void ScannerRetainsExposureAcrossTogglesEvenWithoutCooldown()
+        {
+            StartRun();
+            tuning.scannerCooldown = 0;
+            player.equipment.scannerLight = Child("Scanner").AddComponent<Light>();
+            player.equipment.scannerLight.enabled = false;
+            Invoke(player.equipment, "ToggleScanner");
+            player.equipment.Tick(19, true);
+            Invoke(player.equipment, "ToggleScanner");
+            Assert.That(player.equipment.ScannerExposure, Is.EqualTo(19));
+            Assert.That(hunter.LastKnownPosition, Is.Null);
+            for (int i = 0; i < 10; i++)
+            {
+                Invoke(player.equipment, "ToggleScanner");
+                Invoke(player.equipment, "ToggleScanner");
+            }
+            Assert.That(player.equipment.ScannerExposure, Is.EqualTo(19));
+            player.equipment.Tick(0.5f, true);
+            Assert.That(player.equipment.ScannerExposure, Is.EqualTo(18.5f));
+            Invoke(player.equipment, "ToggleScanner");
+            player.equipment.Tick(1.5f, true);
+            Assert.That(player.equipment.ScannerSignalled, Is.True);
+            Assert.That(hunter.LastKnownPosition, Is.EqualTo(player.transform.position));
+        }
+
+        [Test] public void ScannerDecayUsesTuningAndFreezesWhilePaused()
+        {
+            StartRun();
+            tuning.scannerDecayRate = 2;
+            player.equipment.scannerLight = Child("Scanner").AddComponent<Light>();
+            player.equipment.scannerLight.enabled = false;
+            Invoke(player.equipment, "ToggleScanner");
+            player.equipment.Tick(12, true);
+            Invoke(player.equipment, "ToggleScanner");
+            game.TogglePause();
+            player.equipment.Tick(10, true);
+            Assert.That(player.equipment.ScannerExposure, Is.EqualTo(12));
+            Assert.That(player.equipment.ScannerCooldown, Is.EqualTo(tuning.scannerCooldown));
+            game.TogglePause();
+            player.equipment.Tick(2, true);
+            Assert.That(player.equipment.ScannerExposure, Is.EqualTo(8));
+            player.equipment.Tick(10, true);
+            Assert.That(player.equipment.ScannerExposure, Is.Zero);
+            Invoke(player.equipment, "ToggleScanner");
+            player.equipment.Tick(10, true);
+            game.TryCapture();
+            Assert.That(player.equipment.ScannerExposure, Is.EqualTo(10));
+            game.Step(rules.captureSeconds);
+            player.equipment.Tick(1, false);
+            Assert.That(player.equipment.ScannerExposure, Is.EqualTo(8));
+            game.TogglePause();
+            game.OpenBriefing();
+            game.StartRun();
+            Assert.That(player.equipment.ScannerExposure, Is.Zero);
         }
 
         [UnityTest] public IEnumerator EmpSuspendsAuthoredLinkTraversalAndResumesOnExpiry()

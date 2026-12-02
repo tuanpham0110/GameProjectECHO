@@ -112,10 +112,10 @@ namespace ProjectEcho
             if (game.Inventory.Count(SupportItem.Armor) > 0) items.text += $"    Giáp ×{game.Inventory.Count(SupportItem.Armor)}";
             string activity = equipment.SkillSeconds > 0
                 ? $"  ·  {(equipment.SkillActive ? "Hiệu lực" : "Hồi chiêu")} {Mathf.CeilToInt(equipment.SkillSeconds)}s" : "";
-            string scanner = !equipment.ScannerOn
-                ? equipment.ScannerCooldown > 0 ? $"hồi {Mathf.CeilToInt(equipment.ScannerCooldown)}s" : "tắt"
-                : equipment.ScannerSignalled ? $"bật · Hunter đã bắt sóng, phát lại sau {Mathf.CeilToInt(equipment.ScannerSignalIn)}s"
-                : $"bật · phát tín hiệu sau {Mathf.CeilToInt(equipment.ScannerSignalIn)}s";
+            string scanner = $"{(equipment.ScannerOn ? "bật" : "tắt")} · tín hiệu {equipment.ScannerExposure:0.0}/{player.tuning.scannerExposure:0}s";
+            if (!equipment.ScannerOn && equipment.ScannerExposure > 0) scanner += " ↓";
+            if (equipment.ScannerCooldown > 0) scanner += $" · hồi {Mathf.CeilToInt(equipment.ScannerCooldown)}s";
+            if (equipment.ScannerSignalled) scanner += " · đã phát sóng";
             skill.text = $"E  {SkillLabel(game.Equipped)}{activity}      T  Scanner {scanner}";
             skill.color = equipment.SkillActive ? teal : muted;
             radar.gameObject.SetActive(equipment.SkillActive && game.Equipped == Skill.HunterSensor);
