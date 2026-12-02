@@ -17,6 +17,8 @@ namespace ProjectEcho
         [Min(0.1f)] public float gravity = 15;
         [Min(0.01f)] public float mouseSensitivity = 0.12f;
         [Min(0.1f)] public float interactionRange = 2.2f;
+        [Tooltip("Gameplay Specification tr. 35: range to a hide entrance, in metres.")]
+        [Min(0.1f)] public float hideInteractionRange = 1.5f;
         [Min(1)] public float scannerExposure = 20;
         [Tooltip("Gameplay Specification: tắt đèn trước 20 s thì đèn hồi chiêu 1 phút, tránh bật/tắt liên tục để reset bộ đếm.")]
         [Min(0)] public float scannerCooldown = 60;

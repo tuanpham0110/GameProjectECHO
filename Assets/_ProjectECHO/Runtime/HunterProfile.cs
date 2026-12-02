@@ -41,6 +41,12 @@ namespace ProjectEcho
         [Min(0.1f)] public float ambushSeconds = 8;
         [Min(0.1f)] public float repathSeconds = 0.22f;
         [Min(0.1f)] public float stuckSeconds = 1.6f;
+        [Tooltip("Minimum movement speed before a moving agent is considered stalled (m/s).")]
+        [Min(0)] public float stuckSpeed = 0.05f;
+        [Tooltip("Consecutive stalled repaths before rebinding to the nearest visible NavMesh point.")]
+        [Min(1)] public int stuckRecoveryAttempts = 3;
+        [Min(0.1f)] public float recoverySampleRadius = 1.25f;
+        [Tooltip("Final portion of stun spent recovering; does not extend the total stun duration.")]
         [Min(0)] public float recoverySeconds = 0.45f;
         [Min(0)] public float signalUncertainty = 1.25f;
         [Range(0, 1)] public float occludedHearing = 0.55f;

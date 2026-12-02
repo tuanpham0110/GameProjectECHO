@@ -68,6 +68,8 @@ namespace ProjectEcho
             {
                 // Tủ kín dùng F như mọi tương tác (Spec cơ chế ẩn nấp); chỗ nằm/ngồi nấp dùng C (GDD 2.2.3).
                 if (target == null || !target.isActiveAndEnabled || (target is HideSpot { absolute: false }) != hideOnly) continue;
+                if (target is HideSpot spot && (spot.outside == null ||
+                    (player.transform.position - spot.outside.position).sqrMagnitude > player.tuning.hideInteractionRange * player.tuning.hideInteractionRange)) continue;
                 Vector3 offset = target.Point - eye;
                 float distance = offset.magnitude;
                 if (distance > player.tuning.interactionRange || distance < 0.01f) continue;

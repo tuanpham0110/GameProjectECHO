@@ -174,15 +174,25 @@ namespace ProjectEcho
 
         public void RequestHide(HideSpot spot)
         {
-            if (IsHiding || !Grounded || spot.inside == null || spot.outside == null) return;
+            if (!Level.game.CanAct || IsHiding || !Grounded || spot == null || !spot.isActiveAndEnabled ||
+                spot.inside == null || spot.outside == null ||
+                (transform.position - spot.outside.position).sqrMagnitude > tuning.hideInteractionRange * tuning.hideInteractionRange) return;
             hiding = spot;
             hideRemaining = Mathf.Max(0.001f, spot.entryDelay);
             entryWitnessed = WitnessedNow();
             HidePrompt = "Đang vào chỗ nấp…";
         }
 
-        /// <summary>Hunter đang đuổi và có tầm nhìn tới TAY. Một cái liếc chưa đủ thời gian phản ứng không tính.</summary>
-        private bool WitnessedNow() => Level.hunter.IsTrackingPlayer && Level.hunter.Current == HunterState.Chase;
+        /// <summary>Check current sight at entry, independent of MonoBehaviour update order.</summary>
+        private bool WitnessedNow() => Level.hunter.CanSeePlayer();
+
+        internal void ExposeRelativeHide()
+        {
+            if (hiding == null || hiding.absolute || hideRemaining > 0) return;
+            Place(hiding.outside.position, hiding.outside.rotation);
+            ClearHiding();
+            Level.game.Notify("Hunter đã kiểm tra chỗ nấp!", 2);
+        }
 
         private void TickHide(float delta)
         {

@@ -46,6 +46,9 @@ MonoBehaviour:
   investigateSeconds: 4
   repathSeconds: 0.22
   stuckSeconds: 1.6
+  stuckSpeed: 0.05
+  stuckRecoveryAttempts: 3
+  recoverySampleRadius: 1.25
   recoverySeconds: 0.45
   signalUncertainty: 1.25
   occludedHearing: 0.55

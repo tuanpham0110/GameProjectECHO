@@ -17,6 +17,7 @@ namespace ProjectEcho
         public string NavigationIssue { get; private set; }
         /// <summary>Thời gian còn lại của EMP (chậm 50 %) và của Enrage sau choáng, cho HUD và kiểm thử.</summary>
         public float EmpRemaining => emp;
+        public bool CanTraverse => emp <= 0 && Current is not (HunterState.Stunned or HunterState.Recovery);
         public float EnrageRemaining => enrage;
         public float StunRemaining => Current == HunterState.Stunned ? stun : Current == HunterState.Recovery ? recovery : 0;
         /// <summary>Decoy mà Hunter đang bị dụ tới phá (GDD Draft mục 9); null khi không bị dụ.</summary>
@@ -45,6 +46,7 @@ namespace ProjectEcho
         private HunterState beforeStun;
         private int waypoint;
         private int failedPaths;
+        private int stalledRepaths;
         private Vector3 previous;
         private OfficeDoor pendingDoor;
         private Vector3? doorDestination;
@@ -58,6 +60,8 @@ namespace ProjectEcho
         private void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            // Authored links are the only permitted traversal routes. EMP can suspend one mid-crossing.
+            agent.autoTraverseOffMeshLink = false;
             candidatePath = new NavMeshPath();
         }
 
@@ -88,7 +92,12 @@ namespace ProjectEcho
                 return;
             }
 
-            float delta = Time.deltaTime;
+            Step(Time.deltaTime);
+        }
+
+        internal void Step(float delta)
+        {
+            if (!level.game.CanAct || delta <= 0) return;
             repath -= delta;
             if (!agent.isOnNavMesh && !TryRecoverNavigation()) return;
             emp = Mathf.Max(0, emp - delta);
@@ -101,7 +110,6 @@ namespace ProjectEcho
 
             enrage = Mathf.Max(0, enrage - delta);
             HunterTier tier = profile.ForLevel(Threat);
-            agent.speed = SpeedReference() * tier.speedRatio * (emp > 0 ? level.player.tuning.empSlow : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
             agent.isStopped = false;
             if (confused > 0)
             {
@@ -117,10 +125,12 @@ namespace ProjectEcho
             }
             if (lured) IsTrackingPlayer = false;
             else Observe(tier, delta);
+            agent.speed = SpeedReference() * tier.speedRatio * (emp > 0 ? level.player.tuning.empSlow : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
             if (TryCapture()) return;
             if (!lured) CheckLongHide();
             DetectDoorAhead();
-            if (TickDoor()) return;
+            if (TickDoor(delta)) return;
+            if (TickTraversal(delta)) return;
             if (lured && TickDecoy(delta)) return;
 
             switch (Current)
@@ -156,6 +166,26 @@ namespace ProjectEcho
                     break;
             }
             TrackMovement(delta);
+        }
+
+        private bool TickTraversal(float delta)
+        {
+            if (!agent.isOnOffMeshLink) return false;
+            agent.isStopped = true;
+            if (!CanTraverse) return true;
+            Vector3 end = agent.currentOffMeshLinkData.endPos + Vector3.up * agent.baseOffset;
+            transform.position = Vector3.MoveTowards(transform.position, end, agent.speed * delta);
+            if ((transform.position - end).sqrMagnitude <= 0.0001f) agent.CompleteOffMeshLink();
+            stuck = 0;
+            return true;
+        }
+
+        internal bool CanSeePlayer()
+        {
+            if (confused > 0 || Current is HunterState.Stunned or HunterState.Recovery) return false;
+            HunterTier tier = profile.ForLevel(Threat);
+            return !level.player.IsSafelyHidden &&
+                HunterPerception.HasSight(Eye, transform.forward, level.player.Eye, tier.sight, tier.angle, Obstacles);
         }
 
         /// <summary>
@@ -195,8 +225,7 @@ namespace ProjectEcho
                 if (Current != HunterState.Chase) Enter(HunterState.Chase, LastKnownPosition);
                 return;
             }
-            IsTrackingPlayer = !player.IsSafelyHidden &&
-                HunterPerception.HasSight(Eye, transform.forward, player.Eye, tier.sight, tier.angle, Obstacles);
+            IsTrackingPlayer = CanSeePlayer();
             if (!IsTrackingPlayer)
             {
                 reaction = 0;
@@ -378,7 +407,7 @@ namespace ProjectEcho
 
         private bool MoveTo(Vector3 target)
         {
-            if (!agent.isOnNavMesh || repath > 0) return false;
+            if (!agent.isOnNavMesh || agent.isOnOffMeshLink || repath > 0) return false;
             repath = profile.repathSeconds;
             if (NavMesh.SamplePosition(target, out var hit, 2.5f, agent.areaMask) &&
                 agent.CalculatePath(hit.position, candidatePath))
@@ -445,13 +474,18 @@ namespace ProjectEcho
         }
 
         /// <summary>Đứng tại cửa đóng cho tới khi mở xong, sau đó tính lại đường tới đích ban đầu.</summary>
-        private bool TickDoor()
+        private bool TickDoor(float delta)
         {
             if (pendingDoor == null) return false;
             if (pendingDoor.locked)
             {
+                Vector3? destination = doorDestination;
                 ReleaseDoor();
-                return false;
+                agent.ResetPath();
+                agent.isStopped = true;
+                repath = 0;
+                if (destination.HasValue) MoveTo(destination.Value);
+                return true;
             }
             if (pendingDoor.IsOpen)
             {
@@ -471,8 +505,8 @@ namespace ProjectEcho
             if (offset.sqrMagnitude > profile.doorSearchRadius * profile.doorSearchRadius) return false;
             agent.isStopped = true;
             if (offset.sqrMagnitude > 0.01f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(offset), agent.angularSpeed * Time.deltaTime);
-            pendingDoor.RequestHunterOpen();
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(offset), agent.angularSpeed * delta);
+            pendingDoor.RequestHunterOpen(delta);
             stuck = 0;
             return true;
         }
@@ -484,7 +518,7 @@ namespace ProjectEcho
             OfficeDoor near = null;
             foreach (var target in level.interactions)
             {
-                if (target is not OfficeDoor door || door.IsOpen || door.locked || door.Blocker == null) continue;
+                if (target is not OfficeDoor door || door.IsOpen || door.Blocker == null) continue;
                 if ((door.transform.position - transform.position).sqrMagnitude > 9) continue;
                 near = door;
                 break;
@@ -503,7 +537,7 @@ namespace ProjectEcho
                 float span = Mathf.Min(length, budget);
                 foreach (var target in level.interactions)
                 {
-                    if (target is not OfficeDoor door || door.IsOpen || door.locked) continue;
+                    if (target is not OfficeDoor door || door.IsOpen) continue;
                     var blocker = door.Blocker;
                     if (blocker == null) continue;
                     Bounds bounds = blocker.bounds;
@@ -525,7 +559,6 @@ namespace ProjectEcho
             var door = ClosedDoorNear(transform.position, profile.doorSearchRadius);
             if (door == null) return false;
             HoldDoor(door, doorDestination ?? goal ?? LastKnownPosition ?? door.transform.position);
-            door.RequestHunterOpen();
             return true;
         }
 
@@ -537,7 +570,14 @@ namespace ProjectEcho
         {
             var player = level.player;
             var spot = player.CurrentHide;
-            if (spot == null || spot.absolute || player.HiddenSeconds < profile.relativeHideCheckSeconds)
+            if (spot != null && !spot.absolute && spot.outside != null && Current is (HunterState.Investigate or HunterState.Search) &&
+                (transform.position - spot.outside.position).sqrMagnitude <= profile.captureRange * profile.captureRange &&
+                HunterPerception.IsClear(Eye, spot.outside.position + Vector3.up * profile.eyeHeight, Obstacles))
+            {
+                player.ExposeRelativeHide();
+                return;
+            }
+            if (spot == null || spot.absolute || player.HiddenSeconds <= profile.relativeHideCheckSeconds)
             {
                 if (spot == null) checkedHide = null;
                 return;
@@ -550,8 +590,11 @@ namespace ProjectEcho
         private void TrackMovement(float delta)
         {
             Vector3 position = transform.position;
-            bool intendsToMove = goal.HasValue && !Arrived && !agent.pathPending;
-            stuck = intendsToMove && (position - previous).sqrMagnitude < 0.000025f ? stuck + delta : 0;
+            bool intendsToMove = goal.HasValue && !Arrived && !agent.pathPending && !agent.isStopped;
+            float minimumStep = profile.stuckSpeed * delta;
+            bool stalled = intendsToMove && (position - previous).sqrMagnitude <= minimumStep * minimumStep;
+            stuck = stalled ? stuck + delta : 0;
+            if (!stalled && (position - previous).sqrMagnitude > minimumStep * minimumStep) stalledRepaths = 0;
             previous = position;
             bool blocked = stuck >= profile.stuckSeconds || failedPaths >= 5 || (intendsToMove && agent.isPathStale);
             if (!blocked) return;
@@ -560,6 +603,12 @@ namespace ProjectEcho
             failedPaths = 0;
             repath = 0;
             if (TryOpenDoor()) return;
+            if (++stalledRepaths >= profile.stuckRecoveryAttempts && TryRecoverNavigation())
+            {
+                stalledRepaths = 0;
+                if (destination.HasValue) MoveTo(destination.Value);
+                return;
+            }
             if (destination.HasValue && MoveTo(destination.Value))
             {
                 if (agent.velocity.sqrMagnitude > 0.01f) return;
@@ -584,7 +633,7 @@ namespace ProjectEcho
             if (repath > 0) return false;
             repath = profile.stuckSeconds;
             var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
-            if (NavMesh.SamplePosition(transform.position, out var nearest, 1.25f, filter) &&
+            if (NavMesh.SamplePosition(transform.position, out var nearest, profile.recoverySampleRadius, filter) &&
                 HunterPerception.IsClear(Eye, nearest.position + Vector3.up * profile.eyeHeight, Obstacles) &&
                 BindAgent(nearest.position))
             {
@@ -613,6 +662,7 @@ namespace ProjectEcho
             enrageDuration = fasterFor;
             enrageBonus = speedBonus;
             IsTrackingPlayer = false;
+            ReleaseDoor();
             agent.isStopped = true;
             return true;
         }
@@ -623,10 +673,11 @@ namespace ProjectEcho
             if (Current == HunterState.Stunned)
             {
                 stun -= delta;
-                if (stun > 0) return;
-                recovery = profile.recoverySeconds;
+                if (stun > profile.recoverySeconds) return;
+                // Recovery occupies the final part of the stun, keeping total disable time within 3–5 seconds.
+                recovery = Mathf.Max(0, stun);
                 Enter(HunterState.Recovery);
-                return;
+                if (recovery > 0) return;
             }
             recovery -= delta;
             if (recovery > 0) return;
@@ -655,6 +706,7 @@ namespace ProjectEcho
             ReleaseDoor();
             checkedHide = null;
             failedPaths = 0;
+            stalledRepaths = 0;
             reaction = stuck = stun = recovery = emp = enrage = 0;
             decoy = null;
             decoyWork = decoyTime = confused = 0;

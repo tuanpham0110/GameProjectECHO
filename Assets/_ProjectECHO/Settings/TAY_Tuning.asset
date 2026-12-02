@@ -23,6 +23,7 @@ MonoBehaviour:
   gravity: 15
   mouseSensitivity: 0.12
   interactionRange: 2.2
+  hideInteractionRange: 1.5
   scannerExposure: 20
   scannerCooldown: 60
   burstMultiplier: 1.45
@@ -38,6 +39,7 @@ MonoBehaviour:
   sensorCooldown: 30
   empRadius: 2
   empSeconds: 8
+  empSlow: 0.5
   stunRadius: 3.2
   stunSeconds: 5
   enrageSeconds: 4
