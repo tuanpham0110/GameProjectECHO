@@ -87,6 +87,7 @@ namespace ProjectEcho.Editor
             level.navigation = world.GetComponent<NavMeshSurface>();
 
             CharacterModels.UpgradeTayPrefab($"{Root}/Prefabs/TAY.prefab");
+            CharacterModels.UpgradeHunterPrefab($"{Root}/Prefabs/Hunter.prefab");
             var player = Instance<PlayerController>("TAY", objects, playerSpawn.position, MakePlayer);
             player.transform.rotation = playerSpawn.rotation;
             var hunter = Instance<HunterBrain>("Hunter", objects, hunterSpawn.position, MakeHunter);
@@ -235,6 +236,7 @@ namespace ProjectEcho.Editor
                 Paint("Hunter chassis", new Color(0.48f, 0.17f, 0.13f)), PrimitiveType.Capsule, false);
             Box("Visor", root.transform, new Vector3(0, 1.52f, 0.35f), new Vector3(0.42f, 0.12f, 0.08f),
                 Paint("Hunter visor", new Color(1, 0.19f, 0.11f), 1.8f), false);
+            CharacterModels.AttachHunter(hunter);
             return hunter;
         }
 

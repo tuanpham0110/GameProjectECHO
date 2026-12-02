@@ -1,12 +1,13 @@
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 namespace ProjectEcho.Editor
 {
     /// <summary>
-    /// Thiết lập import cho model nhân vật trong Art/Characters: mesh tĩnh xuất từ Blender (không xương, không clip),
-    /// vật liệu URP Lit sinh từ material description. Chỉ áp ở lần import đầu để chỉnh tay trong Inspector không bị ghi đè.
+    /// Thiết lập import cho model nhân vật trong Art/Characters: TAY là mesh tĩnh xuất từ Blender (không xương, không clip),
+    /// Hunter có rig Generic và clip; vật liệu URP Lit sinh từ material description. Chỉ áp ở lần import đầu để chỉnh tay trong Inspector không bị ghi đè.
     /// </summary>
     internal sealed class CharacterModelImport : AssetPostprocessor
     {
@@ -14,28 +15,238 @@ namespace ProjectEcho.Editor
         {
             if (!assetPath.StartsWith(CharacterModels.Folder + "/") || !assetImporter.importSettingsMissing) return;
             var importer = (ModelImporter)assetImporter;
+            CharacterModels.ApplyBaseSettings(importer);
+            if (assetPath.StartsWith(CharacterModels.HunterFolder + "/"))
+            {
+                // Hunter có xương và clip: rig Generic, clip được đặt tên và loop ở CharacterModels.ConfigureHunterImport.
+                importer.importAnimation = true;
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.optimizeGameObjects = false;
+                return;
+            }
+            importer.importAnimation = false;
+            importer.animationType = ModelImporterAnimationType.None;
+        }
+    }
+
+    /// <summary>Gắn model TAY và Hunter vào prefab, thay capsule tạm của bản vertical slice.</summary>
+    internal static class CharacterModels
+    {
+        internal const string Folder = OfficeLevelTools.Root + "/Art/Characters";
+        internal const string TayModelPath = Folder + "/TAY/mainChar-finalModel.fbx";
+        internal const string HunterFolder = Folder + "/Hunter";
+        internal const string HunterModelPath = HunterFolder + "/Hunter.fbx";
+        internal const string HunterControllerPath = OfficeLevelTools.AssetsFolder + "/Hunter.controller";
+        internal const string Visual = "Visual";
+        /// <summary>Model Blender cao ~1,14 m; Hunter cần cao hơn TAY và khớp agent (1,8 m) nên phóng lên khoảng này.</summary>
+        internal const float HunterHeight = 2.05f;
+        /// <summary>Tốc độ thân của clip Walk ở tỉ lệ gốc: bàn chân trụ lùi ~0,49 m trong ~0,9 s.</summary>
+        private const float WalkClipSpeed = 0.55f;
+        private const string IdleClip = "Idle", WalkClip = "Walk";
+
+        internal static void ApplyBaseSettings(ModelImporter importer)
+        {
             importer.useFileScale = true;
             importer.globalScale = 1;
             importer.importCameras = false;
             importer.importLights = false;
             importer.importVisibility = false;
             importer.importBlendShapes = false;
-            importer.importAnimation = false;
-            importer.animationType = ModelImporterAnimationType.None;
             importer.addCollider = false;
             importer.isReadable = false;
             importer.meshCompression = ModelImporterMeshCompression.Off;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
         }
-    }
 
-    /// <summary>Gắn model TAY vào prefab người chơi, thay capsule tạm của bản vertical slice.</summary>
-    internal static class CharacterModels
-    {
-        internal const string Folder = OfficeLevelTools.Root + "/Art/Characters";
-        internal const string TayModelPath = Folder + "/TAY/mainChar-finalModel.fbx";
-        internal const string Visual = "Visual";
+        /// <summary>
+        /// FBX Hunter có 4 take: "metarig|Hunter - Idle", "metarig|Hunter - Idle.001" (gần như đứng im, bỏ),
+        /// "metarig|Hunter -Walk" và bản trùng "Hunter -Walk". Giữ Idle + Walk, đổi tên, bật loop; vật liệu Blender
+        /// (Material.001 xám, Red) được thay bằng vật liệu dự án để mắt đỏ phát sáng trong văn phòng tối.
+        /// </summary>
+        internal static bool ConfigureHunterImport()
+        {
+            var importer = AssetImporter.GetAtPath(HunterModelPath) as ModelImporter;
+            if (importer == null) return false;
+            bool dirty = false;
+            if (importer.animationType != ModelImporterAnimationType.Generic || !importer.importAnimation)
+            {
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.importAnimation = true;
+                importer.optimizeGameObjects = false;
+                importer.SaveAndReimport();
+            }
+            if (importer.clipAnimations.Length == 0)
+            {
+                var takes = importer.defaultClipAnimations;
+                ModelImporterClipAnimation Take(string key) =>
+                    takes.Where(t => t.takeName.Contains(key) && !t.takeName.Contains(".001"))
+                        .OrderByDescending(t => t.takeName.StartsWith("metarig")).FirstOrDefault();
+                var idle = Take("Idle");
+                var walk = Take("Walk");
+                if (idle == null || walk == null)
+                {
+                    Debug.LogWarning($"Project ECHO: FBX Hunter thiếu take Idle/Walk ({string.Join(", ", takes.Select(t => t.takeName))}).");
+                    return false;
+                }
+                idle.name = IdleClip;
+                walk.name = WalkClip;
+                idle.loopTime = walk.loopTime = true; // Walk chạy tại chỗ (hông đứng yên) nên không cần root motion
+                importer.clipAnimations = new[] { idle, walk };
+                dirty = true;
+            }
+            var armor = Paint("Hunter armor", new Color(0.36f, 0.38f, 0.4f), 0, 0.55f, 0.42f);
+            var eye = Paint("Hunter visor", new Color(1, 0.19f, 0.11f), 1.8f, 0, 0.26f);
+            var map = importer.GetExternalObjectMap();
+            foreach (var (source, material) in new[] { ("Material.001", armor), ("Red", eye) })
+            {
+                var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), source);
+                if (map.TryGetValue(id, out var current) && current == material) continue;
+                importer.AddRemap(id, material);
+                dirty = true;
+            }
+            if (dirty) importer.SaveAndReimport();
+            return true;
+        }
+
+        private static Material Paint(string name, Color color, float emission, float metallic, float smoothness)
+        {
+            string path = $"{OfficeLevelTools.AssetsFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
+            material.SetFloat("_Metallic", metallic);
+            material.SetFloat("_Smoothness", smoothness);
+            if (emission > 0)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * emission);
+            }
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>Animator một trạng thái: blend tree Idle(0)↔Walk(1) theo Move, tốc độ phát theo Cadence.</summary>
+        internal static RuntimeAnimatorController HunterController()
+        {
+            var clips = AssetDatabase.LoadAllAssetsAtPath(HunterModelPath).OfType<AnimationClip>().ToArray();
+            var idle = clips.FirstOrDefault(c => c.name == IdleClip);
+            var walk = clips.FirstOrDefault(c => c.name == WalkClip);
+            if (idle == null || walk == null) return null;
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(HunterControllerPath);
+            if (controller != null && controller.layers.Length > 0 &&
+                controller.layers[0].stateMachine.defaultState?.motion is BlendTree existing &&
+                existing.children.Length == 2 && existing.children[0].motion == idle && existing.children[1].motion == walk)
+                return controller;
+            if (controller != null) AssetDatabase.DeleteAsset(HunterControllerPath);
+            controller = AnimatorController.CreateAnimatorControllerAtPath(HunterControllerPath);
+            controller.AddParameter("Move", AnimatorControllerParameterType.Float);
+            controller.AddParameter(new AnimatorControllerParameter { name = "Cadence", type = AnimatorControllerParameterType.Float, defaultFloat = 1 });
+            var state = controller.CreateBlendTreeInController("Locomotion", out var tree, 0);
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "Move";
+            tree.useAutomaticThresholds = false;
+            tree.AddChild(idle, 0);
+            tree.AddChild(walk, 1);
+            state.speedParameter = "Cadence";
+            state.speedParameterActive = true;
+            AssetDatabase.SaveAssets();
+            return controller;
+        }
+
+        /// <summary>Thay capsule "Chassis" + "Visor" bằng model có Animator. Trả về false khi chưa có FBX (giữ capsule).</summary>
+        internal static bool AttachHunter(HunterBrain hunter)
+        {
+            if (!ConfigureHunterImport()) return false;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(HunterModelPath);
+            var controller = HunterController();
+            if (model == null || controller == null) return false;
+            var root = hunter.transform;
+            foreach (var name in new[] { Visual, "Chassis", "Visor" })
+            {
+                var old = root.Find(name);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+
+            var rig = new GameObject(Visual).transform;
+            rig.SetParent(root, false);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, rig);
+            float height = PosedHeight(model, controller.animationClips.First(c => c.name == IdleClip));
+            float scale = height > 0.1f ? HunterHeight / height : 1;
+            instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            instance.transform.localScale = Vector3.one * scale;
+            if (!instance.TryGetComponent<Animator>(out var animator)) animator = instance.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            foreach (var skin in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                skin.updateWhenOffscreen = false;
+            var avatar = rig.gameObject.AddComponent<HunterAvatar>();
+            avatar.hunter = hunter;
+            avatar.animator = animator;
+            avatar.clipSpeed = WalkClipSpeed * scale;
+            Debug.Log($"Project ECHO: Gắn model Hunter {model.name} (cao {height:0.00} m → {HunterHeight:0.00} m, " +
+                      $"Walk khớp chân ở {avatar.clipSpeed:0.00} m/s).");
+            return true;
+        }
+
+        /// <summary>Nâng cấp prefab TAY/Hunter ngay, không cần dựng lại scene (scene dùng instance prefab nên tự cập nhật).</summary>
+        [MenuItem("Tools/Project ECHO/Apply Character Models", priority = 16)]
+        internal static void ApplyCharacterModels()
+        {
+            UpgradeTayPrefab(OfficeLevelTools.Root + "/Prefabs/TAY.prefab");
+            UpgradeHunterPrefab(OfficeLevelTools.Root + "/Prefabs/Hunter.prefab");
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Prefab Hunter đời trước dùng capsule: nâng cấp prefab gốc để mọi scene dùng chung model.</summary>
+        internal static void UpgradeHunterPrefab(string path)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (asset == null || AssetDatabase.LoadAssetAtPath<GameObject>(HunterModelPath) == null) return;
+            var existing = asset.transform.Find(Visual);
+            if (existing != null && existing.TryGetComponent<HunterAvatar>(out var current) && current.animator != null &&
+                current.animator.runtimeAnimatorController != null) return;
+            var contents = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                if (AttachHunter(contents.GetComponent<HunterBrain>())) PrefabUtility.SaveAsPrefabAsset(contents, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        /// <summary>Chiều cao thật ở frame đầu clip Idle: bind pose của rig Blender khác tư thế đứng nên phải nướng mesh.</summary>
+        private static float PosedHeight(GameObject model, AnimationClip clip)
+        {
+            var probe = Object.Instantiate(model);
+            try
+            {
+                clip.SampleAnimation(probe, 0);
+                float min = float.MaxValue, max = float.MinValue;
+                foreach (var skin in probe.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    var mesh = new Mesh();
+                    skin.BakeMesh(mesh, true);
+                    foreach (var vertex in mesh.vertices)
+                    {
+                        float y = skin.transform.TransformPoint(vertex).y;
+                        min = Mathf.Min(min, y);
+                        max = Mathf.Max(max, y);
+                    }
+                    Object.DestroyImmediate(mesh);
+                }
+                return max > min ? max - min : 0;
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
+        }
 
         /// <summary>Thay capsule "Body" bằng model. Trả về false khi chưa có FBX (giữ capsule để game vẫn chạy).</summary>
         internal static bool AttachTay(PlayerController player)
