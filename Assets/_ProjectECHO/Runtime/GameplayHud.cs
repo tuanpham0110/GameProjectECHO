@@ -25,6 +25,9 @@ namespace ProjectEcho
         private Text prompt;
         private Text toast;
         private Text evidenceToast;
+        private Text missionBanner;
+        private MissionManager observedMission;
+        private float missionCueRemaining;
         private Text relayLabel;
         private Text heading;
         private Text subheading;
@@ -38,8 +41,6 @@ namespace ProjectEcho
         private Button confirmButton;
         private readonly Button[] skillButtons = new Button[3];
         private GameState visibleState = (GameState)(-1);
-        private int lastThreat = 1;
-        private float warningSeconds;
         private float routeRefresh;
         private string route;
         private NavMeshPath routePath;
@@ -75,6 +76,13 @@ namespace ProjectEcho
             if (!game.IsRunning) return;
 
             var mission = game.Mission;
+            if (observedMission != mission)
+            {
+                observedMission = mission;
+                missionCueRemaining = 0;
+            }
+            missionCueRemaining = Mathf.Max(0, missionCueRemaining - Time.deltaTime);
+            missionBanner.gameObject.SetActive(missionCueRemaining > 0);
             captureFade.color = new Color(0, 0, 0, Mathf.SmoothStep(0, 0.92f, game.CaptureFade));
             int seconds = Mathf.CeilToInt(game.Timer.Remaining);
             time.text = $"{seconds / 60:00}:{seconds % 60:00}";
@@ -84,19 +92,12 @@ namespace ProjectEcho
             RefreshRoute(stage);
             objective.text = MissionGuide.Objective(mission, game.level.rules, game.level.IsInRelayRange, route,
                 game.level.player.equipment.ScannerOn ? NearestSignal() : null);
-            if (lastThreat != mission.Threat)
-            {
-                lastThreat = mission.Threat;
-                warningSeconds = 2.5f;
-            }
-            warningSeconds = Mathf.Max(0, warningSeconds - Time.deltaTime);
-            warning.color = mission.Threat >= 3 ? new Color(1, 0.48f, 0.4f) : teal;
-            warning.text = $"HUNTER {mission.Threat} · {TierLabel(mission.Threat)}" + (warningSeconds > 0 ? "  ▲" : "");
+            warning.color = ThreatColor(mission.Threat);
+            warning.text = $"HUNTER {mission.Threat} · {TierLabel(mission.Threat)}";
             var hunter = game.level.hunter;
             if (hunter.Current == HunterState.Chase)
             {
                 warning.text = "⚠ BỊ PHÁT HIỆN  ·  " + warning.text;
-                warning.color = new Color(1, 0.3f, 0.24f);
             }
             else if (hunter.Current is HunterState.Stunned or HunterState.Recovery)
                 warning.text = $"HUNTER BỊ CHOÁNG {Mathf.CeilToInt(hunter.StunRemaining)}s  ·  " + warning.text;
@@ -144,10 +145,42 @@ namespace ProjectEcho
             {
                 MissionStage.Exit => "CỔNG THOÁT ĐÃ MỞ" + (route != null ? $"  ·  {route}" : ""),
                 MissionStage.Relay => "ĐẾN DATA RELAY" + (route != null ? $"  ·  {route}" : ""),
-                _ => $"DATA RELAY  {Mathf.FloorToInt(mission.RelayProgress * 100)}%" + (game.level.IsInRelayRange ? "" : "   ·   TẠM DỪNG, QUAY LẠI VÙNG")
+                _ => $"LOCKDOWN · DATA RELAY  {Mathf.FloorToInt(mission.RelayProgress * 100)}%" + (game.level.IsInRelayRange ? "" : "   ·   TẠM DỪNG")
             };
+            relayLabel.color = stage == MissionStage.Transmit ? ThreatColor(4) : stage == MissionStage.Exit ? new Color(0.3f, 1, 0.55f) : ink;
             relayFill.anchorMax = new Vector2(mission.RelayProgress, 1);
         }
+
+        private void OnEnable()
+        {
+            if (game != null) game.Feedback += OnFeedback;
+        }
+
+        private void OnDisable()
+        {
+            if (game != null) game.Feedback -= OnFeedback;
+        }
+
+        private void OnFeedback(MissionCue cue)
+        {
+            observedMission = game.Mission;
+            missionCueRemaining = game.level.rules.missionCueSeconds;
+            missionBanner.text = cue switch
+            {
+                MissionCue.RelayLockdown => "LOCKDOWN · ĐANG TRUYỀN DỮ LIỆU",
+                MissionCue.ExitOpened => "CỔNG ĐÃ MỞ · ĐẾN ĐIỂM THOÁT",
+                _ => $"HUNTER TĂNG CẤP {game.Mission.Threat} · {TierLabel(game.Mission.Threat)}"
+            };
+            missionBanner.color = cue == MissionCue.ExitOpened ? new Color(0.3f, 1, 0.55f) : ThreatColor(game.Mission.Threat);
+        }
+
+        internal static Color ThreatColor(int threat) => threat switch
+        {
+            4 => new Color(1, 0.25f, 0.25f),
+            3 => new Color(1, 0.56f, 0.2f),
+            2 => new Color(1, 0.85f, 0.3f),
+            _ => new Color(0.08f, 0.89f, 0.82f)
+        };
 
         /// <summary>Đường NavMesh tới Relay/cổng (độ dài và hướng góc rẽ đầu tiên), làm mới 2,5 lần/giây.</summary>
         private void RefreshRoute(MissionStage stage)
@@ -223,6 +256,7 @@ namespace ProjectEcho
             progress = Label(stats, topLeft, new Vector2(190, -93), new Vector2(330, 36), "", 22, ink);
             objective = Label(stats, topLeft, new Vector2(310, -146), new Vector2(580, 56), "", 19, teal);
             warning = Label(hud, Vector2.up + Vector2.right, new Vector2(-244, -67), new Vector2(450, 50), "", 26, teal, TextAnchor.MiddleRight);
+            missionBanner = Label(hud, new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(580, 66), "", 24, teal, TextAnchor.MiddleCenter);
             var tools = Rect("Equipment", hud, Vector2.zero, new Vector2(485, 71), new Vector2(900, 85));
             Image(tools, panel);
             items = Label(tools, topLeft, new Vector2(448, -23), new Vector2(865, 32), "", 19, ink);

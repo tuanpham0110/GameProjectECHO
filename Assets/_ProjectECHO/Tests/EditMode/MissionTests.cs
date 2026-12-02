@@ -161,6 +161,13 @@ namespace ProjectEcho.Tests
             finally { UnityEngine.Object.DestroyImmediate(node); }
         }
 
+        [Test] public void EveryHunterLevelHasADistinctHudColor()
+        {
+            var colors = new System.Collections.Generic.HashSet<Color>();
+            for (int threat = 1; threat <= 4; threat++) colors.Add(GameplayHud.ThreatColor(threat));
+            Assert.That(colors.Count, Is.EqualTo(4));
+        }
+
         private MissionManager FullMission()
         {
             var mission = new MissionManager(rules);

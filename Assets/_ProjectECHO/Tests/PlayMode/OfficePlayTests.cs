@@ -597,6 +597,44 @@ namespace ProjectEcho.Tests
             Assert.That(game.EvidenceReadout, Is.Null);
         }
 
+        [Test] public void MissionCuesFireOnceForEachSuccessfulTransitionIncludingRelayAtLevelFour()
+        {
+            StartRun();
+            var cues = new List<MissionCue>();
+            var threats = new List<int>();
+            game.Feedback += cue =>
+            {
+                cues.Add(cue);
+                if (cue == MissionCue.ThreatEscalated) threats.Add(game.Mission.Threat);
+            };
+            game.BeginRelay(); // Not enough data.
+            Assert.That(cues, Is.Empty);
+            FillData();
+            Assert.That(threats, Is.EqualTo(new[] { 2, 3, 4 }));
+            game.Collect("0"); // Duplicate cannot replay escalation.
+            Assert.That(cues.Count, Is.EqualTo(3));
+            game.BeginRelay();
+            game.BeginRelay();
+            Assert.That(cues.FindAll(cue => cue == MissionCue.RelayLockdown).Count, Is.EqualTo(1));
+            player.Teleport(new Vector3(10, 0, 0), Quaternion.identity);
+            game.Step(rules.relaySeconds);
+            Assert.That(cues.Contains(MissionCue.ExitOpened), Is.False);
+            player.Teleport(level.relay.transform.position, Quaternion.identity);
+            game.Step(rules.relaySeconds);
+            game.Step(1);
+            Assert.That(cues.FindAll(cue => cue == MissionCue.ExitOpened).Count, Is.EqualTo(1));
+            game.TryCapture();
+            Assert.That(game.Mission.Threat, Is.EqualTo(2));
+            Assert.That(threats.Count, Is.EqualTo(3), "Dropping a level is not an escalation.");
+            game.Step(rules.captureSeconds);
+            foreach (var entry in game.Mission.Evidence)
+                if (!game.Mission.HasData(entry.Id)) game.Collect(entry.Id);
+            game.BeginRelay();
+            game.Step(rules.relaySeconds);
+            Assert.That(cues.FindAll(cue => cue == MissionCue.RelayLockdown).Count, Is.EqualTo(2));
+            Assert.That(cues.FindAll(cue => cue == MissionCue.ExitOpened).Count, Is.EqualTo(2));
+        }
+
         [UnityTest] public IEnumerator EmpSuspendsAuthoredLinkTraversalAndResumesOnExpiry()
         {
             StartRun();

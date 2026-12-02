@@ -15,11 +15,10 @@ namespace ProjectEcho
         [Range(0, 1)] public float volume = 0.7f;
         [Tooltip("Hunter bắt đầu được nghe thấy nhịp tim khi ở trong khoảng này (m).")] [Min(1)] public float heartbeatRange = 12;
         public AudioClip hunterStep, heartbeat, alarm, relayBeep, relayDone, collect, capture;
+        public AudioClip lockdown;
         private AudioSource ui;
         private AudioSource hunterVoice;
-        private int lastThreat = 1;
         private int lastData;
-        private RelayState lastRelay;
         private GameState lastState;
         private float stepTimer, beatTimer, beepTimer;
 
@@ -29,6 +28,8 @@ namespace ProjectEcho
             ui = gameObject.AddComponent<AudioSource>();
             ui.playOnAwake = false;
             ui.spatialBlend = 0;
+            if (lockdown == null) lockdown = Synth("Relay Lockdown", 0.9f, t =>
+                Square(t < 0.3f ? 440 : t < 0.6f ? 660 : 880, t) * 0.3f * Envelope(t, 0.02f, 0.88f));
             if (hunterStep == null) hunterStep = Synth("Hunter step", 0.16f, t => Noise() * Envelope(t, 0.004f, 0.12f) * 0.8f + Sine(62, t) * Envelope(t, 0.002f, 0.09f));
             if (heartbeat == null) heartbeat = Synth("Heartbeat", 0.42f, t => Sine(52, t) * (Envelope(t, 0.01f, 0.1f) + 0.7f * Envelope(t - 0.2f, 0.01f, 0.12f)));
             if (alarm == null) alarm = Synth("Alarm", 0.9f, t => Square(t < 0.45f ? Mathf.Lerp(620, 900, t / 0.45f) : Mathf.Lerp(900, 620, (t - 0.45f) / 0.45f), t) * 0.35f * Envelope(t, 0.02f, 0.85f));
@@ -36,6 +37,26 @@ namespace ProjectEcho
             if (relayDone == null) relayDone = Synth("Relay done", 0.6f, t => Sine(t < 0.2f ? 660 : t < 0.4f ? 880 : 1100, t) * 0.5f * Envelope(t, 0.01f, 0.58f));
             if (collect == null) collect = Synth("Collect", 0.3f, t => Sine(t < 0.12f ? 990 : 1480, t) * 0.45f * Envelope(t, 0.005f, 0.28f));
             if (capture == null) capture = Synth("Capture", 0.8f, t => (Sine(Mathf.Lerp(180, 55, t / 0.8f), t) + Noise() * 0.3f) * 0.6f * Envelope(t, 0.01f, 0.75f));
+        }
+
+        private void OnEnable()
+        {
+            if (game != null) game.Feedback += OnFeedback;
+        }
+
+        private void OnDisable()
+        {
+            if (game != null) game.Feedback -= OnFeedback;
+        }
+
+        private void OnFeedback(MissionCue cue)
+        {
+            switch (cue)
+            {
+                case MissionCue.ThreatEscalated: Play(alarm, 0.55f); break;
+                case MissionCue.RelayLockdown: Play(lockdown, 0.7f); break;
+                case MissionCue.ExitOpened: Play(relayDone, 0.7f); break;
+            }
         }
 
         private void Start()
@@ -63,12 +84,8 @@ namespace ProjectEcho
 
             float delta = Time.deltaTime;
             var mission = game.Mission;
-            if (mission.Threat > lastThreat) Play(alarm, 0.55f);
-            lastThreat = mission.Threat;
             if (mission.ValidData > lastData) Play(collect, 0.6f);
             lastData = mission.ValidData;
-            if (mission.Relay == RelayState.Complete && lastRelay != RelayState.Complete) Play(relayDone, 0.7f);
-            lastRelay = mission.Relay;
 
             beepTimer -= delta;
             if (mission.Relay == RelayState.Transmitting && game.level.IsInRelayRange && beepTimer <= 0)
@@ -101,9 +118,7 @@ namespace ProjectEcho
 
         private void ResetRun()
         {
-            lastThreat = game.Mission.Threat;
             lastData = game.Mission.ValidData;
-            lastRelay = game.Mission.Relay;
             stepTimer = beatTimer = beepTimer = 0;
         }
 

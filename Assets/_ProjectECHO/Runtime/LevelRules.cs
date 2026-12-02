@@ -28,6 +28,8 @@ namespace ProjectEcho
         [Min(0)] public float spawnProtection = 1.5f;
         [Tooltip("Duration of the non-blocking evidence pickup readout. Full text remains in the pause log.")]
         [Min(0)] public float evidenceReadoutSeconds = 5;
+        [Tooltip("Duration of Hunter escalation, Relay Lockdown and exit-open HUD announcements.")]
+        [Min(0.1f)] public float missionCueSeconds = 3.5f;
         [Tooltip("Chỉ dùng khi playtest: kỹ năng coi như đã mở dù hồ sơ chưa mở. Để trống trong bản bàn giao (GDD 8, Spec tình huống 1).")]
         public Skill[] playtestSkills = Array.Empty<Skill>();
         public Skill completionUnlock = Skill.BurstSprint;

@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace ProjectEcho
 {
+    public enum MissionCue { ThreatEscalated, RelayLockdown, ExitOpened }
+
     public sealed class GameManager : MonoBehaviour
     {
         public LevelManager level;
@@ -22,6 +24,7 @@ namespace ProjectEcho
         internal bool captureSuppressed;
         public string Status { get; private set; }
         public string EvidenceReadout { get; private set; }
+        public event System.Action<MissionCue> Feedback;
         private float evidenceReadoutRemaining;
         /// <summary>
         /// 0..1: màn hình tối dần khi bị bắt rồi sáng lại ở điểm xuất phát (Spec: fade black out → fade black in;
@@ -100,6 +103,7 @@ namespace ProjectEcho
             if (Mission.TickRelay(delta, inRelay))
             {
                 level.SyncWorld();
+                Feedback?.Invoke(MissionCue.ExitOpened);
                 Notify($"Truyền hoàn tất. Cổng thoát ({level.rules.exitLocation}) đã mở.", 5);
             }
             if (Mission.CanExit && level.exit.HasEntered(level.player.transform.position)) TryExit();
@@ -177,11 +181,13 @@ namespace ProjectEcho
 
         public bool Collect(string id, string label = null, MissionDataType category = MissionDataType.ResearchFile, string snippet = null)
         {
+            int previousThreat = Mission.Threat;
             if (!CanAct || !Mission.Collect(id, category, label, snippet)) return false;
             EvidenceReadout = $"{DataPickup.CategoryName(category)} · {label ?? DataPickup.CategoryName(category)}";
             if (!string.IsNullOrWhiteSpace(snippet)) EvidenceReadout += "\n" + snippet;
             evidenceReadoutRemaining = level.rules.evidenceReadoutSeconds;
             level.SyncWorld();
+            if (Mission.Threat > previousThreat) Feedback?.Invoke(MissionCue.ThreatEscalated);
             if (Mission.ValidData >= Mission.RequiredData)
                 Notify($"Đủ dữ liệu. Hunter chuyển LOCKDOWN. Đến Data Relay ({level.rules.relayLocation}).", 5);
             else Notify($"Đã nhặt {label ?? "gói dữ liệu"} ({Mission.ValidData}/{Mission.RequiredData}).");
@@ -195,6 +201,7 @@ namespace ProjectEcho
             {
                 wasInRelay = true;
                 level.SyncWorld();
+                Feedback?.Invoke(MissionCue.RelayLockdown);
                 level.EmitNoise(level.relay.transform.position, level.rules.relayNoiseRadius);
                 Notify("Đang truyền, Relay phát tiếng ồn. Hunter tới thì rời vùng, tiến độ được giữ.", 4);
             }
