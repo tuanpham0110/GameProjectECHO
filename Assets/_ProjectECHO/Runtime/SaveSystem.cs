@@ -30,6 +30,8 @@ namespace ProjectEcho
 
         public SaveProfile Load() => Read(path) ?? Read(path + ".bak") ?? new SaveProfile();
 
+        public static bool IsValidSkill(Skill skill) => skill is Skill.BurstSprint or Skill.Dash or Skill.HunterSensor;
+
         public bool Save(SaveProfile profile)
         {
             string temporary = path + ".tmp";
@@ -64,6 +66,8 @@ namespace ProjectEcho
                 profile.version = CurrentVersion;
                 profile.completed ??= new List<LevelRecord>();
                 profile.unlocked ??= new List<Skill>();
+                profile.unlocked.RemoveAll(skill => !IsValidSkill(skill));
+                if (!IsValidSkill(profile.lastSkill)) profile.lastSkill = Skill.None;
                 return profile;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
