@@ -6,10 +6,29 @@ namespace ProjectEcho
 {
     public enum RelayState { Idle, Transmitting, Complete }
 
+    /// <summary>Discovered lore survives capture; HasData determines whether its mission item is still held.</summary>
+    public sealed class EvidenceEntry
+    {
+        public string Id { get; }
+        public MissionDataType Category { get; }
+        public string Title { get; }
+        public string Snippet { get; }
+
+        public EvidenceEntry(string id, MissionDataType category, string title, string snippet)
+        {
+            Id = id;
+            Category = category;
+            Title = string.IsNullOrWhiteSpace(title) ? DataPickup.CategoryName(category) : title;
+            Snippet = snippet ?? "";
+        }
+    }
+
     public sealed class MissionManager
     {
         private readonly LevelRules rules;
         private readonly List<string> data = new();
+        private readonly List<EvidenceEntry> evidence = new();
+        public IReadOnlyList<EvidenceEntry> Evidence { get; }
         private int highestThreat = 1;
 
         public int ValidData => data.Count;
@@ -19,12 +38,17 @@ namespace ProjectEcho
         public float RelayProgress { get; private set; }
         public bool CanExit => Relay == RelayState.Complete && ValidData >= RequiredData;
 
-        public MissionManager(LevelRules rules) => this.rules = rules;
+        public MissionManager(LevelRules rules)
+        {
+            this.rules = rules;
+            Evidence = evidence.AsReadOnly();
+        }
 
-        public bool Collect(string id)
+        public bool Collect(string id, MissionDataType category = MissionDataType.ResearchFile, string title = null, string snippet = null)
         {
             if (string.IsNullOrWhiteSpace(id) || data.Contains(id)) return false;
             data.Add(id);
+            if (!evidence.Exists(entry => entry.Id == id)) evidence.Add(new EvidenceEntry(id, category, title, snippet));
             RefreshThreat();
             return true;
         }

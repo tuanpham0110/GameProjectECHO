@@ -102,6 +102,65 @@ namespace ProjectEcho.Tests
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         }
 
+        [TestCase(MissionDataType.ResearchFile, "Research File")]
+        [TestCase(MissionDataType.MemoryFragment, "Memory Fragment")]
+        [TestCase(MissionDataType.CloneId, "Clone ID")]
+        [TestCase(MissionDataType.DnaSample, "DNA Sample")]
+        [TestCase(MissionDataType.AccessKey, "Access Key")]
+        public void EvidenceCategoriesCarryLoreWithoutChangingMissionCount(MissionDataType category, string label)
+        {
+            var mission = new MissionManager(rules);
+            Assert.That(DataPickup.CategoryName(category), Is.EqualTo(label));
+            Assert.That(mission.Collect("evidence", category, "Subject log", "Recovered text."), Is.True);
+            Assert.That(mission.ValidData, Is.EqualTo(1));
+            Assert.That(mission.Evidence.Count, Is.EqualTo(1));
+            var entry = mission.Evidence[0];
+            Assert.That(entry.Id, Is.EqualTo("evidence"));
+            Assert.That(entry.Category, Is.EqualTo(category));
+            Assert.That(entry.Title, Is.EqualTo("Subject log"));
+            Assert.That(entry.Snippet, Is.EqualTo("Recovered text."));
+            Assert.That(mission.Collect("evidence", category, "Duplicate", "Changed text"), Is.False);
+            Assert.That(mission.Collect(" ", category), Is.False);
+            Assert.That(mission.Evidence.Count, Is.EqualTo(1));
+            Assert.That(entry.Title, Is.EqualTo("Subject log"));
+        }
+
+        [Test] public void EvidencePersistsThroughLossWithoutDuplicatingOnRecollection()
+        {
+            var mission = new MissionManager(rules);
+            mission.Collect("a", MissionDataType.AccessKey, "Key", "Door record");
+            mission.ApplyCapture(false, _ => 0);
+            Assert.That(mission.HasData("a"), Is.False);
+            Assert.That(mission.Evidence.Count, Is.EqualTo(1));
+            Assert.That(mission.Collect("a"), Is.True);
+            Assert.That(mission.Evidence.Count, Is.EqualTo(1));
+            Assert.That(mission.Evidence[0].Snippet, Is.EqualTo("Door record"));
+            Assert.That(new MissionManager(rules).Evidence, Is.Empty);
+        }
+
+        [Test] public void LegacyDataPickupDefaultsRemainUsable()
+        {
+            var node = new GameObject("Legacy data");
+            try
+            {
+                var pickup = node.AddComponent<DataPickup>();
+                pickup.dataId = "legacy";
+                pickup.displayName = "Existing scene label";
+                Assert.That(pickup.category, Is.EqualTo(MissionDataType.ResearchFile));
+                Assert.That(pickup.EvidenceTitle, Is.EqualTo(pickup.displayName));
+                Assert.That(pickup.Prompt, Is.EqualTo(pickup.displayName));
+                pickup.loreTitle = "New lore title";
+                Assert.That(pickup.Prompt, Is.EqualTo("New lore title"));
+                pickup.loreTitle = pickup.displayName = "";
+                Assert.That(pickup.Prompt, Is.EqualTo("Research File"));
+                var mission = new MissionManager(rules);
+                mission.Collect("legacy");
+                Assert.That(mission.Evidence[0].Title, Is.EqualTo("Research File"));
+                Assert.That(mission.Evidence[0].Snippet, Is.Empty);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(node); }
+        }
+
         private MissionManager FullMission()
         {
             var mission = new MissionManager(rules);

@@ -24,6 +24,7 @@ namespace ProjectEcho
         private Text skill;
         private Text prompt;
         private Text toast;
+        private Text evidenceToast;
         private Text relayLabel;
         private Text heading;
         private Text subheading;
@@ -136,6 +137,8 @@ namespace ProjectEcho
                 interaction += (interaction.Length > 0 ? "     " : "") + $"C  {player.interaction.NearbyHide.Prompt}";
             prompt.text = visibleState == GameState.Captured ? "BỊ BẮT" : player.HidePrompt ?? interaction;
             toast.text = game.Status ?? "";
+            string readout = game.EvidenceReadout ?? "";
+            evidenceToast.text = readout.Length > 180 ? readout.Substring(0, 177) + "…" : readout;
             relayLabel.transform.parent.gameObject.SetActive(stage != MissionStage.Collect);
             relayLabel.text = stage switch
             {
@@ -230,6 +233,9 @@ namespace ProjectEcho
             Image(dot, new Color(0.8f, 0.99f, 1, 0.88f));
             prompt = Label(hud, center, new Vector2(0, -85), new Vector2(720, 54), "", 28, ink, TextAnchor.MiddleCenter);
             toast = Label(hud, bottom, new Vector2(0, 184), new Vector2(980, 40), "", 26, muted, TextAnchor.MiddleCenter);
+            evidenceToast = Label(hud, bottom, new Vector2(0, 356), new Vector2(900, 70), "", 20, ink, TextAnchor.MiddleCenter);
+            evidenceToast.supportRichText = false;
+            evidenceToast.verticalOverflow = VerticalWrapMode.Truncate;
             var relay = Rect("Relay", hud, bottom, new Vector2(0, 260), new Vector2(620, 60));
             Image(relay, panel);
             relayLabel = Label(relay, center, new Vector2(0, 10), new Vector2(600, 30), "", 20, ink, TextAnchor.MiddleCenter);
@@ -265,8 +271,8 @@ namespace ProjectEcho
             var shade = Rect("Shade", menu, center, Vector2.zero, Vector2.zero);
             Stretch(shade);
             Image(shade, new Color(0.014f, 0.035f, 0.048f, 0.73f));
-            float height = visibleState == GameState.Briefing ? 840 : visibleState == GameState.Paused ? 470 : 405;
-            float width = visibleState == GameState.Briefing ? 980 : 780;
+            float height = visibleState is GameState.Briefing or GameState.Paused ? 840 : 405;
+            float width = visibleState is GameState.Briefing or GameState.Paused ? 980 : 780;
             var card = Rect("Card", menu, center, Vector2.zero, new Vector2(width, height));
             Image(card, panel);
             Image(Rect("Accent", card, new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(width, 4)), teal);
@@ -307,6 +313,7 @@ namespace ProjectEcho
                     AddButton(card, -244, "Chuẩn bị lượt mới", game.OpenBriefing);
                     AddButton(card, -308, "Về menu chính", game.OpenMainMenu);
                     Label(card, top, new Vector2(0, -400), new Vector2(740, 60), MissionGuide.Controls, 16, muted, TextAnchor.MiddleCenter);
+                    BuildEvidenceLog(card);
                     break;
                 case GameState.Complete:
                 case GameState.Failed:
@@ -324,6 +331,42 @@ namespace ProjectEcho
                     break;
             }
             if (firstButton != null) eventSystem.SetSelectedGameObject(firstButton.gameObject);
+        }
+
+        private void BuildEvidenceLog(RectTransform card)
+        {
+            var top = new Vector2(0.5f, 1);
+            Label(card, top, new Vector2(0, -458), new Vector2(880, 34), "BẰNG CHỨNG ĐÃ KHÁM PHÁ", 21, teal);
+            var viewport = Rect("Evidence log", card, top, new Vector2(0, -632), new Vector2(880, 284));
+            Image(viewport, new Color(0.02f, 0.04f, 0.05f)).raycastTarget = true;
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var content = Rect("Entries", viewport, top, Vector2.zero, Vector2.zero);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = Vector2.one;
+            content.pivot = top;
+            var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(14, 14, 12, 12);
+            layout.spacing = 16;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 28;
+            if (game.Mission.Evidence.Count == 0)
+                Label(content, top, Vector2.zero, Vector2.zero, "Chưa tìm thấy bằng chứng.", 19, muted);
+            foreach (var entry in game.Mission.Evidence)
+            {
+                string state = game.Mission.HasData(entry.Id) ? "Đang giữ" : "Thiếu / bị lỗi · cần tìm lại";
+                string text = $"{DataPickup.CategoryName(entry.Category)} · {entry.Title}\n{state}";
+                if (!string.IsNullOrWhiteSpace(entry.Snippet)) text += "\n" + entry.Snippet;
+                var label = Label(content, top, Vector2.zero, Vector2.zero, text, 19, ink, TextAnchor.UpperLeft);
+                label.supportRichText = false;
+            }
         }
 
         private void UpdateBriefing()

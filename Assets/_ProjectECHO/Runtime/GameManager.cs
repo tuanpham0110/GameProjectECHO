@@ -21,6 +21,8 @@ namespace ProjectEcho
         /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: Hunter vẫn đuổi nhưng không bắt, để đo hết tuyến ở Lockdown.</summary>
         internal bool captureSuppressed;
         public string Status { get; private set; }
+        public string EvidenceReadout { get; private set; }
+        private float evidenceReadoutRemaining;
         /// <summary>
         /// 0..1: màn hình tối dần khi bị bắt rồi sáng lại ở điểm xuất phát (Spec: fade black out → fade black in;
         /// GDD Draft 12: hiệu ứng bắt giữ).
@@ -68,6 +70,8 @@ namespace ProjectEcho
         public void Step(float delta)
         {
             if (!IsRunning || delta <= 0) return;
+            evidenceReadoutRemaining = Mathf.Max(0, evidenceReadoutRemaining - delta);
+            if (evidenceReadoutRemaining <= 0) EvidenceReadout = null;
             Timer.Tick(delta);
             if (Timer.Expired)
             {
@@ -145,6 +149,8 @@ namespace ProjectEcho
             if (!CanStart || !State.MoveTo(GameState.Playing)) return;
             Equipped = Confirmed;
             Status = null;
+            EvidenceReadout = null;
+            evidenceReadoutRemaining = 0;
             // Spec mục 8: nhớ kỹ năng dùng gần nhất làm mặc định ở sảnh, kể cả khi lượt này thất bại.
             if (profile.lastSkill != Equipped)
             {
@@ -169,9 +175,12 @@ namespace ProjectEcho
             SyncCursor();
         }
 
-        public bool Collect(string id, string label = null)
+        public bool Collect(string id, string label = null, MissionDataType category = MissionDataType.ResearchFile, string snippet = null)
         {
-            if (!CanAct || !Mission.Collect(id)) return false;
+            if (!CanAct || !Mission.Collect(id, category, label, snippet)) return false;
+            EvidenceReadout = $"{DataPickup.CategoryName(category)} · {label ?? DataPickup.CategoryName(category)}";
+            if (!string.IsNullOrWhiteSpace(snippet)) EvidenceReadout += "\n" + snippet;
+            evidenceReadoutRemaining = level.rules.evidenceReadoutSeconds;
             level.SyncWorld();
             if (Mission.ValidData >= Mission.RequiredData)
                 Notify($"Đủ dữ liệu. Hunter chuyển LOCKDOWN. Đến Data Relay ({level.rules.relayLocation}).", 5);

@@ -554,6 +554,49 @@ namespace ProjectEcho.Tests
             Assert.That(player.equipment.SkillActive, Is.False);
         }
 
+        [TestCase(false)] [TestCase(true)]
+        public void DataPickupRecordsEvidenceAndShowsNonBlockingReadout(bool authoredLore)
+        {
+            StartRun();
+            var pickup = Child("Evidence").AddComponent<DataPickup>();
+            pickup.dataId = "log-01";
+            pickup.displayName = "Existing pickup";
+            if (authoredLore)
+            {
+                pickup.category = MissionDataType.MemoryFragment;
+                pickup.loreTitle = "Fragment 01";
+                pickup.logSnippet = "A remembered voice.";
+            }
+            level.interactions = new Interactable[] { pickup };
+            game.TogglePause();
+            pickup.Interact(player);
+            Assert.That(game.Mission.Evidence, Is.Empty);
+            game.TogglePause();
+            pickup.Interact(player);
+            Assert.That(game.Mission.ValidData, Is.EqualTo(1));
+            Assert.That(game.Mission.Evidence[0].Category, Is.EqualTo(pickup.category));
+            Assert.That(game.Mission.Evidence[0].Title, Is.EqualTo(pickup.EvidenceTitle));
+            Assert.That(pickup.gameObject.activeSelf, Is.False);
+            Assert.That(game.CanAct, Is.True);
+            Assert.That(game.EvidenceReadout, Does.Contain(pickup.EvidenceTitle));
+            if (authoredLore) Assert.That(game.EvidenceReadout, Does.Contain(pickup.logSnippet));
+            game.Step(rules.evidenceReadoutSeconds);
+            Assert.That(game.EvidenceReadout, Is.Null);
+            Assert.That(game.Mission.Evidence.Count, Is.EqualTo(1));
+            game.TryCapture();
+            Assert.That(pickup.gameObject.activeSelf, Is.True);
+            Assert.That(game.Mission.HasData(pickup.dataId), Is.False);
+            Assert.That(game.Mission.Evidence.Count, Is.EqualTo(1));
+            game.Step(rules.captureSeconds);
+            pickup.Interact(player);
+            Assert.That(game.Mission.Evidence.Count, Is.EqualTo(1));
+            game.TogglePause();
+            game.OpenBriefing();
+            game.StartRun();
+            Assert.That(game.Mission.Evidence, Is.Empty);
+            Assert.That(game.EvidenceReadout, Is.Null);
+        }
+
         [UnityTest] public IEnumerator EmpSuspendsAuthoredLinkTraversalAndResumesOnExpiry()
         {
             StartRun();
