@@ -12,10 +12,11 @@ namespace ProjectEcho
         public Skill Selected { get; private set; }
         public Skill Confirmed { get; private set; }
         public Skill Equipped { get; private set; }
+        public bool NeedsSkillConfirmation { get; private set; }
         public bool IsRunning => State.Current is GameState.Playing or GameState.Captured;
         public bool CanAct => State.Current == GameState.Playing;
         public bool CanStart => State.Current == GameState.Briefing &&
-            (Confirmed != Skill.None ? Confirmed == Selected && IsUnlocked(Confirmed) : !HasUnlockedSkill());
+            (Confirmed != Skill.None ? !NeedsSkillConfirmation && Confirmed == Selected && IsUnlocked(Confirmed) : !HasUnlockedSkill());
         public bool CanBeCaptured => CanAct && !captureSuppressed && spawnProtection <= 0 && !level.player.IsSafelyHidden;
         /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: Hunter vẫn đuổi nhưng không bắt, để đo hết tuyến ở Lockdown.</summary>
         internal bool captureSuppressed;
@@ -107,28 +108,36 @@ namespace ProjectEcho
             // dùng gần nhất (Spec mục 8, đề xuất) nhưng vẫn phải xác nhận.
             if (!IsUnlocked(Confirmed)) Confirmed = Skill.None;
             Selected = Confirmed != Skill.None ? Confirmed : IsUnlocked(profile.lastSkill) ? profile.lastSkill : Skill.None;
+            NeedsSkillConfirmation = Selected != Confirmed;
             SyncCursor();
         }
 
         public void OpenMainMenu()
         {
-            if (State.MoveTo(GameState.MainMenu)) SyncCursor();
+            if (!State.MoveTo(GameState.MainMenu)) return;
+            Selected = IsUnlocked(Confirmed) ? Confirmed : Skill.None;
+            NeedsSkillConfirmation = false;
+            SyncCursor();
         }
 
-        public bool IsUnlocked(Skill skill) => skill != Skill.None &&
-            (profile.unlocked.Contains(skill) || System.Array.IndexOf(level.rules.playtestSkills, skill) >= 0);
+        public bool IsUnlocked(Skill skill) => SaveSystem.IsValidSkill(skill) &&
+            (profile.unlocked.Contains(skill) || (level.rules.playtestSkills != null && System.Array.IndexOf(level.rules.playtestSkills, skill) >= 0));
 
         private bool HasUnlockedSkill() =>
             IsUnlocked(Skill.BurstSprint) || IsUnlocked(Skill.Dash) || IsUnlocked(Skill.HunterSensor);
 
         public void Select(Skill skill)
         {
-            if (State.Current == GameState.Briefing && IsUnlocked(skill)) Selected = skill;
+            if (State.Current != GameState.Briefing || !IsUnlocked(skill) || Selected == skill) return;
+            Selected = skill;
+            NeedsSkillConfirmation = true;
         }
 
         public void Confirm()
         {
-            if (State.Current == GameState.Briefing && IsUnlocked(Selected)) Confirmed = Selected;
+            if (State.Current != GameState.Briefing || !IsUnlocked(Selected)) return;
+            Confirmed = Selected;
+            NeedsSkillConfirmation = false;
         }
 
         public void StartRun()

@@ -332,7 +332,7 @@ namespace ProjectEcho
                 var text = skillButtons[i].GetComponentInChildren<Text>();
                 // Spec mục 6: kỹ năng khóa vẫn hiện tác dụng kèm biểu tượng khóa và điều kiện mở; đang chọn có dấu, đã xác nhận có ✓.
                 text.text = (unlocked ? "" : "[Khóa] ") + SkillLabel(value) + "  ·  " + SkillDescription(value, game.level.player.tuning)
-                    + (unlocked ? (game.Confirmed == value ? "   ✓" : game.Selected == value ? "   ›" : "") : $"  ·  mở {UnlockCondition(value)}");
+                    + (unlocked ? (game.Selected == value && game.NeedsSkillConfirmation ? "   ›" : game.Confirmed == value ? "   ✓" : "") : $"  ·  mở {UnlockCondition(value)}");
                 text.color = unlocked ? ink : muted;
             }
             briefingSelection.text = game.Confirmed == Skill.None
@@ -340,9 +340,11 @@ namespace ProjectEcho
                     ? "Chưa trang bị kỹ năng. Chọn một kỹ năng rồi xác nhận."
                     : "Chưa mở kỹ năng nào. Có thể bắt đầu với các thao tác cơ bản."
                 : $"Trang bị kỹ năng thành công: {SkillLabel(game.Confirmed)}.";
-            if (game.Selected != Skill.None && game.Selected != game.Confirmed)
+            if (game.NeedsSkillConfirmation && game.IsUnlocked(game.Selected))
                 briefingSelection.text = $"Đang chọn {SkillLabel(game.Selected)}. Xác nhận để trang bị.";
-            confirmButton.interactable = game.Selected != Skill.None && game.Selected != game.Confirmed;
+            if (game.Confirmed != Skill.None && !game.IsUnlocked(game.Confirmed))
+                briefingSelection.text = "Kỹ năng đã xác nhận không còn hợp lệ. Chọn và xác nhận lại.";
+            confirmButton.interactable = game.IsUnlocked(game.Selected) && game.NeedsSkillConfirmation;
             startButton.interactable = game.CanStart;
             if (eventSystem.currentSelectedGameObject == null ||
                 (eventSystem.currentSelectedGameObject.TryGetComponent<Button>(out var selected) && !selected.interactable))
