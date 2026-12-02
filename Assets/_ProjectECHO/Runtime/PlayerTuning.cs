@@ -62,7 +62,7 @@ namespace ProjectEcho
         [Min(0.1f)] public float smokeConfuseSeconds = 3.5f;
         [Tooltip("Bán kính vùng khói. Tài liệu chưa quy định, giá trị khởi điểm để playtest.")]
         [Min(0.5f)] public float smokeRadius = 3;
-        [Tooltip("Thời gian vùng khói tồn tại. Tài liệu chưa quy định, giá trị khởi điểm để playtest.")]
-        [Min(0.5f)] public float smokeSeconds = 8;
+        [Tooltip("Gameplay Specification tr. 32: vùng khói chặn tầm nhìn trong 3–4 giây.")]
+        [Min(0.5f)] public float smokeSeconds = 3.5f;
     }
 }

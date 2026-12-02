@@ -45,4 +45,4 @@ MonoBehaviour:
   decoySeconds: 6
   smokeConfuseSeconds: 3.5
   smokeRadius: 3
-  smokeSeconds: 8
+  smokeSeconds: 3.5
