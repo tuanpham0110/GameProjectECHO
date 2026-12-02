@@ -29,18 +29,32 @@ namespace ProjectEcho
         public float SpeedMultiplier => active > 0 && player.Level.game.Equipped == Skill.BurstSprint && !player.IsCrouched
             ? player.tuning.burstMultiplier : 1;
         public Vector3? SensorPosition { get; private set; }
+        /// <summary>Direction and distance sampled with the pulse, relative to the camera at that instant.</summary>
+        public Vector3? SensorLocalOffset { get; private set; }
+        public float SensorPulseAge => SkillActive ? Mathf.Max(0, player.tuning.sensorInterval - sensorNext) : 0;
 
         public void Tick(float delta, bool canUse)
         {
             if (!player.Level.game.CanAct || delta <= 0) return;
             if (active > 0)
             {
+                float elapsed = Mathf.Min(delta, active);
                 active = Mathf.Max(0, active - delta);
-                if (active <= 0) EndActive();
+                if (active <= 0)
+                {
+                    EndActive();
+                    cooldown = Mathf.Max(0, cooldown - (delta - elapsed));
+                }
                 else if (player.Level.game.Equipped == Skill.HunterSensor)
                 {
                     sensorNext -= delta;
-                    if (sensorNext <= 0) ReadSensor();
+                    if (sensorNext <= 0)
+                    {
+                        // Keep pulse phase across uneven frames; sample current position once after a long frame.
+                        float interval = player.tuning.sensorInterval;
+                        sensorNext += (Mathf.Floor(-sensorNext / interval) + 1) * interval;
+                        ReadSensor();
+                    }
                 }
             }
             else cooldown = Mathf.Max(0, cooldown - delta);
@@ -108,6 +122,7 @@ namespace ProjectEcho
                     break;
                 case Skill.HunterSensor:
                     active = tuning.sensorDuration;
+                    sensorNext = tuning.sensorInterval;
                     ReadSensor();
                     game.Notify(SensorPosition.HasValue ? "Hunter Sensor: đã định vị Hunter." : $"Hunter Sensor: không có Hunter trong {tuning.sensorRange:0} m.", 2);
                     break;
@@ -133,9 +148,10 @@ namespace ProjectEcho
 
         private void ReadSensor()
         {
-            sensorNext = player.tuning.sensorInterval;
             Vector3 position = player.Level.hunter.transform.position;
-            SensorPosition = (position - player.transform.position).sqrMagnitude <= Mathf.Pow(player.tuning.sensorRange, 2) ? position : null;
+            Vector3 relative = position - player.transform.position;
+            SensorPosition = relative.sqrMagnitude <= Mathf.Pow(player.tuning.sensorRange, 2) ? position : null;
+            SensorLocalOffset = SensorPosition.HasValue ? Quaternion.Inverse(player.view.Heading) * relative : null;
             if (sensorMarker == null) return;
             sensorMarker.SetActive(SensorPosition.HasValue);
             if (SensorPosition.HasValue) sensorMarker.transform.position = position + Vector3.up * 2.25f;
@@ -145,6 +161,8 @@ namespace ProjectEcho
         {
             active = 0;
             SensorPosition = null;
+            SensorLocalOffset = null;
+            sensorNext = 0;
             if (sensorMarker != null) sensorMarker.SetActive(false);
             cooldown = player.Level.game.Equipped switch
             {

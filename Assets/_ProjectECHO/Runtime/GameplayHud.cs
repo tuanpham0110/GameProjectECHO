@@ -30,6 +30,8 @@ namespace ProjectEcho
         private Text briefingSelection;
         private RectTransform radar;
         private RectTransform radarBlip;
+        private Image radarPing;
+        private Text radarLabel;
         private Button firstButton;
         private Button startButton;
         private Button confirmButton;
@@ -119,13 +121,13 @@ namespace ProjectEcho
             skill.text = $"E  {SkillLabel(game.Equipped)}{activity}      T  Scanner {scanner}";
             skill.color = equipment.SkillActive ? teal : muted;
             radar.gameObject.SetActive(equipment.SkillActive && game.Equipped == Skill.HunterSensor);
-            radarBlip.gameObject.SetActive(equipment.SensorPosition.HasValue);
-            if (equipment.SensorPosition is Vector3 position)
+            radarBlip.gameObject.SetActive(equipment.SensorLocalOffset.HasValue);
+            radarLabel.text = $"Không có tín hiệu\ntrong {player.tuning.sensorRange:0} m";
+            if (equipment.SensorLocalOffset is Vector3 local)
             {
-                Vector3 relative = position - player.transform.position;
-                Vector3 local = Quaternion.Inverse(player.view.Heading) * relative;
-                radarBlip.anchoredPosition = new Vector2(local.x, local.z) * (58 / player.tuning.sensorRange);
-                skill.text += $"      Hunter {relative.magnitude:0.0} m · {MissionGuide.Direction(local)}";
+                radarBlip.anchoredPosition = Vector2.ClampMagnitude(new Vector2(local.x, local.z) * (58 / player.tuning.sensorRange), 58);
+                radarPing.color = new Color(1, 0.28f, 0.19f, Mathf.Lerp(1, 0.35f, equipment.SensorPulseAge / player.tuning.sensorInterval));
+                radarLabel.text = $"{local.magnitude:0.0} m · {MissionGuide.Direction(local)}\nnhịp {player.tuning.sensorInterval:0.#} s";
             }
             var target = player.interaction.Target;
             string interaction = target != null && target.isActiveAndEnabled ? $"F  {target.Prompt}" : "";
@@ -236,13 +238,15 @@ namespace ProjectEcho
             relayFill = Rect("Fill", track, Vector2.zero, Vector2.zero, Vector2.zero);
             Stretch(relayFill);
             Image(relayFill, teal);
-            radar = Rect("Hunter Sensor", hud, Vector2.one, new Vector2(-106, -184), new Vector2(140, 140));
+            radar = Rect("Hunter Sensor", hud, Vector2.one, new Vector2(-124, -224), new Vector2(180, 210));
             Image(radar, panel);
+            Label(radar, center, new Vector2(0, 88), new Vector2(174, 24), "HUNTER SENSOR", 16, muted, TextAnchor.MiddleCenter);
+            radarLabel = Label(radar, center, new Vector2(0, -78), new Vector2(174, 44), "", 15, ink, TextAnchor.MiddleCenter);
             Image(Rect("East-west", radar, center, Vector2.zero, new Vector2(116, 1)), muted);
             Image(Rect("North-south", radar, center, Vector2.zero, new Vector2(1, 116)), muted);
             Image(Rect("TAY", radar, center, Vector2.zero, Vector2.one * 7), teal);
             radarBlip = Rect("Hunter", radar, center, Vector2.zero, Vector2.one * 9);
-            Image(radarBlip, new Color(1, 0.28f, 0.19f));
+            radarPing = Image(radarBlip, new Color(1, 0.28f, 0.19f));
         }
 
         private void RebuildMenu()

@@ -478,6 +478,82 @@ namespace ProjectEcho.Tests
             Assert.That(player.equipment.ScannerExposure, Is.Zero);
         }
 
+        [TestCase(15f, true)] [TestCase(15.01f, false)]
+        public void HunterSensorUsesInclusiveFifteenMetreRange(float distance, bool detected)
+        {
+            StartRun(Skill.HunterSensor);
+            agent.Warp(player.transform.position + Vector3.right * distance);
+            player.Teleport(hunter.transform.position - Vector3.right * distance, Quaternion.identity);
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(5));
+            Assert.That(player.equipment.SensorPosition.HasValue, Is.EqualTo(detected));
+            Assert.That(player.equipment.SensorLocalOffset.HasValue, Is.EqualTo(detected));
+        }
+
+        [Test] public void HunterSensorSamplesPositionAndHeadingOnlyAtOneSecondPulses()
+        {
+            StartRun(Skill.HunterSensor);
+            Invoke(player.equipment, "Activate");
+            var firstPosition = player.equipment.SensorPosition;
+            var firstOffset = player.equipment.SensorLocalOffset;
+            agent.Warp(new Vector3(3, 0, 6));
+            player.view.SetYaw(90);
+            player.equipment.Tick(0.6f, false);
+            Assert.That(player.equipment.SensorPosition, Is.EqualTo(firstPosition));
+            Assert.That(player.equipment.SensorLocalOffset, Is.EqualTo(firstOffset));
+            player.equipment.Tick(0.6f, false);
+            Assert.That(player.equipment.SensorPosition, Is.EqualTo(hunter.transform.position));
+            Assert.That(player.equipment.SensorLocalOffset.Value.z, Is.EqualTo(3).Within(0.01f));
+            agent.Warp(new Vector3(4, 0, 6));
+            player.equipment.Tick(0.7f, false);
+            Assert.That(player.equipment.SensorLocalOffset.Value.z, Is.EqualTo(3).Within(0.01f));
+            player.equipment.Tick(0.11f, false);
+            Assert.That(player.equipment.SensorLocalOffset.Value.z, Is.EqualTo(4).Within(0.01f));
+            agent.Warp(new Vector3(18, 0, 6));
+            player.equipment.Tick(1, false);
+            Assert.That(player.equipment.SensorPosition, Is.Null);
+            Assert.That(player.equipment.SensorLocalOffset, Is.Null);
+        }
+
+        [Test] public void HunterSensorEndsAtFiveSecondsAndRequiresThirtySecondCooldown()
+        {
+            StartRun(Skill.HunterSensor);
+            Invoke(player.equipment, "Activate");
+            game.TogglePause();
+            player.equipment.Tick(20, false);
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(5));
+            game.TogglePause();
+            player.equipment.Tick(5, false);
+            Assert.That(player.equipment.SkillActive, Is.False);
+            Assert.That(player.equipment.SensorPosition, Is.Null);
+            Assert.That(player.equipment.SensorLocalOffset, Is.Null);
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(30));
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.equipment.SkillActive, Is.False);
+            player.equipment.Tick(29, false);
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.equipment.SkillActive, Is.False);
+            player.equipment.Tick(1, false);
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.equipment.SkillActive, Is.True);
+            player.equipment.Tick(6, false);
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(29));
+        }
+
+        [Test] public void CaptureClearsSensorPingAndRetainsCooldown()
+        {
+            StartRun(Skill.HunterSensor);
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.equipment.SensorPosition, Is.Not.Null);
+            game.TryCapture();
+            Assert.That(player.equipment.SensorPosition, Is.Null);
+            Assert.That(player.equipment.SensorLocalOffset, Is.Null);
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(30));
+            game.Step(rules.captureSeconds);
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.equipment.SkillActive, Is.False);
+        }
+
         [UnityTest] public IEnumerator EmpSuspendsAuthoredLinkTraversalAndResumesOnExpiry()
         {
             StartRun();
