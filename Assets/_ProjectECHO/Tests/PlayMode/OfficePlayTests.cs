@@ -1,0 +1,511 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using NUnit.Framework;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace ProjectEcho.Tests
+{
+    public sealed class OfficePlayTests
+    {
+        private GameObject root;
+        private LevelManager level;
+        private GameManager game;
+        private PlayerController player;
+        private HunterBrain hunter;
+        private NavMeshAgent agent;
+        private LevelRules rules;
+        private PlayerTuning tuning;
+        private HunterProfile hunterProfile;
+        private NavMeshData mesh;
+        private NavMeshDataInstance meshInstance;
+        private string saveDirectory;
+
+        [SetUp] public void SetUp()
+        {
+            rules = ScriptableObject.CreateInstance<LevelRules>();
+            tuning = ScriptableObject.CreateInstance<PlayerTuning>();
+            hunterProfile = ScriptableObject.CreateInstance<HunterProfile>();
+            hunterProfile.signalUncertainty = 0;
+            rules.spawnProtection = 0;
+            mesh = NavMeshBuilder.BuildNavMeshData(NavMesh.GetSettingsByIndex(0), new List<NavMeshBuildSource>
+            {
+                new() { shape = NavMeshBuildSourceShape.Box, size = new Vector3(40, 0.2f, 40),
+                    transform = Matrix4x4.TRS(new Vector3(0, -0.1f, 0), Quaternion.identity, Vector3.one) }
+            }, new Bounds(Vector3.zero, new Vector3(50, 10, 50)), Vector3.zero, Quaternion.identity);
+            meshInstance = NavMesh.AddNavMeshData(mesh);
+
+            root = new GameObject("Gameplay audit fixture");
+            root.SetActive(false);
+            level = root.AddComponent<LevelManager>();
+            game = root.AddComponent<GameManager>();
+            game.enabled = false;
+            game.level = level;
+            level.game = game;
+            level.rules = rules;
+            player = Child("TAY").AddComponent<PlayerController>();
+            player.enabled = false;
+            player.gameObject.layer = 2;
+            player.tuning = tuning;
+            player.input = player.gameObject.AddComponent<ProjectEcho.PlayerInput>();
+            player.equipment = player.gameObject.AddComponent<PlayerEquipment>();
+            player.equipment.player = player;
+            player.interaction = player.gameObject.AddComponent<InteractionSystem>();
+            player.interaction.player = player;
+            var view = Child("View").AddComponent<ThirdPersonCamera>();
+            view.enabled = false;
+            view.player = player;
+            view.cameraRig = Child("Camera").AddComponent<CinemachineCamera>();
+            view.cameraRig.enabled = false;
+            level.player = player;
+            level.cameraView = view;
+            level.playerSpawn = Child("Player spawn", new Vector3(0, 0, 6)).transform;
+            level.hunterSpawn = Child("Hunter spawn").transform;
+            hunter = Child("Hunter").AddComponent<HunterBrain>();
+            hunter.enabled = false;
+            hunter.level = level;
+            hunter.profile = hunterProfile;
+            level.hunter = hunter;
+            agent = hunter.GetComponent<NavMeshAgent>();
+            level.relay = Child("Relay", new Vector3(0, 0, 6)).AddComponent<DataRelay>();
+            level.exit = Child("Exit", new Vector3(15, 0, 15)).AddComponent<ExitGate>();
+            level.interactions = Array.Empty<Interactable>();
+            level.waypoints = Array.Empty<Transform>();
+            root.SetActive(true);
+            root.GetComponent<AudioFeedback>().enabled = false;
+            // Disable automatic frame ticks; exercise the same runtime steps deterministically.
+            Invoke(hunter, "OnEnable");
+            saveDirectory = Path.Combine(Application.temporaryCachePath, "echo-audit-" + Guid.NewGuid());
+            game.LoadProfile(new SaveSystem(saveDirectory));
+            Physics.SyncTransforms();
+        }
+
+        [TearDown] public void TearDown()
+        {
+            foreach (var device in Object.FindObjectsByType<SupportDevice>(FindObjectsSortMode.None))
+                Object.DestroyImmediate(device.gameObject);
+            Object.DestroyImmediate(root);
+            meshInstance.Remove();
+            Object.DestroyImmediate(mesh);
+            Object.DestroyImmediate(rules);
+            Object.DestroyImmediate(tuning);
+            Object.DestroyImmediate(hunterProfile);
+            if (Directory.Exists(saveDirectory)) Directory.Delete(saveDirectory, true);
+        }
+
+        [Test] public void EC01_EC02_LockedOrUnconfirmedSelectionCannotStart()
+        {
+            rules.playtestSkills = new[] { Skill.Dash };
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.Confirm();
+            game.StartRun();
+            Assert.That(game.Selected, Is.EqualTo(Skill.None));
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Briefing));
+            game.Select(Skill.Dash);
+            game.StartRun();
+            Assert.That(game.CanStart, Is.False);
+            game.Confirm();
+            Assert.That(game.CanStart, Is.True);
+        }
+
+        [Test] public void EC03_EC06_NoUnlocksAndRepeatedStart()
+        {
+            StartRun();
+            Assert.That(game.Equipped, Is.EqualTo(Skill.None));
+            game.Step(3);
+            game.Collect("one");
+            game.StartRun();
+            Assert.That(game.Timer.Remaining, Is.EqualTo(rules.timeLimit - 3));
+            Assert.That(game.Mission.ValidData, Is.EqualTo(1));
+        }
+
+        [Test] public void EC04_EC05_ChangedSelectionRequiresConfirmationAndCancelRestoresConfirmed()
+        {
+            rules.playtestSkills = new[] { Skill.Dash, Skill.BurstSprint };
+            game.OpenBriefing();
+            game.Select(Skill.Dash);
+            game.Confirm();
+            game.Select(Skill.BurstSprint);
+            Assert.That(game.CanStart, Is.False);
+            game.Select(Skill.Dash);
+            Assert.That(game.CanStart, Is.False, "Changing back still requires confirmation.");
+            game.OpenMainMenu();
+            Assert.That(game.Selected, Is.EqualTo(Skill.Dash));
+            game.OpenBriefing();
+            Assert.That(game.CanStart, Is.True);
+            game.Select(Skill.BurstSprint);
+            game.Confirm();
+            game.StartRun();
+            Assert.That(game.Equipped, Is.EqualTo(Skill.BurstSprint));
+            Assert.That(player.equipment.SkillActive, Is.False);
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void EC07_EC08_CapturePreservesSkillAndClockAndCancelsRelay(bool armored)
+        {
+            StartRun(Skill.Dash);
+            rules.playtestSkills = new[] { Skill.Dash, Skill.BurstSprint };
+            FillData();
+            game.BeginRelay();
+            game.Step(2);
+            float remaining = game.Timer.Remaining;
+            if (armored) game.Inventory.Add(SupportItem.Armor);
+            Assert.That(game.TryCapture(), Is.True);
+            Assert.That(game.TryCapture(), Is.False);
+            game.Select(Skill.BurstSprint);
+            game.Confirm();
+            game.OpenBriefing();
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Captured));
+            Assert.That(game.Equipped, Is.EqualTo(Skill.Dash));
+            Assert.That(game.Timer.Remaining, Is.EqualTo(remaining));
+            Assert.That(game.Mission.ValidData, Is.EqualTo(armored ? 6 : 4));
+            Assert.That(game.Mission.Threat, Is.EqualTo(armored ? 4 : 2));
+            Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Idle));
+            Assert.That(game.Mission.RelayProgress, Is.Zero);
+            Assert.That(game.Captures, Is.EqualTo(armored ? 0 : 1));
+            Assert.That(game.Inventory.Count(SupportItem.Armor), Is.Zero);
+            game.Step(rules.captureSeconds);
+            Assert.That(game.Timer.Remaining, Is.EqualTo(remaining - rules.captureSeconds).Within(0.001f));
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
+            Assert.That(player.transform.position, Is.EqualTo(level.playerSpawn.position));
+            game.Select(Skill.BurstSprint);
+            game.Confirm();
+            Assert.That(game.Equipped, Is.EqualTo(Skill.Dash));
+            game.TogglePause();
+            game.Select(Skill.BurstSprint);
+            Assert.That(game.Selected, Is.EqualTo(Skill.Dash));
+        }
+
+        [Test] public void EC09_TimeoutDuringCaptureAllowsNewSelection()
+        {
+            StartRun(Skill.Dash);
+            game.TryCapture();
+            game.Step(rules.timeLimit);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Failed));
+            rules.playtestSkills = new[] { Skill.Dash, Skill.BurstSprint };
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.Confirm();
+            game.StartRun();
+            Assert.That(game.Equipped, Is.EqualTo(Skill.BurstSprint));
+            Assert.That(game.Timer.Remaining, Is.EqualTo(rules.timeLimit));
+        }
+
+        [Test] public void EC10_WinPersistsUnlockForNextBriefing()
+        {
+            StartRun();
+            FillData();
+            game.BeginRelay();
+            game.Step(rules.relaySeconds);
+            player.Teleport(level.exit.transform.position, Quaternion.identity);
+            Assert.That(game.TryExit(), Is.True);
+            game.OpenBriefing();
+            Assert.That(game.IsUnlocked(Skill.BurstSprint), Is.True);
+            Assert.That(new SaveSystem(saveDirectory).Load().unlocked, Does.Contain(Skill.BurstSprint));
+        }
+
+        [Test] public void EC11_CancelBeforeStartDoesNotPersistOrStartRun()
+        {
+            rules.playtestSkills = new[] { Skill.Dash };
+            game.OpenBriefing();
+            game.Select(Skill.Dash);
+            game.OpenMainMenu();
+            Assert.That(game.Selected, Is.EqualTo(Skill.None));
+            Assert.That(game.IsRunning, Is.False);
+            Assert.That(game.Timer.Remaining, Is.Zero);
+            Assert.That(File.Exists(Path.Combine(saveDirectory, "echo-profile.json")), Is.False);
+        }
+
+        [Test] public void EC12_RevokedAndUnknownSkillCannotBeEquipped()
+        {
+            rules.playtestSkills = new[] { Skill.Dash, (Skill)999 };
+            game.OpenBriefing();
+            game.Select((Skill)999);
+            Assert.That(game.Selected, Is.EqualTo(Skill.None));
+            game.Select(Skill.Dash);
+            game.Confirm();
+            rules.playtestSkills = Array.Empty<Skill>();
+            game.StartRun();
+            Assert.That(game.CanStart, Is.False);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Briefing));
+        }
+
+        [Test] public void RelayRangePausesProgressAndClockKeepsRunning()
+        {
+            StartRun();
+            FillData();
+            game.BeginRelay();
+            game.Step(5);
+            player.Teleport(new Vector3(10, 0, 0), Quaternion.identity);
+            game.Step(5);
+            Assert.That(game.Mission.RelayProgress, Is.EqualTo(0.25f));
+            Assert.That(game.Mission.Threat, Is.EqualTo(4));
+            player.Teleport(level.relay.transform.position, Quaternion.identity);
+            game.Step(5);
+            Assert.That(game.Mission.RelayProgress, Is.EqualTo(0.5f));
+            Assert.That(game.Timer.Remaining, Is.EqualTo(rules.timeLimit - 15));
+        }
+
+        [Test] public void StunRecoveryEnrageAndEmpUseTuningWithoutStacking()
+        {
+            StartRun();
+            hunter.Step(0.01f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Chase));
+            Assert.That(agent.speed, Is.EqualTo(tuning.sprintSpeed * 0.8f).Within(0.001f));
+            Vector3? lastKnown = hunter.LastKnownPosition;
+            Assert.That(hunter.ApplyStun(tuning.stunSeconds, tuning.enrageSeconds, tuning.enrageBonus), Is.True);
+            hunter.Step(tuning.stunSeconds - hunterProfile.recoverySeconds - 0.01f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Stunned));
+            Assert.That(agent.isStopped, Is.True);
+            hunter.Step(0.02f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Recovery));
+            hunter.Step(hunterProfile.recoverySeconds);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Chase));
+            Assert.That(hunter.LastKnownPosition, Is.EqualTo(lastKnown));
+            Assert.That(hunter.EnrageRemaining, Is.EqualTo(4));
+            Assert.That(hunter.ApplyStun(5, 4, 0.15f), Is.False);
+            hunter.ApplyEmp(tuning.empSeconds);
+            hunter.ApplyEmp(tuning.empSeconds);
+            hunter.ApplyEmp(1);
+            Assert.That(hunter.EmpRemaining, Is.EqualTo(8));
+            Assert.That(hunter.CanTraverse, Is.False);
+            hunter.Step(0.01f);
+            Assert.That(agent.speed, Is.EqualTo(tuning.sprintSpeed * 0.8f * 1.15f * 0.5f).Within(0.001f));
+            hunter.Step(4);
+            Assert.That(hunter.EnrageRemaining, Is.Zero);
+            Assert.That(agent.speed, Is.EqualTo(tuning.sprintSpeed * 0.8f * 0.5f).Within(0.001f));
+            hunter.Step(4);
+            Assert.That(hunter.CanTraverse, Is.True);
+            Assert.That(agent.speed, Is.EqualTo(tuning.sprintSpeed * 0.8f).Within(0.001f));
+        }
+
+        [Test] public void SmokeBlocksOnlyIntersectingSightAndPreservesHearingAndMemory()
+        {
+            StartRun();
+            FillData();
+            hunter.Step(0.01f);
+            var last = hunter.LastKnownPosition;
+            SupportDevice.Spawn(level, tuning, SupportItem.Smoke, new Vector3(0, 0, 3), Vector3.zero);
+            var cloud = Object.FindFirstObjectByType<SupportDevice>();
+            Invoke(cloud, "MakeCloud");
+            Assert.That(hunter.CanSeePlayer(), Is.False);
+            Assert.That(HunterPerception.HasSight(new Vector3(10, 1, 0), Vector3.forward, new Vector3(10, 1, 5), 8, 90, 1), Is.True);
+            hunter.ApplySmoke(tuning.smokeConfuseSeconds);
+            Assert.That(hunter.LastKnownPosition, Is.EqualTo(last));
+            Vector3 noise = new(4, 0, 1);
+            level.EmitNoise(noise, 15);
+            Assert.That(hunter.LastKnownPosition, Is.EqualTo(noise));
+            hunter.Step(tuning.smokeConfuseSeconds);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Search));
+            Assert.That(hunter.LastKnownPosition, Is.EqualTo(noise));
+            Assert.That(tuning.smokeSeconds, Is.InRange(3, 4));
+            Object.DestroyImmediate(cloud.gameObject);
+            hunter.transform.rotation = Quaternion.identity;
+            Assert.That(hunter.CanSeePlayer(), Is.True);
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void AbsoluteHideAtLevelFourRequiresUnwitnessedEntry(bool witnessed)
+        {
+            StartRun();
+            FillData();
+            var spot = MakeHide(true);
+            if (!witnessed) hunter.transform.rotation = Quaternion.Euler(0, 180, 0);
+            EnterHide(spot);
+            Assert.That(player.IsSafelyHidden, Is.EqualTo(!witnessed));
+            Assert.That(player.HideWitnessed, Is.EqualTo(witnessed));
+            Assert.That(game.CanBeCaptured, Is.EqualTo(witnessed));
+            hunter.transform.rotation = Quaternion.identity;
+            hunter.Step(0.01f);
+            Assert.That(hunter.IsTrackingPlayer, Is.EqualTo(witnessed));
+        }
+
+        [Test] public void RelativeHideIsInvestigatedAfterThirtySecondsAndExposedAtEntrance()
+        {
+            StartRun();
+            hunter.transform.rotation = Quaternion.Euler(0, 180, 0);
+            var spot = MakeHide(false);
+            EnterHide(spot);
+            Invoke(player, "TickHide", 30f);
+            hunter.Step(0.01f);
+            Assert.That(hunter.LastKnownPosition, Is.Null);
+            Invoke(player, "TickHide", 0.1f);
+            hunter.Step(0.01f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Investigate));
+            Assert.That(hunter.LastKnownPosition, Is.EqualTo(spot.outside.position));
+            agent.Warp(spot.outside.position + Vector3.back);
+            hunter.Step(0.01f);
+            Assert.That(player.IsHiding, Is.False);
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void HunterWaitsAtClosedDoorAndNeverOpensLockedDoor(bool locked)
+        {
+            StartRun();
+            var door = Child("Door", new Vector3(0, 0, 1.5f)).AddComponent<OfficeDoor>();
+            door.startsOpen = false;
+            door.locked = locked;
+            door.panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            door.panel.transform.SetParent(door.transform);
+            door.panel.transform.localPosition = Vector3.up;
+            door.panel.transform.localScale = new Vector3(3, 2, 0.2f);
+            door.ResetRun();
+            level.interactions = new Interactable[] { door };
+            Physics.SyncTransforms();
+            hunter.ReceiveScannerSignal(player.transform.position, 15);
+            hunter.Step(1);
+            Assert.That(agent.isStopped, Is.True);
+            Assert.That(door.IsOpen, Is.False);
+            Assert.That(hunter.transform.position.z, Is.LessThan(door.transform.position.z));
+            game.TogglePause();
+            hunter.Step(10);
+            Assert.That(door.IsOpen, Is.False);
+            game.TogglePause();
+            hunter.Step(1);
+            Assert.That(door.IsOpen, Is.False);
+            hunter.Step(1);
+            Assert.That(door.IsOpen, Is.EqualTo(!locked));
+        }
+
+        [Test] public void StalledAgentRepathsThenRebindsWithoutCrossingObstacles()
+        {
+            StartRun();
+            hunter.Step(0.01f);
+            Vector3 before = hunter.transform.position;
+            // No frames elapse, simulating an agent whose requested movement makes no progress.
+            for (int i = 0; i < hunterProfile.stuckRecoveryAttempts; i++)
+                Invoke(hunter, "TrackMovement", hunterProfile.stuckSeconds + 0.01f);
+            Assert.That(agent.isOnNavMesh, Is.True);
+            Assert.That(hunter.NavigationIssue, Is.Null);
+            Assert.That(Vector3.Distance(before, hunter.transform.position), Is.LessThan(0.1f));
+            Assert.That(typeof(HunterBrain).GetField("stalledRepaths", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hunter), Is.EqualTo(0));
+        }
+
+        [Test] public void EmpPreventsCaptureUntilEffectExpires()
+        {
+            StartRun();
+            player.Teleport(Vector3.forward, Quaternion.identity);
+            hunter.ApplyEmp(tuning.empSeconds);
+            hunter.Step(0.1f);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
+            hunter.Step(tuning.empSeconds);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Captured));
+        }
+
+        [Test] public void ScannerSignalsAtTwentySecondsAndCannotBypassCooldown()
+        {
+            StartRun();
+            player.equipment.scannerLight = Child("Scanner").AddComponent<Light>();
+            player.equipment.scannerLight.enabled = false;
+            Invoke(player.equipment, "ToggleScanner");
+            player.equipment.Tick(19.9f, true);
+            Assert.That(hunter.LastKnownPosition, Is.Null);
+            player.equipment.Tick(0.11f, true);
+            Assert.That(player.equipment.ScannerSignalled, Is.True);
+            Assert.That(hunter.LastKnownPosition, Is.EqualTo(player.transform.position));
+            Invoke(player.equipment, "ToggleScanner");
+            Assert.That(player.equipment.ScannerCooldown, Is.EqualTo(60));
+            Invoke(player.equipment, "ToggleScanner");
+            Assert.That(player.equipment.ScannerOn, Is.False);
+            player.equipment.Tick(60, false);
+            Invoke(player.equipment, "ToggleScanner");
+            Assert.That(player.equipment.ScannerOn, Is.True);
+            Assert.That(player.equipment.ScannerSignalIn, Is.EqualTo(20));
+            Assert.That(game.TryCapture(), Is.True);
+            Assert.That(player.equipment.ScannerOn, Is.False);
+        }
+
+        [UnityTest] public IEnumerator EmpSuspendsAuthoredLinkTraversalAndResumesOnExpiry()
+        {
+            StartRun();
+            agent.enabled = false;
+            meshInstance.Remove();
+            Object.DestroyImmediate(mesh);
+            var sources = new List<NavMeshBuildSource>();
+            foreach (float z in new[] { -5f, 8f }) sources.Add(new NavMeshBuildSource
+            {
+                shape = NavMeshBuildSourceShape.Box, size = new Vector3(10, 0.2f, 10),
+                transform = Matrix4x4.TRS(new Vector3(0, -0.1f, z), Quaternion.identity, Vector3.one)
+            });
+            mesh = NavMeshBuilder.BuildNavMeshData(NavMesh.GetSettingsByIndex(0), sources,
+                new Bounds(Vector3.zero, new Vector3(50, 10, 50)), Vector3.zero, Quaternion.identity);
+            meshInstance = NavMesh.AddNavMeshData(mesh);
+            var link = NavMesh.AddLink(new NavMeshLinkData
+            {
+                startPosition = new Vector3(0, 0, -1), endPosition = new Vector3(0, 0, 4),
+                width = 1, bidirectional = true, agentTypeID = agent.agentTypeID
+            });
+            try
+            {
+                hunter.transform.position = new Vector3(0, 0, -2);
+                agent.enabled = true;
+                Assert.That(agent.isOnNavMesh, Is.True);
+                agent.isStopped = false;
+                agent.speed = 10;
+                Assert.That(agent.SetDestination(new Vector3(0, 0, 6)), Is.True);
+                for (int frame = 0; frame < 240 && !agent.isOnOffMeshLink; frame++) yield return null;
+                Assert.That(agent.isOnOffMeshLink, Is.True, "Agent must reach the authored link.");
+                hunter.ApplyEmp(tuning.empSeconds);
+                Vector3 stopped = hunter.transform.position;
+                hunter.Step(0.1f);
+                Assert.That(hunter.transform.position, Is.EqualTo(stopped));
+                Assert.That(agent.isOnOffMeshLink, Is.True);
+                hunter.Step(tuning.empSeconds);
+                Assert.That(hunter.CanTraverse, Is.True);
+                Assert.That(agent.isOnOffMeshLink, Is.False);
+                Assert.That(hunter.transform.position.z, Is.GreaterThanOrEqualTo(4));
+            }
+            finally { NavMesh.RemoveLink(link); }
+        }
+
+        private HideSpot MakeHide(bool absolute)
+        {
+            var spot = Child("Hide").AddComponent<HideSpot>();
+            spot.absolute = absolute;
+            spot.outside = Child("Outside", player.transform.position).transform;
+            spot.inside = Child("Inside", player.transform.position + Vector3.forward).transform;
+            return spot;
+        }
+
+        private void EnterHide(HideSpot spot)
+        {
+            // The fixture has a NavMesh but no rendered floor; seed the transition after the grounded input guard.
+            typeof(PlayerController).GetField("hiding", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(player, spot);
+            typeof(PlayerController).GetField("hideRemaining", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(player, 0.01f);
+            Invoke(player, "TickHide", 0.02f);
+        }
+
+        private void StartRun(Skill skill = Skill.None)
+        {
+            if (skill != Skill.None) rules.playtestSkills = new[] { skill };
+            game.OpenBriefing();
+            if (skill != Skill.None) { game.Select(skill); game.Confirm(); }
+            game.StartRun();
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
+            Physics.SyncTransforms();
+        }
+
+        private void FillData()
+        {
+            for (int i = 0; i < rules.requiredData; i++) game.Collect(i.ToString());
+        }
+
+        private GameObject Child(string name, Vector3 position = default)
+        {
+            var node = new GameObject(name);
+            node.transform.SetParent(root.transform);
+            node.transform.position = position;
+            return node;
+        }
+
+        private static object Invoke(object target, string method, params object[] args) =>
+            target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, args);
+    }
+}
