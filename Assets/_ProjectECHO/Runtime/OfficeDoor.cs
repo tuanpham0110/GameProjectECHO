@@ -50,12 +50,15 @@ namespace ProjectEcho
         }
 
         /// <summary>Hunter yêu cầu mở cửa; trả về true khi cửa đang được xử lý (chưa mở xong) hoặc đã mở.</summary>
-        public bool RequestHunterOpen()
+        public bool RequestHunterOpen() => RequestHunterOpen(Time.deltaTime);
+
+        internal bool RequestHunterOpen(float delta)
         {
             if (locked) return false;
             if (IsOpen) return true;
-            if (openAt <= 0) openAt = Time.time + hunterOpenDelay;
-            if (Time.time >= openAt) SetOpen(true, false);
+            // Count only active interaction time; pausing or stunning must not finish opening a door.
+            openAt += Mathf.Max(0, delta);
+            if (openAt >= hunterOpenDelay) SetOpen(true, false);
             return true;
         }
 
