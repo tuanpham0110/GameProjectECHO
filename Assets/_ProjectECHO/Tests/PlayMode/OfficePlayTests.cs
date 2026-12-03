@@ -272,7 +272,6 @@ namespace ProjectEcho.Tests
             Assert.That(hunter.Current, Is.EqualTo(HunterState.Chase));
             Assert.That(hunter.LastKnownPosition, Is.EqualTo(lastKnown));
             Assert.That(hunter.EnrageRemaining, Is.EqualTo(4));
-            Assert.That(hunter.ApplyStun(5, 4, 0.15f), Is.False);
             hunter.ApplyEmp(tuning.empSeconds);
             hunter.ApplyEmp(tuning.empSeconds);
             hunter.ApplyEmp(1);
@@ -390,15 +389,82 @@ namespace ProjectEcho.Tests
             Assert.That(typeof(HunterBrain).GetField("stalledRepaths", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hunter), Is.EqualTo(0));
         }
 
-        [Test] public void EmpPreventsCaptureUntilEffectExpires()
+        /// <summary>GDD 4.3.9 (Q06): EMP slows and blocks traversal only; capture range still applies.</summary>
+        [Test] public void EmpSlowsButDoesNotPreventCapture()
         {
             StartRun();
             player.Teleport(Vector3.forward, Quaternion.identity);
             hunter.ApplyEmp(tuning.empSeconds);
             hunter.Step(0.1f);
-            Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
-            hunter.Step(tuning.empSeconds);
+            Assert.That(hunter.EmpRemaining, Is.GreaterThan(0));
             Assert.That(game.State.Current, Is.EqualTo(GameState.Captured));
+        }
+
+        /// <summary>GDD 4.3.9 (Q07): no stun immunity while recovering or enraged; enrage restarts after the new stun.</summary>
+        [TestCase(false)] [TestCase(true)]
+        public void StunAppliesAgainDuringRecoveryOrEnrage(bool enraged)
+        {
+            StartRun();
+            hunter.Step(0.01f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Chase));
+            Assert.That(hunter.ApplyStun(tuning.stunSeconds, tuning.enrageSeconds, tuning.enrageBonus), Is.True);
+            hunter.Step(tuning.stunSeconds - hunterProfile.recoverySeconds + 0.01f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Recovery));
+            if (enraged)
+            {
+                hunter.Step(hunterProfile.recoverySeconds);
+                Assert.That(hunter.EnrageRemaining, Is.EqualTo(tuning.enrageSeconds));
+            }
+
+            Assert.That(hunter.ApplyStun(tuning.stunSeconds, tuning.enrageSeconds, tuning.enrageBonus), Is.True);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Stunned));
+            Assert.That(hunter.EnrageRemaining, Is.Zero);
+            Assert.That(hunter.StunRemaining, Is.EqualTo(tuning.stunSeconds).Within(0.001f));
+            hunter.Step(tuning.stunSeconds - hunterProfile.recoverySeconds - 0.01f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Stunned));
+            hunter.Step(hunterProfile.recoverySeconds + 0.02f);
+            Assert.That(hunter.Current, Is.EqualTo(HunterState.Chase), "The pre-stun state survives a stun applied during Recovery.");
+            Assert.That(hunter.EnrageRemaining, Is.EqualTo(tuning.enrageSeconds));
+        }
+
+        /// <summary>GDD 4.1.7: Dash is instant, 3 m, with a 40-second cooldown.</summary>
+        [Test] public void DashUsesFortySecondCooldown()
+        {
+            Assert.That(tuning.dashCooldown, Is.EqualTo(40));
+            Assert.That(tuning.dashDistance, Is.EqualTo(3));
+            StartRun(Skill.Dash);
+            var floor = Child("Floor", new Vector3(0, -0.1f, 6)).AddComponent<BoxCollider>();
+            floor.size = new Vector3(20, 0.2f, 20);
+            var motor = player.GetComponent<CharacterController>();
+            motor.center = Vector3.up * (motor.height * 0.5f);
+            Physics.SyncTransforms();
+            player.ApplyMovement(Vector3.down * 0.2f);
+            Assert.That(player.Grounded, Is.True);
+
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.IsDashing, Is.True);
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(40));
+            player.equipment.Tick(39.9f, false);
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(0.1f).Within(0.001f));
+            player.equipment.Tick(0.1f, false);
+            Assert.That(player.equipment.SkillSeconds, Is.Zero);
+        }
+
+        /// <summary>GDD 2.2.3.2: number keys select a carried item, Q uses it; G is not bound.</summary>
+        [Test] public void UseItemIsBoundToQOnly()
+        {
+            var paths = new List<string>();
+            foreach (var binding in player.input.UseItem.bindings) paths.Add(binding.path);
+            Assert.That(paths, Is.EqualTo(new[] { "<Keyboard>/q" }));
+            Assert.That(MissionGuide.Controls, Does.Contain("Q dùng").And.Not.Contain("G"));
+        }
+
+        [Test] public void CaptureNoticeSaysTheClockKeepsRunning()
+        {
+            StartRun();
+            FillData();
+            Assert.That(game.TryCapture(), Is.True);
+            Assert.That(game.Status, Does.Contain("Mất 2 dữ liệu").And.Contain("Đồng hồ vẫn chạy"));
         }
 
         [Test] public void ScannerSignalsAtTwentySecondsAndCannotBypassCooldown()
