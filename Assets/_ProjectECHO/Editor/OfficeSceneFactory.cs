@@ -476,8 +476,9 @@ namespace ProjectEcho.Editor
             material.SetFloat("_Smoothness", 0.26f);
             if (emission > 0)
             {
-                material.EnableKeyword("_EMISSION");
                 material.SetColor("_EmissionColor", color * emission);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+                material.EnableKeyword("_EMISSION");
             }
             AssetDatabase.CreateAsset(material, path);
             return material;
