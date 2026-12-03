@@ -108,6 +108,9 @@ namespace ProjectEcho.Editor
                 data.name = $"Data · {point.displayName}";
                 data.dataId = point.id;
                 data.displayName = point.displayName;
+                data.category = point.category;
+                data.loreTitle = point.loreTitle;
+                data.logSnippet = point.logSnippet;
             }
             level.relay = Instance<DataRelay>("Data Relay", objectives, layout.relay.position + Vector3.up * 0.02f, MakeRelay);
             level.relay.transform.rotation = layout.relay.Rotation;

@@ -8,11 +8,28 @@ namespace ProjectEcho.Editor
     /// </summary>
     internal static class LevelLayouts
     {
-        private static readonly string[] DataNames =
+        // GDD 4.4.2 chỉ có 5 loại vật phẩm nhiệm vụ; gói thứ 6 lặp lại một loại có trong danh sách.
+        private static readonly MissionDataType[] DataTypes =
         {
-            // GDD 2.5.2 chỉ có 5 loại vật phẩm nhiệm vụ; gói thứ 6 lặp lại một loại có trong danh sách.
-            "Research File", "Memory Fragment", "Clone ID", "DNA Sample", "Access Key", "Research File"
+            MissionDataType.ResearchFile, MissionDataType.MemoryFragment, MissionDataType.CloneId,
+            MissionDataType.DnaSample, MissionDataType.AccessKey, MissionDataType.ResearchFile
         };
+
+        /// <summary>Q13: loại theo GDD 4.4.2, tiêu đề và đoạn trích lore tạm cho tới khi có nội dung chính thức.</summary>
+        internal static LevelLayout.DataPoint[] MissionData(Vector3[] positions)
+        {
+            var points = new LevelLayout.DataPoint[positions.Length];
+            for (int i = 0; i < positions.Length; i++)
+            {
+                var type = DataTypes[i % DataTypes.Length];
+                points[i] = new LevelLayout.DataPoint
+                {
+                    id = $"office-data-{i + 1:00}", displayName = DataPickup.CategoryName(type), position = positions[i],
+                    category = type, loreTitle = DataPickup.PlaceholderTitle(type, i + 1), logSnippet = DataPickup.PlaceholderSnippet(type)
+                };
+            }
+            return points;
+        }
 
         internal static void FillOffice(LevelLayout layout)
         {
@@ -46,9 +63,7 @@ namespace ProjectEcho.Editor
                 new(4.5f, 0, -42.5f),   // Phòng giữa phía nam
                 new(18.5f, 0, -38.6f)   // Phòng kỹ thuật
             };
-            layout.data = new LevelLayout.DataPoint[data.Length];
-            for (int i = 0; i < data.Length; i++)
-                layout.data[i] = new LevelLayout.DataPoint { id = $"office-data-{i + 1:00}", displayName = DataNames[i], position = data[i] };
+            layout.data = MissionData(data);
 
             layout.supports = new[]
             {
@@ -126,9 +141,7 @@ namespace ProjectEcho.Editor
             {
                 new(-14, 0, -5), new(-8, 0, 9), new(4, 0, -9), new(15, 0, -6), new(7, 0, 7), new(16, 0, 10)
             };
-            layout.data = new LevelLayout.DataPoint[data.Length];
-            for (int i = 0; i < data.Length; i++)
-                layout.data[i] = new LevelLayout.DataPoint { id = $"office-data-{i + 1:00}", displayName = DataNames[i], position = data[i] };
+            layout.data = MissionData(data);
             layout.supports = new[]
             {
                 new LevelLayout.SupportPoint { item = SupportItem.Emp, position = new Vector3(-12, 0, -11) },

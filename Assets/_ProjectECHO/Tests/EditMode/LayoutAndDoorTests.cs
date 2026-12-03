@@ -154,6 +154,34 @@ namespace ProjectEcho.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
+        // GDD 4.4.2: 5 nhóm vật phẩm nhiệm vụ; Q13: lore tạm có cấu trúc cho tới khi có nội dung chính thức.
+        [TestCase("Office_Level01_Layout")] [TestCase("Blockout_Sandbox_Layout")]
+        public void LayoutMissionDataCoversAllFiveCategoriesWithLore(string asset)
+        {
+            var layout = AssetDatabase.LoadAssetAtPath<LevelLayout>(OfficeLevelTools.Root + "/Settings/" + asset + ".asset");
+            Assert.That(layout, Is.Not.Null);
+            Assert.That(layout.data.Length, Is.EqualTo(6));
+            Assert.That(layout.data.Select(point => point.id).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(layout.data.Select(point => point.category).Distinct().Count(), Is.EqualTo(5));
+            foreach (var point in layout.data)
+            {
+                Assert.That(Enum.IsDefined(typeof(MissionDataType), point.category), point.id);
+                Assert.That(point.displayName, Is.EqualTo(DataPickup.CategoryName(point.category)), point.id);
+                Assert.That(point.loreTitle, Does.StartWith(DataPickup.CategoryTitle(point.category)), point.id);
+                Assert.That(point.logSnippet, Is.Not.Empty, point.id);
+            }
+        }
+
+        [Test] public void PlaceholderLoreUsesTheGddPurposeOfEachCategory()
+        {
+            foreach (MissionDataType type in Enum.GetValues(typeof(MissionDataType)))
+            {
+                Assert.That(DataPickup.PlaceholderSnippet(type), Does.StartWith(DataPickup.PlaceholderTag));
+                Assert.That(DataPickup.PlaceholderSnippet(type), Does.EndWith(DataPickup.CategoryPurpose(type)));
+                Assert.That(DataPickup.PlaceholderTitle(type, 3), Is.EqualTo(DataPickup.CategoryTitle(type) + " #03"));
+            }
+        }
+
         [Test] public void DoorRequiresActiveInteractionAndCannotOpenWhileLocked()
         {
             var node = new GameObject("Door test");

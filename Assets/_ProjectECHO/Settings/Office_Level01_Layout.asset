@@ -50,21 +50,39 @@ MonoBehaviour:
   - id: office-data-01
     displayName: Research File
     position: {x: -9.5, y: 0, z: 7.4}
+    category: 0
+    loreTitle: "Hồ sơ nghiên cứu #01"
+    logSnippet: "[Lore tạm · chờ nội dung chính thức] Chứa thông tin về các thí nghiệm, quy trình nghiên cứu và hoạt động của Hiệp Hội."
   - id: office-data-02
     displayName: Memory Fragment
     position: {x: 14.4, y: 0, z: -5.4}
+    category: 1
+    loreTitle: "Mảnh ký ức #02"
+    logSnippet: "[Lore tạm · chờ nội dung chính thức] Lưu trữ những đoạn ký ức được sao chép, có liên hệ với Tiến sĩ Gick và nguồn gốc của TAY."
   - id: office-data-03
     displayName: Clone ID
     position: {x: -12, y: 0, z: -24}
+    category: 2
+    loreTitle: "Mã định danh bản sao #03"
+    logSnippet: "[Lore tạm · chờ nội dung chính thức] Chứa thông tin định danh và hồ sơ của các cá thể nhân bản."
   - id: office-data-04
     displayName: DNA Sample
     position: {x: -5.5, y: 0, z: -44}
+    category: 3
+    loreTitle: "Mẫu DNA #04"
+    logSnippet: "[Lore tạm · chờ nội dung chính thức] Lưu trữ mẫu sinh học phục vụ việc xác định nguồn gốc và quá trình biến đổi của các cá thể nhân bản."
   - id: office-data-05
     displayName: Access Key
     position: {x: 4.5, y: 0, z: -42.5}
+    category: 4
+    loreTitle: "Khóa truy cập #05"
+    logSnippet: "[Lore tạm · chờ nội dung chính thức] Đại diện cho dữ liệu xác thực và quyền truy cập vào các hệ thống bảo mật của Hiệp Hội."
   - id: office-data-06
     displayName: Research File
     position: {x: 18.5, y: 0, z: -38.6}
+    category: 0
+    loreTitle: "Hồ sơ nghiên cứu #06"
+    logSnippet: "[Lore tạm · chờ nội dung chính thức] Chứa thông tin về các thí nghiệm, quy trình nghiên cứu và hoạt động của Hiệp Hội."
   supports:
   - item: 0
     position: {x: -3, y: 0, z: -12}

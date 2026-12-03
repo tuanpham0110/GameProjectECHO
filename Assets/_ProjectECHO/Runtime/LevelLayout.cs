@@ -27,6 +27,9 @@ namespace ProjectEcho
             public string id;
             public string displayName;
             public Vector3 position;
+            [Tooltip("Một trong 5 nhóm vật phẩm nhiệm vụ (GDD 4.4.2).")] public MissionDataType category;
+            [Tooltip("Tiêu đề trong nhật ký bằng chứng. Q13: tạm dùng tiêu đề placeholder.")] public string loreTitle;
+            [TextArea(2, 5)] public string logSnippet;
         }
 
         [Serializable]

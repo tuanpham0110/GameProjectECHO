@@ -715,6 +715,47 @@ namespace ProjectEcho.Tests
             Assert.That(game.EvidenceReadout, Is.Null);
         }
 
+        // GDD 4.4.3: vật phẩm nhiệm vụ có viền sáng khi nằm trong phạm vi tương tác; tắt khi rời xa hoặc đã nhặt.
+        [Test] public void DataPickupGlowsInsideInteractionRangeAndAgainAfterRespawn()
+        {
+            StartRun();
+            var pickup = Child("Glow pickup").AddComponent<DataPickup>();
+            pickup.dataId = "glow-01";
+            level.interactions = new Interactable[] { pickup };
+            Vector3 Front(float distance) => player.Eye + player.view.Heading * Vector3.forward * distance;
+
+            pickup.transform.position = Front(player.tuning.interactionRange + 3);
+            player.interaction.Refresh();
+            Assert.That(pickup.IsNearby, Is.False);
+            Assert.That(pickup.Glow, Is.Null);
+
+            pickup.transform.position = Front(1);
+            player.interaction.Refresh();
+            Assert.That(player.interaction.Target, Is.EqualTo(pickup));
+            Assert.That(pickup.IsNearby, Is.True);
+            Assert.That(pickup.Glow, Is.EqualTo(DataPickup.NearGlow));
+            pickup.SetScanned(true);
+            Assert.That(pickup.Glow, Is.EqualTo(DataPickup.NearGlow), "Ở gần thì viền sáng ưu tiên hơn tín hiệu quét.");
+
+            pickup.transform.position = Front(player.tuning.interactionRange + 3);
+            player.interaction.Refresh();
+            Assert.That(pickup.IsNearby, Is.False);
+            Assert.That(pickup.Glow, Is.EqualTo(DataPickup.ScanGlow));
+
+            pickup.transform.position = Front(1);
+            player.interaction.Refresh();
+            pickup.Interact(player);
+            Assert.That(pickup.gameObject.activeSelf, Is.False);
+            Assert.That(pickup.Glow, Is.Null);
+
+            game.TryCapture();
+            game.Step(rules.captureSeconds);
+            Assert.That(pickup.gameObject.activeSelf, Is.True);
+            pickup.transform.position = Front(1);
+            player.interaction.Refresh();
+            Assert.That(pickup.IsNearby, Is.True, "Vật phẩm bị mất rồi xuất hiện lại phải sáng lại khi tới gần.");
+        }
+
         [Test] public void MissionCuesFireOnceForEachSuccessfulTransitionIncludingRelayAtLevelFour()
         {
             StartRun();

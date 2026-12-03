@@ -11,11 +11,13 @@ namespace ProjectEcho
         public float HoldProgress => holdTarget != null && holdTarget.HoldSeconds > 0 ? Mathf.Clamp01(held / holdTarget.HoldSeconds) : 0;
         private Interactable holdTarget;
         private float held;
+        private DataPickup glowing;
 
         public void Refresh()
         {
             Target = FindTarget(false);
             NearbyHide = FindTarget(true) as HideSpot;
+            Glow(Target as DataPickup);
             if (Target != null && Target.HoldSeconds > 0) TickHold(Time.deltaTime);
             else
             {
@@ -52,8 +54,18 @@ namespace ProjectEcho
             held = 0;
         }
 
+        /// <summary>GDD 4.4.3: vật phẩm nhiệm vụ trong phạm vi tương tác (nhấn F nhặt được) hiện viền sáng.</summary>
+        private void Glow(DataPickup pickup)
+        {
+            // Không thoát sớm khi trùng mục tiêu: SetCollected tắt sáng, vật phẩm bị mất rồi xuất hiện lại phải sáng lại.
+            if (glowing != null && glowing != pickup) glowing.SetNearby(false);
+            glowing = pickup;
+            if (glowing != null) glowing.SetNearby(true);
+        }
+
         public void Clear()
         {
+            Glow(null);
             Target = null;
             NearbyHide = null;
             ResetHold();
