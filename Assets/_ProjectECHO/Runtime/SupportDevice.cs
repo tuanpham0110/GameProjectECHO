@@ -91,7 +91,7 @@ namespace ProjectEcho
                 if (InRange(hunter, position, tuning.empRadius))
                 {
                     hunter.ApplyEmp(tuning.empSeconds);
-                    level.game.Notify($"EMP kích hoạt: Hunter chậm {(1 - tuning.empSlow) * 100:0}% và không bắt được TAY trong {tuning.empSeconds:0} s.", 3);
+                    level.game.Notify($"EMP kích hoạt: Hunter chậm {(1 - tuning.empSlow) * 100:0}% và không vượt vật cản trong {tuning.empSeconds:0} s.", 3);
                     Destroy(gameObject);
                 }
                 return;

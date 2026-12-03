@@ -242,8 +242,8 @@ namespace ProjectEcho
         /// </summary>
         private bool TryCapture()
         {
-            // Gameplay Specification tr. 38: Hunter đang bị Stun hoặc EMP làm gián đoạn thì không thể bắt.
-            if (!level.game.CanBeCaptured || emp > 0) return false;
+            // GDD 4.3.9: EMP chỉ giảm tốc và khóa vượt vật cản, không ngăn bắt (đã chốt Q06). Stun dừng hẳn Hunter (TickDisabled).
+            if (!level.game.CanBeCaptured) return false;
             var player = level.player;
             // D09: Hunter đã thấy TAY vào tủ thì đứng ở cửa tủ là lôi được TAY ra; vách tủ không được chặn việc bắt.
             bool atWitnessedLocker = player.HideWitnessed &&
