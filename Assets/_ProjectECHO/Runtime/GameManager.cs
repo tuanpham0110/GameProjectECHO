@@ -222,12 +222,14 @@ namespace ProjectEcho
             captureRemaining = level.rules.captureSeconds;
             level.player.OnCaptured();
             level.SyncWorld();
-            // GDD Draft 12: thông báo "Mất 2 dữ liệu", số vật phẩm còn lại; đồng hồ vẫn chạy.
+            // GDD 6.9.5: thông báo mất 2 dữ liệu và số vật phẩm còn lại.
             string message = armored ? "Giáp đã bảo vệ dữ liệu." : lost > 0
                 ? $"Bị bắt. Mất {lost} dữ liệu, còn {Mission.ValidData}/{Mission.RequiredData}. Gói bị mất trở về chỗ cũ."
                 : "Bị bắt.";
             if (transmitting) message += " Truyền bị hủy.";
             else if (delivered && Mission.Relay != RelayState.Complete) message += " Dữ liệu đã truyền bị lỗi, cổng đóng lại.";
+            // GDD 6.9.5: thông báo bị bắt nêu rõ đồng hồ tiếp tục chạy.
+            message += " Đồng hồ vẫn chạy.";
             Notify(message, captureRemaining + 4);
             return true;
         }
