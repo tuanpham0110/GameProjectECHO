@@ -137,24 +137,56 @@ namespace ProjectEcho.Editor
             var walk = clips.FirstOrDefault(c => c.name == WalkClip);
             if (idle == null || walk == null) return null;
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(HunterControllerPath);
-            if (controller != null && controller.layers.Length > 0 &&
-                controller.layers[0].stateMachine.defaultState?.motion is BlendTree existing &&
-                existing.children.Length == 2 && existing.children[0].motion == idle && existing.children[1].motion == walk)
-                return controller;
-            if (controller != null) AssetDatabase.DeleteAsset(HunterControllerPath);
-            controller = AnimatorController.CreateAnimatorControllerAtPath(HunterControllerPath);
-            controller.AddParameter("Move", AnimatorControllerParameterType.Float);
-            controller.AddParameter(new AnimatorControllerParameter { name = "Cadence", type = AnimatorControllerParameterType.Float, defaultFloat = 1 });
-            var state = controller.CreateBlendTreeInController("Locomotion", out var tree, 0);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(HunterControllerPath);
+            ConfigureHunterController(controller, idle, walk);
+            AssetDatabase.SaveAssets();
+            return controller;
+        }
+
+        // Repair in place: prefabs and scenes must keep both the controller GUID and its existing state references.
+        internal static void ConfigureHunterController(AnimatorController controller, AnimationClip idle, AnimationClip walk)
+        {
+            EnsureFloat("Move", 0);
+            EnsureFloat("Cadence", 1);
+            if (controller.layers.Length == 0) controller.AddLayer("Base Layer");
+            var machine = controller.layers[0].stateMachine;
+            var state = machine.defaultState;
+            if (state == null)
+                state = machine.states.Select(child => child.state).FirstOrDefault(candidate => candidate.name == "Locomotion")
+                    ?? machine.AddState("Locomotion");
+            machine.defaultState = state;
+            var tree = state.motion as BlendTree;
+            if (tree == null)
+            {
+                tree = new BlendTree { name = "Locomotion", hideFlags = HideFlags.HideInHierarchy };
+                AssetDatabase.AddObjectToAsset(tree, controller);
+                state.motion = tree;
+            }
             tree.blendType = BlendTreeType.Simple1D;
             tree.blendParameter = "Move";
             tree.useAutomaticThresholds = false;
-            tree.AddChild(idle, 0);
-            tree.AddChild(walk, 1);
+            tree.children = new[]
+            {
+                new ChildMotion { motion = idle, threshold = 0, timeScale = 1 },
+                new ChildMotion { motion = walk, threshold = 1, timeScale = 1 }
+            };
             state.speedParameter = "Cadence";
             state.speedParameterActive = true;
-            AssetDatabase.SaveAssets();
-            return controller;
+            EditorUtility.SetDirty(tree);
+            EditorUtility.SetDirty(state);
+            EditorUtility.SetDirty(machine);
+            EditorUtility.SetDirty(controller);
+
+            void EnsureFloat(string name, float defaultValue)
+            {
+                var parameter = controller.parameters.FirstOrDefault(p => p.name == name);
+                if (parameter != null && parameter.type == AnimatorControllerParameterType.Float) return;
+                if (parameter != null) controller.RemoveParameter(parameter);
+                controller.AddParameter(new AnimatorControllerParameter
+                {
+                    name = name, type = AnimatorControllerParameterType.Float, defaultFloat = defaultValue
+                });
+            }
         }
 
         /// <summary>Thay capsule "Chassis" + "Visor" bằng model có Animator. Trả về false khi chưa có FBX (giữ capsule).</summary>
