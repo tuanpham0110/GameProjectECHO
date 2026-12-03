@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Echo.EditMode.Tests")]
+
 namespace ProjectEcho.Editor
 {
     /// <summary>

@@ -1,7 +1,7 @@
 {
     "name": "Echo.EditMode.Tests",
     "rootNamespace": "ProjectEcho.Tests",
-    "references": ["Echo.Runtime"],
+    "references": ["Echo.Runtime", "Echo.Editor", "Unity.AI.Navigation"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

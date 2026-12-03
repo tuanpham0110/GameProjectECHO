@@ -1,10 +1,155 @@
+using System;
+using System.Linq;
 using NUnit.Framework;
+using ProjectEcho.Editor;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
+using Object = UnityEngine.Object;
 
 namespace ProjectEcho.Tests
 {
     public sealed class LayoutAndDoorTests
     {
+        [TestCase(false)] [TestCase(true)]
+        public void HunterControllerRepairPreservesGuidReferencesAndIsRepeatable(bool existingTree)
+        {
+            string path = "Assets/__EchoControllerTest-" + Guid.NewGuid().ToString("N") + ".controller";
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            var idle = new AnimationClip { name = "Idle" };
+            var walk = new AnimationClip { name = "Walk" };
+            var holder = new GameObject("Controller reference");
+            try
+            {
+                AssetDatabase.AddObjectToAsset(idle, controller);
+                AssetDatabase.AddObjectToAsset(walk, controller);
+                var machine = controller.layers[0].stateMachine;
+                var state = machine.AddState("Locomotion");
+                machine.defaultState = state;
+                if (existingTree)
+                {
+                    var broken = new BlendTree { name = "Broken", blendParameter = "Wrong" };
+                    AssetDatabase.AddObjectToAsset(broken, controller);
+                    state.motion = broken;
+                }
+                controller.AddParameter("Move", AnimatorControllerParameterType.Bool);
+                var animator = holder.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                CharacterModels.ConfigureHunterController(controller, idle, walk);
+                var repaired = state.motion as BlendTree;
+                Assert.That(repaired, Is.Not.Null);
+                AssetDatabase.SaveAssets();
+                int assetCount = AssetDatabase.LoadAllAssetsAtPath(path).Length;
+
+                CharacterModels.ConfigureHunterController(controller, idle, walk);
+                AssetDatabase.SaveAssets();
+                Assert.That(AssetDatabase.AssetPathToGUID(path), Is.EqualTo(guid));
+                Assert.That(animator.runtimeAnimatorController, Is.SameAs(controller));
+                Assert.That(machine.defaultState, Is.SameAs(state));
+                Assert.That(state.motion, Is.SameAs(repaired));
+                Assert.That(AssetDatabase.LoadAllAssetsAtPath(path).Length, Is.EqualTo(assetCount));
+                Assert.That(controller.parameters.Count(p => p.name == "Move" && p.type == AnimatorControllerParameterType.Float), Is.EqualTo(1));
+                Assert.That(controller.parameters.Single(p => p.name == "Cadence").defaultFloat, Is.EqualTo(1));
+                Assert.That(repaired.blendParameter, Is.EqualTo("Move"));
+                Assert.That(repaired.children.Select(child => child.motion), Is.EqualTo(new Motion[] { idle, walk }));
+                Assert.That(repaired.children.Select(child => child.threshold), Is.EqualTo(new[] { 0f, 1f }));
+                Assert.That(state.speedParameter, Is.EqualTo("Cadence"));
+                Assert.That(state.speedParameterActive, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(holder);
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        [TestCase("Data cartridge")] [TestCase("Data signal")] [TestCase("Relay screen")]
+        [TestCase("Hunter visor")] [TestCase("Open gate")] [TestCase("Locked gate")]
+        [TestCase("Sensor")] [TestCase("Emp pickup")] [TestCase("Stun pickup")]
+        [TestCase("Hide marker")] [TestCase("Floor marking")]
+        public void GeneratedSignalMaterialsKeepEmissionEnabled(string name)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(OfficeLevelTools.Root + "/Generated/" + name + ".mat");
+            Assert.That(material, Is.Not.Null);
+            Assert.That(material.shader.name, Is.EqualTo("Universal Render Pipeline/Lit"));
+            Assert.That(material.GetColor("_EmissionColor").maxColorComponent, Is.GreaterThan(0));
+            Assert.That(material.IsKeywordEnabled("_EMISSION"), Is.True);
+            Assert.That(material.globalIlluminationFlags & MaterialGlobalIlluminationFlags.AnyEmissive, Is.Not.EqualTo(MaterialGlobalIlluminationFlags.None),
+                "URP material validation uses the GI flags to retain the emission keyword.");
+            Assert.That(material.globalIlluminationFlags & MaterialGlobalIlluminationFlags.EmissiveIsBlack,
+                Is.EqualTo(MaterialGlobalIlluminationFlags.None));
+        }
+
+        [Test] public void CharacterPrefabsUseTheAuthoredFbxAndHunterAnimation()
+        {
+            var tayModel = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayModelPath);
+            var hunterModel = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.HunterModelPath);
+            Assert.That(tayModel, Is.Not.Null);
+            Assert.That(hunterModel, Is.Not.Null);
+            Assert.That(tayModel.GetComponentsInChildren<MeshFilter>(true).Length, Is.GreaterThan(0));
+            Assert.That(hunterModel.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, Is.GreaterThan(0));
+            var tay = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/TAY.prefab");
+            var hunter = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/Hunter.prefab");
+            var tayAvatar = tay.GetComponentInChildren<TayAvatar>(true);
+            var hunterAvatar = hunter.GetComponentInChildren<HunterAvatar>(true);
+            Assert.That(tayAvatar, Is.Not.Null);
+            Assert.That(hunterAvatar, Is.Not.Null);
+            Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(tayAvatar.model.gameObject), Is.EqualTo(tayModel));
+            var animator = hunterAvatar.animator;
+            Assert.That(animator, Is.Not.Null);
+            Assert.That(animator.applyRootMotion, Is.False);
+            Assert.That(animator.avatar, Is.Not.Null);
+            Assert.That(animator.runtimeAnimatorController, Is.EqualTo(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(CharacterModels.HunterControllerPath)));
+            foreach (string name in new[] { "Idle", "Walk" })
+            {
+                var clip = animator.runtimeAnimatorController.animationClips.Single(c => c.name == name);
+                Assert.That(AssetDatabase.GetAssetPath(clip), Is.EqualTo(CharacterModels.HunterModelPath));
+                Assert.That(clip.isLooping, Is.True);
+            }
+        }
+
+        [TestCase(OfficeLevelTools.ScenePath)] [TestCase(OfficeLevelTools.SandboxPath)]
+        public void AuthoredScenesHaveRequiredReferencesAndReachableObjectives(string path)
+        {
+            var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                var level = OfficeLevelTools.Components<LevelManager>(scene).Single();
+                Assert.That(level.game.level, Is.SameAs(level));
+                Assert.That(level.player, Is.Not.Null);
+                Assert.That(level.hunter.level, Is.SameAs(level));
+                Assert.That(level.cameraView.player, Is.SameAs(level.player));
+                Assert.That(level.navigation.navMeshData, Is.Not.Null);
+                var data = level.interactions.OfType<DataPickup>().ToArray();
+                Assert.That(data.Length, Is.EqualTo(level.rules.requiredData));
+                Assert.That(data.Select(item => item.dataId).Distinct().Count(), Is.EqualTo(data.Length));
+                Assert.That(data.All(item => !string.IsNullOrWhiteSpace(item.dataId)), Is.True);
+                Assert.That(level.interactions, Does.Contain(level.relay));
+                Assert.That(level.interactions, Does.Contain(level.exit));
+                Assert.That(level.exit.passage, Is.Not.Null);
+                Assert.That(level.waypoints.Length, Is.GreaterThanOrEqualTo(2));
+                Assert.That(NavMesh.SamplePosition(level.playerSpawn.position, out var start, 1.25f, NavMesh.AllAreas), Is.True);
+                foreach (var target in data.Select(item => item.transform).Append(level.relay.transform).Append(level.exit.transform).Append(level.hunterSpawn))
+                {
+                    Assert.That(NavMesh.SamplePosition(target.position, out var end, 1.5f, NavMesh.AllAreas), Is.True, target.name);
+                    var route = new NavMeshPath();
+                    Assert.That(NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, route), Is.True, target.name);
+                    Assert.That(route.status, Is.EqualTo(NavMeshPathStatus.PathComplete), target.name);
+                }
+                if (path == OfficeLevelTools.ScenePath)
+                {
+                    Assert.That(OfficeLevelTools.Components<Transform>(scene).Any(t =>
+                        AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject)) ==
+                        "Assets/_ProjectECHO/Art/Environments/Office/Map office (Tong hop).fbx"), Is.True);
+                    Assert.That(OfficeLevelTools.Components<MeshCollider>(scene).Count(), Is.GreaterThan(0));
+                }
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
+
         [Test] public void DoorRequiresActiveInteractionAndCannotOpenWhileLocked()
         {
             var node = new GameObject("Door test");
