@@ -80,7 +80,7 @@ namespace ProjectEcho
             foreach (var target in player.Level.interactions)
             {
                 // Tủ kín dùng F như mọi tương tác (Spec cơ chế ẩn nấp); chỗ nằm/ngồi nấp dùng C (GDD 2.2.3).
-                if (target == null || !target.isActiveAndEnabled || (target is HideSpot { absolute: false }) != hideOnly) continue;
+                if (target == null || !target.isActiveAndEnabled || !target.Available || (target is HideSpot { absolute: false }) != hideOnly) continue;
                 if (target is HideSpot spot && (spot.outside == null ||
                     (player.transform.position - spot.outside.position).sqrMagnitude > player.tuning.hideInteractionRange * player.tuning.hideInteractionRange)) continue;
                 Vector3 offset = target.Point - eye;

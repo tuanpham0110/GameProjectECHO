@@ -756,6 +756,72 @@ namespace ProjectEcho.Tests
             Assert.That(pickup.IsNearby, Is.True, "Vật phẩm bị mất rồi xuất hiện lại phải sáng lại khi tới gần.");
         }
 
+        // GDD 4.5.4: vật phẩm trong Tủ đồ / Ngăn kéo / Hộp lưu trữ chỉ nhặt được khi đã mở (F); lượt mới đóng lại.
+        [TestCase(ContainerKind.Locker)] [TestCase(ContainerKind.Drawer)] [TestCase(ContainerKind.Container)]
+        public void DataInsideContainerNeedsOpeningAndNewRunClosesIt(ContainerKind kind)
+        {
+            StartRun();
+            Vector3 forward = player.view.Heading * Vector3.forward;
+            var box = Child("Container", player.transform.position + forward * 1.1f).AddComponent<ContainerInteractable>();
+            box.kind = kind;
+            box.moving = Child("Moving part").transform;
+            box.moving.SetParent(box.transform, false);
+            var pickup = Child("Boxed data").AddComponent<DataPickup>();
+            pickup.transform.SetParent(box.transform, false);
+            pickup.transform.localPosition = Vector3.up * 1.2f;
+            pickup.dataId = "boxed";
+            level.interactions = new Interactable[] { box, pickup };
+            box.ResetRun();
+
+            Assert.That(box.IsOpen, Is.False);
+            Assert.That(pickup.Container, Is.EqualTo(box));
+            Assert.That(pickup.Available, Is.False);
+            player.interaction.Refresh();
+            Assert.That(player.interaction.Target, Is.EqualTo(box), "Chưa mở thì F nhắm vào vật chứa, không nhắm vật phẩm.");
+            Assert.That(box.Prompt, Does.StartWith("Mở"));
+            pickup.Interact(player);
+            Assert.That(game.Mission.HasData("boxed"), Is.False);
+            Assert.That(pickup.gameObject.activeSelf, Is.True);
+
+            box.Interact(player);
+            Assert.That(box.IsOpen, Is.True);
+            Assert.That(pickup.Available, Is.True);
+            Assert.That(box.Available, Is.False, "Đang mở và còn vật phẩm thì F ưu tiên nhặt.");
+            player.interaction.Refresh();
+            Assert.That(player.interaction.Target, Is.EqualTo(pickup));
+            pickup.Interact(player);
+            Assert.That(game.Mission.HasData("boxed"), Is.True);
+            Assert.That(box.Available, Is.True);
+            Assert.That(box.Prompt, Does.StartWith("Đóng"));
+
+            game.TogglePause();
+            game.OpenBriefing();
+            game.StartRun();
+            Assert.That(box.IsOpen, Is.False);
+            Assert.That(box.OpenAmount, Is.Zero);
+            Assert.That(box.moving.localPosition, Is.EqualTo(Vector3.zero));
+            Assert.That(box.moving.localRotation, Is.EqualTo(Quaternion.identity));
+            Assert.That(pickup.gameObject.activeSelf, Is.True);
+            Assert.That(pickup.Available, Is.False);
+        }
+
+        [UnityTest] public IEnumerator ContainerAnimatesOpenProcedurally()
+        {
+            StartRun();
+            var box = Child("Locker").AddComponent<ContainerInteractable>();
+            box.kind = ContainerKind.Locker;
+            box.animationSeconds = 0.05f;
+            box.moving = Child("Door hinge").transform;
+            box.moving.SetParent(box.transform, false);
+            box.ResetRun();
+            box.Interact(player);
+            // Batch -nographics chạy frame rất nhanh nên chờ theo thời gian, không theo số frame.
+            float until = Time.time + 1;
+            while (box.OpenAmount < 1 && Time.time < until) yield return null;
+            Assert.That(box.OpenAmount, Is.EqualTo(1));
+            Assert.That(Quaternion.Angle(box.moving.localRotation, Quaternion.identity), Is.EqualTo(box.openAngle).Within(0.5f));
+        }
+
         [Test] public void MissionCuesFireOnceForEachSuccessfulTransitionIncludingRelayAtLevelFour()
         {
             StartRun();

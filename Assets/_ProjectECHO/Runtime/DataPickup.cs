@@ -18,7 +18,20 @@ namespace ProjectEcho
         private bool scanned;
         private bool nearby;
         public override string Prompt => EvidenceTitle;
-        public override void Interact(PlayerController player) => player.Level.game.Collect(dataId, EvidenceTitle, category, logSnippet);
+        /// <summary>GDD 4.5.4: vật phẩm nằm trong tủ, ngăn kéo hoặc hộp thì phải mở vật chứa trước.</summary>
+        public ContainerInteractable Container => GetComponentInParent<ContainerInteractable>(true);
+        public override bool Available => Container is not { IsOpen: false };
+
+        public override void Interact(PlayerController player)
+        {
+            var container = Container;
+            if (container != null && !container.IsOpen)
+            {
+                player.Level.game.Notify($"Mở {ContainerInteractable.KindName(container.kind).ToLowerInvariant()} trước.");
+                return;
+            }
+            player.Level.game.Collect(dataId, EvidenceTitle, category, logSnippet);
+        }
 
         public static string CategoryName(MissionDataType type) => type switch
         {

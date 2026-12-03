@@ -468,7 +468,8 @@ namespace ProjectEcho.Editor
             {
                 switch (target)
                 {
-                    case DataPickup: points.Add((target.transform, 0.75f)); break;
+                    // Vật phẩm trong tủ/ngăn kéo/hộp giữ vị trí trong vật chứa.
+                    case DataPickup data when data.Container == null: points.Add((target.transform, 0.75f)); break;
                     case SupportPickup: points.Add((target.transform, 0.65f)); break;
                 }
             }

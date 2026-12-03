@@ -104,7 +104,9 @@ namespace ProjectEcho.Editor
             UpgradeDataPrefab();
             foreach (var point in layout.data)
             {
-                var data = Instance<DataPickup>("Mission Data", objectives, point.position + Vector3.up * 0.75f, MakeData);
+                var slot = point.container != ContainerKind.None ? PlaceContainer(objectives, point) : null;
+                var data = Instance<DataPickup>("Mission Data", slot != null ? slot : objectives,
+                    slot != null ? slot.position : point.position + Vector3.up * 0.75f, MakeData);
                 data.name = $"Data · {point.displayName}";
                 data.dataId = point.id;
                 data.displayName = point.displayName;
@@ -363,6 +365,52 @@ namespace ProjectEcho.Editor
                 Box("Locker side", shell, new Vector3(0, 0.95f, z), new Vector3(1.2f, 1.9f, 0.15f), material);
             Box("Locker back", shell, new Vector3(-0.54f, 0.95f, 0), new Vector3(0.13f, 1.9f, 1.4f), material);
             Box("Locker roof", shell, new Vector3(0, 1.9f, 0), new Vector3(1.2f, 0.12f, 1.4f), material);
+        }
+
+        /// <summary>
+        /// GDD 4.5.4: dựng Tủ đồ / Ngăn kéo / Hộp lưu trữ placeholder tại điểm dữ liệu, trả về vị trí đặt vật phẩm bên trong.
+        /// Phần chuyển động không có collider để không đẩy TAY khi mở.
+        /// </summary>
+        private static Transform PlaceContainer(Transform parent, LevelLayout.DataPoint point)
+        {
+            var shell = Paint("Container shell", new Color(0.19f, 0.26f, 0.29f));
+            var lid = Paint("Container lid", new Color(0.12f, 0.42f, 0.45f), 0.25f);
+            var root = Node(ContainerInteractable.KindName(point.container), parent, point.position);
+            root.rotation = Quaternion.Euler(0, point.containerYaw, 0);
+            var box = root.gameObject.AddComponent<ContainerInteractable>();
+            box.kind = point.container;
+            Transform slot;
+            switch (point.container)
+            {
+                case ContainerKind.Locker:
+                    foreach (float x in new[] { -0.43f, 0.43f })
+                        Box("Locker side", root, new Vector3(x, 0.95f, 0), new Vector3(0.04f, 1.9f, 0.6f), shell);
+                    Box("Locker back", root, new Vector3(0, 0.95f, -0.28f), new Vector3(0.9f, 1.9f, 0.04f), shell);
+                    Box("Locker roof", root, new Vector3(0, 1.88f, 0), new Vector3(0.9f, 0.04f, 0.6f), shell);
+                    Box("Locker shelf", root, new Vector3(0, 0.88f, 0), new Vector3(0.82f, 0.04f, 0.52f), shell);
+                    box.moving = Node("Door hinge", root, new Vector3(-0.45f, 0, 0.3f));
+                    Box("Locker door", box.moving, new Vector3(0.45f, 0.95f, 0), new Vector3(0.9f, 1.9f, 0.04f), lid, false);
+                    slot = Node("Item slot", root, new Vector3(0, 1.0f, 0));
+                    break;
+                case ContainerKind.Container:
+                    Box("Container base", root, new Vector3(0, 0.03f, 0), new Vector3(0.8f, 0.06f, 0.55f), shell);
+                    foreach (float z in new[] { -0.26f, 0.26f })
+                        Box("Container wall", root, new Vector3(0, 0.22f, z), new Vector3(0.8f, 0.4f, 0.04f), shell);
+                    foreach (float x in new[] { -0.39f, 0.39f })
+                        Box("Container wall", root, new Vector3(x, 0.22f, 0), new Vector3(0.04f, 0.4f, 0.55f), shell);
+                    box.moving = Node("Lid hinge", root, new Vector3(0, 0.44f, -0.28f));
+                    Box("Container lid", box.moving, new Vector3(0, 0, 0.28f), new Vector3(0.84f, 0.04f, 0.6f), lid, false);
+                    slot = Node("Item slot", root, new Vector3(0, 0.2f, 0));
+                    break;
+                default:
+                    Box("Cabinet", root, new Vector3(0, 0.375f, 0), new Vector3(0.6f, 0.75f, 0.6f), shell);
+                    box.moving = Node("Drawer", root, new Vector3(0, 0.62f, 0));
+                    Box("Drawer tray", box.moving, Vector3.zero, new Vector3(0.52f, 0.06f, 0.52f), lid, false);
+                    Box("Drawer front", box.moving, new Vector3(0, 0.02f, 0.29f), new Vector3(0.58f, 0.2f, 0.04f), lid, false);
+                    slot = Node("Item slot", box.moving, new Vector3(0, 0.12f, 0));
+                    break;
+            }
+            return slot;
         }
 
         private static ThirdPersonCamera MakeCamera(Transform root, PlayerController player, Transform spawn, LayerMask worldMask)

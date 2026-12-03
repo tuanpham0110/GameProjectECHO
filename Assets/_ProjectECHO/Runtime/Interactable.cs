@@ -11,6 +11,8 @@ namespace ProjectEcho
         /// gọi khi giữ đủ thời gian.
         /// </summary>
         public virtual float HoldSeconds => 0;
+        /// <summary>false: tạm không tương tác được nên InteractionSystem bỏ qua (ví dụ vật phẩm trong tủ chưa mở).</summary>
+        public virtual bool Available => true;
         public virtual void ResetRun() { }
         public abstract void Interact(PlayerController player);
     }

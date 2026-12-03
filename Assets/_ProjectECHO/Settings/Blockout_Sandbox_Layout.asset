@@ -62,6 +62,8 @@ MonoBehaviour:
     category: 3
     loreTitle: "Mẫu DNA #04"
     logSnippet: "[Lore tạm · chờ nội dung chính thức] Lưu trữ mẫu sinh học phục vụ việc xác định nguồn gốc và quá trình biến đổi của các cá thể nhân bản."
+    container: 3
+    containerYaw: 0
   - id: office-data-05
     displayName: Access Key
     position: {x: 7, y: 0, z: 7}

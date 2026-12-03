@@ -142,6 +142,8 @@ namespace ProjectEcho.Editor
                 new(-14, 0, -5), new(-8, 0, 9), new(4, 0, -9), new(15, 0, -6), new(7, 0, 7), new(16, 0, 10)
             };
             layout.data = MissionData(data);
+            // GDD 4.5.4: minh họa vật phẩm trong Hộp lưu trữ (hộp chứa mẫu nghiên cứu) trên map thử nghiệm.
+            layout.data[3].container = ContainerKind.Container;
             layout.supports = new[]
             {
                 new LevelLayout.SupportPoint { item = SupportItem.Emp, position = new Vector3(-12, 0, -11) },
