@@ -143,7 +143,7 @@ namespace ProjectEcho
         private void Select(SupportItem item)
         {
             SelectedItem = item;
-            player.Level.game.Notify($"Chọn {ItemName(item)} (còn {player.Level.game.Inventory.Count(item)}). G để dùng.", 2);
+            player.Level.game.Notify($"Chọn {ItemName(item)} (còn {player.Level.game.Inventory.Count(item)}). Q để dùng.", 2);
         }
 
         private void ReadSensor()

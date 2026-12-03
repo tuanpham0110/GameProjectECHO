@@ -38,8 +38,8 @@ namespace ProjectEcho
             Interact = Button("Interact", "f");
             Ability = Button("Ability", "e");
             Scanner = Button("Scanner", "t");
-            UseItem = Button("Use item", "g");
-            UseItem.AddBinding("<Keyboard>/q");
+            // GDD 2.2.3.2: Q dùng vật phẩm tự thân, phím số chọn vật phẩm.
+            UseItem = Button("Use item", "q");
             SelectEmp = Button("Select EMP", "1");
             SelectStun = Button("Select Stun", "2");
             SelectDecoy = Button("Select Decoy", "3");

@@ -112,7 +112,7 @@ namespace ProjectEcho
             var player = game.level.player;
             var equipment = player.equipment;
             items.text = $"{Tool(1, SupportItem.Emp, "EMP")}    {Tool(2, SupportItem.Stun, "Stun")}    {Tool(3, SupportItem.Decoy, "Decoy")}    " +
-                $"{Tool(4, SupportItem.Smoke, "Khói")}    G  Dùng";
+                $"{Tool(4, SupportItem.Smoke, "Khói")}    Q  Dùng";
             if (game.Inventory.Count(SupportItem.Armor) > 0) items.text += $"    Giáp ×{game.Inventory.Count(SupportItem.Armor)}";
             string activity = equipment.SkillSeconds > 0
                 ? $"  ·  {(equipment.SkillActive ? "Hiệu lực" : "Hồi chiêu")} {Mathf.CeilToInt(equipment.SkillSeconds)}s" : "";

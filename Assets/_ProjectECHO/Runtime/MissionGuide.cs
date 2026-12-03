@@ -39,7 +39,7 @@ namespace ProjectEcho
             $"2. Đủ dữ liệu, Hunter chuyển LOCKDOWN. Tới Data Relay ({rules.relayLocation}), F rồi ở trong vùng {rules.relaySeconds:0} giây. Rời vùng vẫn giữ tiến độ.\n" +
             $"3. Về cổng thoát ({rules.exitLocation}) trước khi hết {Clock(rules.timeLimit)}. Bị bắt mất {rules.captureLoss} gói và về điểm xuất phát.";
 
-        public const string Controls = "WASD, chuột  ·  Shift chạy  ·  Ctrl cúi  ·  Space nhảy  ·  F tương tác, tủ kín  ·  C nằm/ngồi nấp  ·  E kỹ năng  ·  T đèn Scanner  ·  1–4 + G/Q vật phẩm  ·  Esc";
+        public const string Controls = "WASD, chuột  ·  Shift chạy  ·  Ctrl cúi  ·  Space nhảy  ·  F tương tác, tủ kín  ·  C nằm/ngồi nấp  ·  E kỹ năng  ·  T đèn Scanner  ·  1–4 chọn vật phẩm, Q dùng  ·  Esc";
 
         public static string Clock(float seconds)
         {
