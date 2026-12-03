@@ -35,6 +35,12 @@ namespace ProjectEcho
             : spawnProtection > 0 && Captures + armorSaves > 0 ? spawnProtection / Mathf.Max(0.01f, level.rules.spawnProtection) : 0;
         private int armorSaves;
         public int Captures { get; private set; }
+        /// <summary>Kết quả lượt vừa kết thúc (Complete hoặc Failed), dùng cho màn kết quả.</summary>
+        public LevelResult LastResult { get; private set; }
+        /// <summary>Sao tốt nhất đã lưu của Level hiện tại (0 nếu chưa hoàn thành).</summary>
+        public int BestStars => profile.completed.Find(entry => entry != null && entry.id == level.rules.levelId)?.bestStars ?? 0;
+        /// <summary>Tổng xu trong hồ sơ.</summary>
+        public int Coins => profile.coins;
         private SaveSystem save;
         private SaveProfile profile;
         private float captureRemaining;
@@ -78,6 +84,7 @@ namespace ProjectEcho
             Timer.Tick(delta);
             if (Timer.Expired)
             {
+                LastResult = LevelResult.Evaluate(false, 0, level.rules.timeLimit, Captures);
                 State.MoveTo(GameState.Failed);
                 SyncCursor();
                 return;
@@ -249,6 +256,8 @@ namespace ProjectEcho
                 profile.completed.Add(record);
             }
             record.bestRemaining = Mathf.Max(record.bestRemaining, Timer.Remaining);
+            record.bestStars = Mathf.Max(record.bestStars, LastResult.Stars);
+            profile.coins += LastResult.Coins;
             var unlock = level.rules.completionUnlock;
             if (unlock != Skill.None && !profile.unlocked.Contains(unlock)) profile.unlocked.Add(unlock);
             Persist();

@@ -213,6 +213,56 @@ namespace ProjectEcho.Tests
             Assert.That(new SaveSystem(saveDirectory).Load().unlocked, Does.Contain(Skill.BurstSprint));
         }
 
+        private void WinRun()
+        {
+            FillData();
+            game.BeginRelay();
+            game.Step(rules.relaySeconds);
+            player.Teleport(level.exit.transform.position, Quaternion.identity);
+            Assert.That(game.TryExit(), Is.True);
+        }
+
+        // GDD 6.8.7 + 4.4.4: lần bắt có Giáp không tính vào đánh giá sao; GDD 4.4.5: xu = 100 + giây còn lại; lưu sao tốt nhất.
+        [Test] public void WinAwardsStarsAndCoinsIgnoringArmorCaptureAndKeepsBestStars()
+        {
+            StartRun();
+            game.Inventory.Add(SupportItem.Armor);
+            Assert.That(game.TryCapture(), Is.True);
+            game.Step(rules.captureSeconds);
+            WinRun();
+            var first = game.LastResult;
+            Assert.That(first.Captures, Is.Zero);
+            Assert.That(first.Stars, Is.EqualTo(3));
+            Assert.That(first.Coins, Is.EqualTo(100 + Mathf.FloorToInt(game.Timer.Remaining)));
+            Assert.That(game.BestStars, Is.EqualTo(3));
+
+            StartRun(Skill.BurstSprint);
+            Assert.That(game.TryCapture(), Is.True);
+            game.Step(rules.captureSeconds);
+            WinRun();
+            Assert.That(game.LastResult.Captures, Is.EqualTo(1));
+            Assert.That(game.LastResult.Stars, Is.EqualTo(2));
+            var saved = new SaveSystem(saveDirectory).Load();
+            Assert.That(saved.version, Is.EqualTo(2));
+            Assert.That(saved.completed.Find(record => record.id == rules.levelId).bestStars, Is.EqualTo(3), "Giữ kết quả tốt nhất.");
+            Assert.That(saved.coins, Is.EqualTo(first.Coins + game.LastResult.Coins));
+            Assert.That(GameplayHud.Stars(game.LastResult.Stars), Is.EqualTo("★★☆"));
+        }
+
+        [Test] public void TimeoutGivesZeroStarsAndNoCoins()
+        {
+            StartRun();
+            FillData();
+            game.Step(rules.timeLimit);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Failed));
+            Assert.That(game.LastResult.Completed, Is.False);
+            Assert.That(game.LastResult.Stars, Is.Zero);
+            Assert.That(game.LastResult.Coins, Is.Zero);
+            Assert.That(game.Coins, Is.Zero);
+            Assert.That(game.BestStars, Is.Zero);
+            Assert.That(GameplayHud.ResultDetails(game.LastResult, game.BestStars, game.Coins), Does.StartWith("0 sao"));
+        }
+
         [Test] public void EC11_CancelBeforeStartDoesNotPersistOrStartRun()
         {
             rules.playtestSkills = new[] { Skill.Dash };

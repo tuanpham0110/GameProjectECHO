@@ -102,6 +102,72 @@ namespace ProjectEcho.Tests
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         }
 
+        // GDD 6.8.7 (Q20: ngưỡng tính ≥). Tổng thời gian 720 s: 0,3 × 720 = 216 s, 0,5 × 720 = 360 s.
+        [TestCase(360f, 0, 3)]
+        [TestCase(359.9f, 0, 2)]
+        [TestCase(360f, 1, 2)]
+        [TestCase(216f, 2, 2)]
+        [TestCase(215.9f, 0, 1)]
+        [TestCase(700f, 3, 1)]
+        [TestCase(0f, 0, 1)]
+        public void StarsFollowRemainingTimeAndCaptureThresholds(float remaining, int captures, int stars)
+        {
+            var result = LevelResult.Evaluate(true, remaining, 720, captures);
+            Assert.That(result.Completed, Is.True);
+            Assert.That(result.Stars, Is.EqualTo(stars));
+        }
+
+        [TestCase(359.99f, 459)]
+        [TestCase(0.4f, 100)]
+        [TestCase(720f, 820)]
+        public void CoinsAreBasePlusRemainingSecondsRoundedDown(float remaining, int coins) =>
+            Assert.That(LevelResult.Evaluate(true, remaining, 720, 0).Coins, Is.EqualTo(coins));
+
+        [Test] public void FailedRunEarnsNoStarsOrCoins()
+        {
+            var result = LevelResult.Evaluate(false, 500, 720, 0);
+            Assert.That(result.Completed, Is.False);
+            Assert.That(result.Stars, Is.Zero);
+            Assert.That(result.Coins, Is.Zero);
+        }
+
+        [Test] public void VersionOneProfileMigratesToVersionTwo()
+        {
+            string directory = Path.Combine(Application.temporaryCachePath, "echo-audit-" + Guid.NewGuid());
+            try
+            {
+                Directory.CreateDirectory(directory);
+                File.WriteAllText(Path.Combine(directory, "echo-profile.json"),
+                    "{\"version\":1,\"completed\":[{\"id\":\"office-01\",\"bestRemaining\":400.0},null],\"unlocked\":[1],\"lastSkill\":1}");
+                var loaded = new SaveSystem(directory).Load();
+                Assert.That(loaded.version, Is.EqualTo(SaveSystem.CurrentVersion));
+                Assert.That(loaded.completed.Count, Is.EqualTo(1));
+                Assert.That(loaded.completed[0].id, Is.EqualTo("office-01"));
+                Assert.That(loaded.completed[0].bestRemaining, Is.EqualTo(400f));
+                Assert.That(loaded.completed[0].bestStars, Is.EqualTo(1), "Level đã hoàn thành ở v1 có ít nhất 1 sao.");
+                Assert.That(loaded.coins, Is.Zero);
+                Assert.That(loaded.unlocked, Is.EqualTo(new[] { (Skill)1 }));
+            }
+            finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+        }
+
+        [Test] public void VersionTwoProfileKeepsStarsAndCoins()
+        {
+            string directory = Path.Combine(Application.temporaryCachePath, "echo-audit-" + Guid.NewGuid());
+            var save = new SaveSystem(directory);
+            try
+            {
+                var profile = new SaveProfile { coins = 1234 };
+                profile.completed.Add(new LevelRecord { id = "office-01", bestRemaining = 300, bestStars = 3 });
+                Assert.That(save.Save(profile), Is.True);
+                var loaded = save.Load();
+                Assert.That(loaded.version, Is.EqualTo(2));
+                Assert.That(loaded.coins, Is.EqualTo(1234));
+                Assert.That(loaded.completed[0].bestStars, Is.EqualTo(3));
+            }
+            finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+        }
+
         [TestCase(MissionDataType.ResearchFile, "Research File")]
         [TestCase(MissionDataType.MemoryFragment, "Memory Fragment")]
         [TestCase(MissionDataType.CloneId, "Clone ID")]

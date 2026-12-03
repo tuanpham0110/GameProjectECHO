@@ -305,7 +305,8 @@ namespace ProjectEcho
             var shade = Rect("Shade", menu, center, Vector2.zero, Vector2.zero);
             Stretch(shade);
             Image(shade, new Color(0.014f, 0.035f, 0.048f, 0.73f));
-            float height = visibleState is GameState.Briefing or GameState.Paused ? 840 : 405;
+            float height = visibleState is GameState.Briefing or GameState.Paused ? 840
+                : visibleState is GameState.Complete or GameState.Failed ? 520 : 405;
             float width = visibleState is GameState.Briefing or GameState.Paused ? 980 : 780;
             var card = Rect("Card", menu, center, Vector2.zero, new Vector2(width, height));
             Image(card, panel);
@@ -360,12 +361,23 @@ namespace ProjectEcho
                             (result.Relay == RelayState.Complete ? ", đã truyền xong nhưng chưa tới cổng." : result.Relay == RelayState.Transmitting
                                 ? $", Relay {Mathf.FloorToInt(result.RelayProgress * 100)}%." : ".") + $"  Bị bắt {game.Captures} lần.";
                     if (game.SaveFailed) subheading.text += "  Không lưu được hồ sơ.";
-                    AddButton(card, -186, "Chuẩn bị lượt mới", game.OpenBriefing);
-                    AddButton(card, -250, "Về menu chính", game.OpenMainMenu);
+                    var outcome = game.LastResult;
+                    // GDD 6.8.7: sao theo thời gian còn lại và số lần bị bắt; hết giờ thì 0 sao. GDD 4.4.5: xu = 100 + giây còn lại.
+                    Label(card, top, new Vector2(0, -170), new Vector2(680, 56), Stars(outcome.Stars), 44, outcome.Stars > 0 ? teal : muted, TextAnchor.MiddleCenter);
+                    Label(card, top, new Vector2(0, -228), new Vector2(680, 60), ResultDetails(outcome, game.BestStars, game.Coins), 19, ink, TextAnchor.MiddleCenter);
+                    AddButton(card, -310, "Chuẩn bị lượt mới", game.OpenBriefing);
+                    AddButton(card, -374, "Về menu chính", game.OpenMainMenu);
                     break;
             }
             if (firstButton != null) eventSystem.SetSelectedGameObject(firstButton.gameObject);
         }
+
+        public static string Stars(int stars) => new string('★', Mathf.Clamp(stars, 0, 3)) + new string('☆', 3 - Mathf.Clamp(stars, 0, 3));
+
+        public static string ResultDetails(LevelResult result, int bestStars, int totalCoins) => result.Completed
+            ? $"{result.Stars} sao  ·  +{result.Coins} xu (100 + {Mathf.FloorToInt(result.Remaining)} giây còn lại)\n" +
+                $"Bị bắt {result.Captures} lần  ·  Tốt nhất {bestStars} sao  ·  Tổng {totalCoins} xu"
+            : $"0 sao  ·  Hết giờ nên không nhận sao và xu.\nBị bắt {result.Captures} lần  ·  Tổng {totalCoins} xu";
 
         private void BuildEvidenceLog(RectTransform card)
         {
