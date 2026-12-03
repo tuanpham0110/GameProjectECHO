@@ -84,7 +84,10 @@ namespace ProjectEcho
         {
             if (panel == null || !panel.TryGetComponent<Collider>(out var blocker)) return (feet - transform.position).sqrMagnitude < 1;
             Vector3 body = feet + Vector3.up * 0.9f;
-            Vector3 closest = blocker.bounds.ClosestPoint(body);
+            // An open door disables its panel, so Collider.bounds is empty. Box geometry remains available.
+            Vector3 closest = blocker is BoxCollider box
+                ? box.transform.TransformPoint(new Bounds(box.center, box.size).ClosestPoint(box.transform.InverseTransformPoint(body)))
+                : blocker.bounds.ClosestPoint(body);
             return (closest - body).sqrMagnitude < 0.45f * 0.45f;
         }
 
