@@ -168,6 +168,31 @@ namespace ProjectEcho.Tests
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         }
 
+        // GDD 4.3.9 / 6.9.5: nhịp tim tăng theo cả khoảng cách và cấp Hunter; nhiễu tăng khi Hunter tiếp cận.
+        [Test] public void HeartbeatRisesWithProximityAndThreatLevel()
+        {
+            Assert.That(HunterFeedback.Heartbeat(0, 1), Is.Zero, "Cấp 1 và Hunter ở xa: không có nhịp tim.");
+            Assert.That(HunterFeedback.Heartbeat(1, 4), Is.EqualTo(1));
+            for (int threat = 1; threat < HunterFeedback.MaxThreat; threat++)
+                Assert.That(HunterFeedback.Heartbeat(0.5f, threat + 1), Is.GreaterThan(HunterFeedback.Heartbeat(0.5f, threat)));
+            Assert.That(HunterFeedback.Heartbeat(0.8f, 2), Is.GreaterThan(HunterFeedback.Heartbeat(0.3f, 2)));
+            Assert.That(HunterFeedback.Heartbeat(0, 4), Is.GreaterThan(0), "Cấp cao nhất thì tim đập nhanh hơn kể cả khi Hunter ở xa.");
+            Assert.That(HunterFeedback.BeatInterval(1), Is.LessThan(HunterFeedback.BeatInterval(0.2f)));
+        }
+
+        [Test] public void ClosenessAndStaticGrowAsHunterApproaches()
+        {
+            Assert.That(HunterFeedback.Closeness(12, 12, false), Is.Zero);
+            Assert.That(HunterFeedback.Closeness(30, 12, false), Is.Zero);
+            Assert.That(HunterFeedback.Closeness(0, 12, false), Is.EqualTo(1));
+            Assert.That(HunterFeedback.Closeness(30, 12, true), Is.EqualTo(HunterFeedback.ChaseCloseness));
+            Assert.That(HunterFeedback.Static(0), Is.Zero);
+            Assert.That(HunterFeedback.Static(0.9f), Is.GreaterThan(HunterFeedback.Static(0.5f)));
+            Assert.That(HunterFeedback.Static(1), Is.EqualTo(1));
+            Assert.That(GameplayHud.NoiseAlpha(1), Is.EqualTo(0.3f).Within(0.0001f));
+            Assert.That(GameplayHud.NoiseAlpha(0), Is.Zero);
+        }
+
         [TestCase(MissionDataType.ResearchFile, "Research File")]
         [TestCase(MissionDataType.MemoryFragment, "Memory Fragment")]
         [TestCase(MissionDataType.CloneId, "Clone ID")]

@@ -17,6 +17,17 @@ namespace ProjectEcho
         public AudioClip hunterStep, heartbeat, alarm, relayBeep, relayDone, collect, capture;
         public AudioClip lockdown;
         [Tooltip("GDD 4.5.3: âm thanh mở khóa cửa thành công / hủy thao tác.")] public AudioClip doorUnlock, doorCancel;
+        [Tooltip("GDD 4.3.9: âm cơ khí lặp khi Hunter hoạt động (3D, gắn trên Hunter).")] public AudioClip hunterMechanical;
+        [Tooltip("GDD 4.3.9: nhiễu âm thanh lặp, to dần khi Hunter đến gần.")] public AudioClip staticNoise;
+        [Range(0, 1)] public float staticVolume = 0.35f;
+        /// <summary>0..1: Hunter gần tới đâu (đang đuổi tối thiểu 0,6).</summary>
+        public float Closeness { get; private set; }
+        /// <summary>0..1: cường độ nhịp tim theo khoảng cách và cấp Hunter.</summary>
+        public float HeartbeatIntensity { get; private set; }
+        /// <summary>0..1: cường độ nhiễu màn hình / nhiễu âm.</summary>
+        public float StaticIntensity { get; private set; }
+        private AudioSource staticVoice;
+        private AudioSource mechanicalVoice;
         private AudioSource ui;
         private AudioSource hunterVoice;
         private int lastData;
@@ -34,6 +45,16 @@ namespace ProjectEcho
             if (doorUnlock == null) doorUnlock = Synth("Door unlock", 0.32f, t =>
                 (Noise() * Envelope(t, 0.002f, 0.03f) + Sine(t < 0.12f ? 740 : 1110, t) * Envelope(t, 0.005f, 0.3f)) * 0.45f);
             if (doorCancel == null) doorCancel = Synth("Door cancel", 0.28f, t => Square(t < 0.14f ? 220 : 165, t) * 0.25f * Envelope(t, 0.01f, 0.27f));
+            // Vòng lặp liền mạch: 2 s chứa số chu kỳ nguyên của mọi tần số.
+            if (hunterMechanical == null) hunterMechanical = Synth("Hunter mechanical", 2, t =>
+                (Saw(55, t) * 0.5f + Sine(110, t) * 0.3f + Square(220, t) * 0.06f) * (0.65f + 0.35f * Sine(1.5f, t)) * 0.5f);
+            if (staticNoise == null) staticNoise = Synth("Static", 1, _ => Noise() * 0.5f);
+            staticVoice = gameObject.AddComponent<AudioSource>();
+            staticVoice.playOnAwake = false;
+            staticVoice.spatialBlend = 0;
+            staticVoice.loop = true;
+            staticVoice.clip = staticNoise;
+            staticVoice.volume = 0;
             if (hunterStep == null) hunterStep = Synth("Hunter step", 0.16f, t => Noise() * Envelope(t, 0.004f, 0.12f) * 0.8f + Sine(62, t) * Envelope(t, 0.002f, 0.09f));
             if (heartbeat == null) heartbeat = Synth("Heartbeat", 0.42f, t => Sine(52, t) * (Envelope(t, 0.01f, 0.1f) + 0.7f * Envelope(t - 0.2f, 0.01f, 0.12f)));
             if (alarm == null) alarm = Synth("Alarm", 0.9f, t => Square(t < 0.45f ? Mathf.Lerp(620, 900, t / 0.45f) : Mathf.Lerp(900, 620, (t - 0.45f) / 0.45f), t) * 0.35f * Envelope(t, 0.02f, 0.85f));
@@ -74,6 +95,14 @@ namespace ProjectEcho
             hunterVoice.rolloffMode = AudioRolloffMode.Linear;
             hunterVoice.minDistance = 2;
             hunterVoice.maxDistance = 26;
+            mechanicalVoice = hunter.gameObject.AddComponent<AudioSource>();
+            mechanicalVoice.playOnAwake = false;
+            mechanicalVoice.loop = true;
+            mechanicalVoice.clip = hunterMechanical;
+            mechanicalVoice.spatialBlend = 1;
+            mechanicalVoice.rolloffMode = AudioRolloffMode.Linear;
+            mechanicalVoice.minDistance = 2;
+            mechanicalVoice.maxDistance = 22;
             lastState = game.State.Current;
         }
 
@@ -86,7 +115,14 @@ namespace ProjectEcho
                 if (state == GameState.Playing && lastState is GameState.Briefing) ResetRun();
                 lastState = state;
             }
-            if (state != GameState.Playing) return;
+            if (state != GameState.Playing)
+            {
+                Closeness = HeartbeatIntensity = StaticIntensity = 0;
+                SetLoops(false);
+                return;
+            }
+            Measure();
+            SetLoops(true);
 
             float delta = Time.deltaTime;
             var mission = game.Mission;
@@ -111,15 +147,39 @@ namespace ProjectEcho
                 hunterVoice.PlayOneShot(hunterStep, volume);
             }
 
-            float distance = Vector3.Distance(hunter.transform.position, game.level.player.transform.position);
-            float closeness = Mathf.Clamp01(1 - distance / heartbeatRange);
-            if (hunter.Current == HunterState.Chase) closeness = Mathf.Max(closeness, 0.6f);
             beatTimer -= delta;
-            if (closeness > 0 && beatTimer <= 0)
+            if (HeartbeatIntensity > 0 && beatTimer <= 0)
             {
-                beatTimer = Mathf.Lerp(1.15f, 0.42f, closeness);
-                Play(heartbeat, Mathf.Lerp(0.25f, 0.9f, closeness));
+                beatTimer = HunterFeedback.BeatInterval(HeartbeatIntensity);
+                Play(heartbeat, Mathf.Lerp(0.25f, 0.9f, HeartbeatIntensity));
             }
+        }
+
+        /// <summary>GDD 4.3.9 / 6.9.5: đo mức tiếp cận của Hunter và cấp nguy hiểm hiện tại.</summary>
+        public void Measure()
+        {
+            var hunter = game.level.hunter;
+            float distance = Vector3.Distance(hunter.transform.position, game.level.player.transform.position);
+            Closeness = HunterFeedback.Closeness(distance, heartbeatRange, hunter.Current == HunterState.Chase);
+            HeartbeatIntensity = HunterFeedback.Heartbeat(Closeness, game.Mission.Threat);
+            StaticIntensity = HunterFeedback.Static(Closeness);
+        }
+
+        private void SetLoops(bool playing)
+        {
+            if (staticVoice != null)
+            {
+                staticVoice.volume = volume * staticVolume * StaticIntensity;
+                if (playing && StaticIntensity > 0 && !staticVoice.isPlaying) staticVoice.Play();
+                else if ((!playing || StaticIntensity <= 0) && staticVoice.isPlaying) staticVoice.Stop();
+            }
+            if (mechanicalVoice == null) return;
+            // Âm cơ khí khi Hunter hoạt động; choáng thì im. Cao độ tăng nhẹ theo cấp để nghe ra Hunter mạnh hơn.
+            bool active = playing && game.level.hunter.Current != HunterState.Stunned;
+            mechanicalVoice.volume = volume * 0.5f;
+            mechanicalVoice.pitch = 1 + 0.06f * (game.Mission.Threat - 1);
+            if (active && !mechanicalVoice.isPlaying) mechanicalVoice.Play();
+            else if (!active && mechanicalVoice.isPlaying) mechanicalVoice.Stop();
         }
 
         private void ResetRun()
@@ -145,6 +205,7 @@ namespace ProjectEcho
 
         private static float Sine(float frequency, float t) => Mathf.Sin(2 * Mathf.PI * frequency * t);
         private static float Square(float frequency, float t) => Mathf.Sign(Sine(frequency, t));
+        private static float Saw(float frequency, float t) => 2 * (frequency * t - Mathf.Floor(frequency * t + 0.5f));
         private static float Noise() => Random.value * 2 - 1;
         private static float Gate(float t, float from, float to) => t >= from && t < to ? 1 : 0;
 

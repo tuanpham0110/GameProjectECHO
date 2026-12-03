@@ -16,6 +16,8 @@ namespace ProjectEcho
         private RectTransform menu;
         private RectTransform relayFill;
         private Image captureFade;
+        private RawImage screenNoise;
+        private AudioFeedback feedback;
         private Text time;
         private Text progress;
         private Text objective;
@@ -84,6 +86,10 @@ namespace ProjectEcho
             missionCueRemaining = Mathf.Max(0, missionCueRemaining - Time.deltaTime);
             missionBanner.gameObject.SetActive(missionCueRemaining > 0);
             captureFade.color = new Color(0, 0, 0, Mathf.SmoothStep(0, 0.92f, game.CaptureFade));
+            if (feedback == null) feedback = game.GetComponent<AudioFeedback>();
+            float noiseLevel = feedback != null ? feedback.StaticIntensity : 0;
+            screenNoise.color = new Color(0.75f, 0.92f, 1, NoiseAlpha(noiseLevel));
+            if (noiseLevel > 0) screenNoise.uvRect = new Rect(UnityEngine.Random.value, UnityEngine.Random.value, 4, 2.25f);
             int seconds = Mathf.CeilToInt(game.Timer.Remaining);
             time.text = $"{seconds / 60:00}:{seconds % 60:00}";
             time.color = seconds <= 30 ? new Color(1, 0.48f, 0.4f) : ink;
@@ -245,6 +251,13 @@ namespace ProjectEcho
 
         private void BuildHud()
         {
+            // GDD 4.3.9 / 6.9.5: nhiễu màn hình khi Hunter tiếp cận. Tạo trước lớp tối để bị lớp tối phủ khi bị bắt.
+            var noise = Rect("Screen noise", hud, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
+            Stretch(noise);
+            screenNoise = noise.gameObject.AddComponent<RawImage>();
+            screenNoise.texture = NoiseTexture();
+            screenNoise.color = Color.clear;
+            screenNoise.raycastTarget = false;
             // Tạo đầu tiên để nằm dưới mọi chữ của HUD (chữ "BỊ BẮT" và thông báo vẫn đọc được khi màn hình tối).
             var fade = Rect("Capture fade", hud, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
             Stretch(fade);
@@ -370,6 +383,23 @@ namespace ProjectEcho
                     break;
             }
             if (firstButton != null) eventSystem.SetSelectedGameObject(firstButton.gameObject);
+        }
+
+        /// <summary>Độ đậm lớp nhiễu màn hình: tối đa 0,3 để không che khuất tầm nhìn.</summary>
+        public static float NoiseAlpha(float staticIntensity) => 0.3f * Mathf.Clamp01(staticIntensity);
+
+        private static Texture2D NoiseTexture()
+        {
+            var texture = new Texture2D(128, 128, TextureFormat.RGBA32, false) { name = "Screen noise (placeholder)", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
+            var pixels = new Color32[128 * 128];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                byte value = (byte)UnityEngine.Random.Range(0, 256);
+                pixels[i] = new Color32(value, value, value, (byte)UnityEngine.Random.Range(60, 256));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return texture;
         }
 
         public static string Stars(int stars) => new string('★', Mathf.Clamp(stars, 0, 3)) + new string('☆', 3 - Mathf.Clamp(stars, 0, 3));

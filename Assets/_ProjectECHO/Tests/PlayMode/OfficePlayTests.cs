@@ -910,6 +910,38 @@ namespace ProjectEcho.Tests
             game.Feedback -= cues.Add;
         }
 
+        // GDD 4.3.9 / 6.9.5: phản hồi Hunter đo trong game: gần hơn hoặc cấp cao hơn thì nhịp tim mạnh hơn; nhiễu theo khoảng cách.
+        [Test] public void HunterFeedbackIntensifiesWithDistanceAndThreat()
+        {
+            StartRun();
+            var audio = game.GetComponent<AudioFeedback>();
+            Assert.That(audio, Is.Not.Null);
+            Vector3 tay = player.transform.position;
+            hunter.transform.position = tay + Vector3.right * (audio.heartbeatRange + 5);
+            audio.Measure();
+            Assert.That(game.Mission.Threat, Is.EqualTo(1));
+            Assert.That(audio.HeartbeatIntensity, Is.Zero);
+            Assert.That(audio.StaticIntensity, Is.Zero);
+
+            hunter.transform.position = tay + Vector3.right * audio.heartbeatRange * 0.5f;
+            audio.Measure();
+            float midBeat = audio.HeartbeatIntensity, midStatic = audio.StaticIntensity;
+            Assert.That(midBeat, Is.GreaterThan(0));
+            Assert.That(midStatic, Is.GreaterThan(0));
+
+            hunter.transform.position = tay + Vector3.right * audio.heartbeatRange * 0.2f;
+            audio.Measure();
+            Assert.That(audio.HeartbeatIntensity, Is.GreaterThan(midBeat));
+            Assert.That(audio.StaticIntensity, Is.GreaterThan(midStatic));
+
+            hunter.transform.position = tay + Vector3.right * audio.heartbeatRange * 0.5f;
+            FillData();
+            Assert.That(game.Mission.Threat, Is.GreaterThan(1));
+            audio.Measure();
+            Assert.That(audio.HeartbeatIntensity, Is.GreaterThan(midBeat), "Cùng khoảng cách, Hunter cấp cao hơn thì tim đập mạnh hơn.");
+            Assert.That(audio.StaticIntensity, Is.EqualTo(midStatic).Within(0.0001f), "Nhiễu chỉ phụ thuộc mức tiếp cận.");
+        }
+
         [Test] public void MissionCuesFireOnceForEachSuccessfulTransitionIncludingRelayAtLevelFour()
         {
             StartRun();
