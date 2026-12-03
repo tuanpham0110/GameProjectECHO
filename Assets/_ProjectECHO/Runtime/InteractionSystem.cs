@@ -31,7 +31,8 @@ namespace ProjectEcho
         /// </summary>
         private void TickHold(float delta)
         {
-            bool moving = player.input.Move.ReadValue<Vector2>().sqrMagnitude > 0.01f;
+            bool moving = player.input.Move.ReadValue<Vector2>().sqrMagnitude > 0.01f ||
+                !player.Grounded || player.IsDashing || player.IsHiding;
             if (holdTarget != Target || !player.input.Interact.IsPressed() || moving)
             {
                 ResetHold();
