@@ -794,6 +794,12 @@ namespace ProjectEcho.Tests
             door.locked = true;
             door.ResetRun();
             level.interactions = new Interactable[] { door };
+            // Batch/editor runs have no focused Game View, so keyboard input would reach the Editor instead of Play Mode actions.
+            // Both settings are required for unfocused Play Mode to process player updates; restored below.
+            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var keyboard = InputSystem.AddDevice<Keyboard>();
             try
             {
@@ -824,7 +830,12 @@ namespace ProjectEcho.Tests
                 Assert.That(door.locked, Is.False);
                 Assert.That(door.IsOpen, Is.True);
             }
-            finally { InputSystem.RemoveDevice(keyboard); }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+                InputSystem.settings.backgroundBehavior = background;
+            }
         }
 
         private HideSpot MakeHide(bool absolute)
