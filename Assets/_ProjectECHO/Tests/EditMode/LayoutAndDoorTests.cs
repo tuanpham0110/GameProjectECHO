@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using ProjectEcho.Editor;
 using UnityEditor;
@@ -7,6 +8,7 @@ using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace ProjectEcho.Tests
@@ -33,6 +35,8 @@ namespace ProjectEcho.Tests
                     var broken = new BlendTree { name = "Broken", blendParameter = "Wrong" };
                     AssetDatabase.AddObjectToAsset(broken, controller);
                     state.motion = broken;
+                    // The fixture is deliberately invalid; Unity reports it once the Animator binds the controller.
+                    LogAssert.Expect(LogType.Error, new Regex("BlendTree \"Broken\".*uses parameter \"Wrong\" which does not exist"));
                 }
                 controller.AddParameter("Move", AnimatorControllerParameterType.Bool);
                 var animator = holder.AddComponent<Animator>();
