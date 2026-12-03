@@ -133,7 +133,7 @@ namespace ProjectEcho
             bool inRange = InRange(hunter, position, tuning.stunRadius);
             bool stunned = inRange && hunter.ApplyStun(tuning.stunSeconds, tuning.enrageSeconds, tuning.enrageBonus);
             level.game.Notify(stunned ? $"Stun trúng: Hunter choáng {tuning.stunSeconds:0} s, sau đó nổi giận và nhanh hơn."
-                : inRange ? "Stun không có tác dụng: Hunter vừa hồi phục và đang nổi giận."
+                : inRange ? "Stun không có tác dụng: Hunter đang ở ngoài đường đi hợp lệ."
                 : "Stun nổ trượt Hunter. Tiếng nổ có thể thu hút Hunter.", 3);
             level.EmitNoise(position, tuning.stunNoise);
             Destroy(gameObject);

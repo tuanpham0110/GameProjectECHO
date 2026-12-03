@@ -649,15 +649,17 @@ namespace ProjectEcho
 
         public void ApplyEmp(float seconds) => emp = Mathf.Max(emp, seconds);
 
-        /// <summary>Choáng Hunter. Trả về false khi Hunter đang hồi phục hoặc nổi giận (miễn choáng).</summary>
+        /// <summary>
+        /// Choáng Hunter (GDD 4.3.9). Không có miễn choáng: trúng lúc đang hồi phục hoặc nổi giận vẫn choáng lại (đã chốt Q07);
+        /// Enrage cũ kết thúc, Enrage mới bắt đầu sau lần choáng này. Trả về false chỉ khi Hunter không ở trên NavMesh.
+        /// </summary>
         public bool ApplyStun(float seconds, float fasterFor, float speedBonus)
         {
-            if (Current == HunterState.Recovery || enrage > 0 || !agent.isOnNavMesh) return false;
-            if (Current != HunterState.Stunned)
-            {
-                beforeStun = Current;
-                Enter(HunterState.Stunned);
-            }
+            if (!agent.isOnNavMesh) return false;
+            if (Current is not (HunterState.Stunned or HunterState.Recovery)) beforeStun = Current;
+            if (Current != HunterState.Stunned) Enter(HunterState.Stunned);
+            enrage = 0;
+            recovery = 0;
             stun = Mathf.Max(stun, seconds);
             enrageDuration = fasterFor;
             enrageBonus = speedBonus;
