@@ -3,8 +3,24 @@ using UnityEngine.AI;
 
 namespace ProjectEcho
 {
+    /// <summary>GDD 4.5.3: trạng thái khóa của cửa (đèn đỏ / vàng / xanh).</summary>
+    public enum DoorLockState { Locked, Unlocking, Unlocked }
+
     public sealed class OfficeDoor : Interactable
     {
+        [Tooltip("GDD 4.5.3: đèn trạng thái cửa khóa. Đỏ: khóa, vàng: đang mở khóa, xanh: đã mở khóa.")] public Renderer statusLight;
+        public static readonly Color LockedLight = new(1, 0.1f, 0.06f);
+        public static readonly Color UnlockingLight = new(1, 0.72f, 0.08f);
+        public static readonly Color UnlockedLight = new(0.12f, 1, 0.32f);
+        public DoorLockState LockState => locked ? unlocking ? DoorLockState.Unlocking : DoorLockState.Locked : DoorLockState.Unlocked;
+        public Color StatusColor => LockState switch
+        {
+            DoorLockState.Locked => LockedLight,
+            DoorLockState.Unlocking => UnlockingLight,
+            _ => UnlockedLight
+        };
+        private bool unlocking;
+        private MaterialPropertyBlock lightBlock;
         [Tooltip("Collider chặn khi cửa đóng.")] public GameObject panel;
         [Tooltip("Mesh hiển thị cánh cửa (ví dụ cánh cửa trong FBX).")] public GameObject[] visuals = System.Array.Empty<GameObject>();
         public NavMeshObstacle obstacle;
@@ -41,7 +57,10 @@ namespace ProjectEcho
                 }
                 // Tới đây là đã giữ F đủ unlockSeconds (InteractionSystem): mở khóa và mở cửa luôn.
                 locked = false;
+                unlocking = false;
                 unlockedThisRun = true;
+                ApplyLight();
+                player.Level.game.Raise(MissionCue.DoorUnlocked);
                 player.Level.game.Notify("Đã mở khóa cửa.", 2);
             }
             else if (IsOpen && IsBlockedBy(player.transform.position)) return;
@@ -68,10 +87,34 @@ namespace ProjectEcho
             // Lượt mới khóa lại cửa mà người chơi đã mở khóa ở lượt trước.
             if (unlockedThisRun) locked = true;
             unlockedThisRun = false;
+            unlocking = false;
+            ApplyLight();
             SetOpen(startsOpen, true);
         }
 
-        private void Start() => SetOpen(startsOpen, true);
+        private void Start()
+        {
+            SetOpen(startsOpen, true);
+            ApplyLight();
+        }
+
+        public override void HoldChanged(PlayerController player, bool holding, bool cancelled)
+        {
+            unlocking = holding && locked;
+            ApplyLight();
+            // GDD 4.5.3: hủy thao tác thì phải mở khóa lại; phát âm báo hủy khi đang chơi.
+            if (cancelled && locked && player != null && player.Level.game.CanAct) player.Level.game.Raise(MissionCue.DoorUnlockCancelled);
+        }
+
+        private void ApplyLight()
+        {
+            if (statusLight == null) return;
+            lightBlock ??= new MaterialPropertyBlock();
+            Color color = StatusColor;
+            lightBlock.SetColor("_BaseColor", color);
+            lightBlock.SetColor("_EmissionColor", color * 2.2f);
+            statusLight.SetPropertyBlock(lightBlock);
+        }
 
         private void Update()
         {

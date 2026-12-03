@@ -2,21 +2,86 @@ using UnityEngine;
 
 namespace ProjectEcho
 {
+    /// <summary>GDD 4.5.7: trạng thái Cổng thoát.</summary>
+    public enum ExitGateState { Locked, Opening, Open, Extraction }
+
     public sealed class ExitGate : Interactable
     {
         [Min(0.1f)] public float activationRadius = 1.75f;
         public GameObject barrier;
         public GameObject openIndicator;
         public Transform passage;
-        public bool IsOpen { get; private set; }
-        public override string Prompt => IsOpen ? "Thoát khỏi khu vực" : "Cổng thoát khóa · cần truyền Relay xong";
+        [Tooltip("Thời lượng hoạt ảnh mở cổng (Opening). GDD 4.5.7 chưa quy định số; placeholder cho tới khi có animation.")]
+        [Min(0)] public float openSeconds = 1.5f;
+        public ExitGateState State { get; private set; }
+        /// <summary>Chỉ thoát được khi cổng ở trạng thái Open.</summary>
+        public bool IsOpen => State == ExitGateState.Open;
+        /// <summary>0..1: tiến độ hoạt ảnh mở.</summary>
+        public float OpenProgress { get; private set; }
+        public override string Prompt => State switch
+        {
+            ExitGateState.Open => "Thoát khỏi khu vực",
+            ExitGateState.Opening => "Cổng đang mở…",
+            ExitGateState.Extraction => "Đã thoát",
+            _ => "Cổng thoát khóa · cần truyền Relay xong"
+        };
+        private Vector3 barrierClosed;
+        private bool barrierCached;
+
         public bool HasEntered(Vector3 feet) => passage != null && (feet - passage.position).sqrMagnitude < 0.7f * 0.7f;
         public override void Interact(PlayerController player) => player.Level.game.TryExit();
+
+        /// <summary>
+        /// Đủ điều kiện (Relay truyền xong) thì chuyển Locked → Opening; mất điều kiện (bị bắt làm hỏng dữ liệu đã truyền,
+        /// lượt mới) thì về Locked ngay.
+        /// </summary>
         public void SetOpen(bool open)
         {
-            IsOpen = open;
-            if (barrier != null) barrier.SetActive(!open);
-            if (openIndicator != null) openIndicator.SetActive(open);
+            if (!open)
+            {
+                State = ExitGateState.Locked;
+                OpenProgress = 0;
+            }
+            else if (State == ExitGateState.Locked)
+            {
+                State = openSeconds > 0 ? ExitGateState.Opening : ExitGateState.Open;
+                OpenProgress = openSeconds > 0 ? 0 : 1;
+            }
+            Apply();
+        }
+
+        /// <summary>Tiến hoạt ảnh mở theo thời gian game (GameManager.Step).</summary>
+        public void Tick(float delta)
+        {
+            if (State != ExitGateState.Opening || delta <= 0) return;
+            OpenProgress = Mathf.Min(1, OpenProgress + delta / openSeconds);
+            if (OpenProgress >= 1) State = ExitGateState.Open;
+            Apply();
+        }
+
+        public void Extract()
+        {
+            if (State != ExitGateState.Open) return;
+            State = ExitGateState.Extraction;
+            Apply();
+        }
+
+        private void Apply()
+        {
+            bool passable = State is ExitGateState.Open or ExitGateState.Extraction;
+            if (barrier != null)
+            {
+                if (!barrierCached)
+                {
+                    barrierCached = true;
+                    barrierClosed = barrier.transform.localPosition;
+                }
+                // Placeholder hoạt ảnh: tấm cổng hạ xuống sàn trong lúc Opening, vẫn chặn cho tới khi Open.
+                float height = barrier.transform.localScale.y;
+                barrier.transform.localPosition = barrierClosed + Vector3.down * height * Mathf.SmoothStep(0, 1, OpenProgress);
+                barrier.SetActive(!passable);
+            }
+            if (openIndicator != null) openIndicator.SetActive(passable);
         }
     }
 }

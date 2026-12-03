@@ -159,6 +159,7 @@ namespace ProjectEcho.Editor
                 if (point.size.x > point.size.z) placeholder.transform.rotation = Quaternion.Euler(0, 90, 0);
                 placeholder.startsOpen = point.startsOpen;
                 placeholder.locked = point.locked;
+                if (point.locked) placeholder.statusLight = StatusLight(placeholder.transform, 2.42f);
                 NotBaked(placeholder.gameObject);
                 return;
             }
@@ -181,6 +182,7 @@ namespace ProjectEcho.Editor
             door.visuals = visuals.Select(v => v.gameObject).ToArray();
             door.startsOpen = point.startsOpen;
             door.locked = point.locked;
+            if (point.locked) door.statusLight = StatusLight(root, point.size.y + 0.08f);
             var panel = Node("Door collider", root, Vector3.up * point.size.y * 0.5f).gameObject;
             panel.AddComponent<BoxCollider>().size = point.size;
             door.panel = panel;
@@ -193,6 +195,11 @@ namespace ProjectEcho.Editor
             panel.SetActive(!point.startsOpen);
             NotBaked(root.gameObject);
         }
+
+        /// <summary>GDD 4.5.3: đèn trạng thái phía trên cửa khóa; màu do OfficeDoor đặt lúc chạy.</summary>
+        private static Renderer StatusLight(Transform door, float height) =>
+            Box("Lock status light", door, Vector3.up * height, new Vector3(0.36f, 0.1f, 0.36f),
+                Paint("Door status light", Color.white, 1.5f), false).GetComponent<Renderer>();
 
         private static PlayerController MakePlayer()
         {

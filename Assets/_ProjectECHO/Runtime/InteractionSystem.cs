@@ -40,18 +40,27 @@ namespace ProjectEcho
                 ResetHold();
                 if (!player.input.Interact.IsPressed() || moving) return;
             }
-            holdTarget = Target;
+            if (holdTarget == null)
+            {
+                holdTarget = Target;
+                holdTarget.HoldChanged(player, true, false);
+            }
             held += delta;
             if (held < Target.HoldSeconds) return;
             var finished = Target;
-            ResetHold();
+            EndHold(false);
             finished.Interact(player);
         }
 
-        private void ResetHold()
+        /// <summary>Hủy lượt giữ đang dở (GDD 4.5.3: hủy thì phải mở khóa lại từ đầu).</summary>
+        private void ResetHold() => EndHold(holdTarget != null);
+
+        private void EndHold(bool cancelled)
         {
+            var target = holdTarget;
             holdTarget = null;
             held = 0;
+            if (target != null) target.HoldChanged(player, false, cancelled);
         }
 
         /// <summary>GDD 4.4.3: vật phẩm nhiệm vụ trong phạm vi tương tác (nhấn F nhặt được) hiện viền sáng.</summary>

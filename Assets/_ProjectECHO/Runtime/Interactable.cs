@@ -13,6 +13,8 @@ namespace ProjectEcho
         public virtual float HoldSeconds => 0;
         /// <summary>false: tạm không tương tác được nên InteractionSystem bỏ qua (ví dụ vật phẩm trong tủ chưa mở).</summary>
         public virtual bool Available => true;
+        /// <summary>Bắt đầu hoặc kết thúc giữ F. <paramref name="cancelled"/>: nhả phím, di chuyển hoặc đổi mục tiêu trước khi đủ thời gian.</summary>
+        public virtual void HoldChanged(PlayerController player, bool holding, bool cancelled) { }
         public virtual void ResetRun() { }
         public abstract void Interact(PlayerController player);
     }

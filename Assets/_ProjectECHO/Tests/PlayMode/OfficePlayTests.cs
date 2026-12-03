@@ -206,6 +206,7 @@ namespace ProjectEcho.Tests
             FillData();
             game.BeginRelay();
             game.Step(rules.relaySeconds);
+            game.Step(level.exit.openSeconds);
             player.Teleport(level.exit.transform.position, Quaternion.identity);
             Assert.That(game.TryExit(), Is.True);
             game.OpenBriefing();
@@ -218,6 +219,7 @@ namespace ProjectEcho.Tests
             FillData();
             game.BeginRelay();
             game.Step(rules.relaySeconds);
+            game.Step(level.exit.openSeconds);
             player.Teleport(level.exit.transform.position, Quaternion.identity);
             Assert.That(game.TryExit(), Is.True);
         }
@@ -820,6 +822,92 @@ namespace ProjectEcho.Tests
             while (box.OpenAmount < 1 && Time.time < until) yield return null;
             Assert.That(box.OpenAmount, Is.EqualTo(1));
             Assert.That(Quaternion.Angle(box.moving.localRotation, Quaternion.identity), Is.EqualTo(box.openAngle).Within(0.5f));
+        }
+
+        // GDD 4.5.7: Locked → Opening → Open → Extraction; chỉ thoát khi Open; bị bắt sau khi truyền xong thì cổng về Locked.
+        [Test] public void ExitGateMovesThroughGddStatesAndRelocksAfterCapture()
+        {
+            var exit = level.exit;
+            exit.barrier = Child("Gate panel");
+            exit.barrier.transform.SetParent(exit.transform, false);
+            exit.openIndicator = Child("Gate indicator");
+            StartRun();
+            Assert.That(exit.State, Is.EqualTo(ExitGateState.Locked));
+            Assert.That(exit.barrier.activeSelf, Is.True);
+            FillData();
+            game.BeginRelay();
+            game.Step(rules.relaySeconds);
+            Assert.That(exit.State, Is.EqualTo(ExitGateState.Opening));
+            Assert.That(exit.barrier.activeSelf, Is.True, "Đang mở vẫn chặn lối đi.");
+            player.Teleport(exit.transform.position, Quaternion.identity);
+            Assert.That(game.TryExit(), Is.False, "Chưa Open thì chưa thoát được.");
+            game.Step(exit.openSeconds * 0.5f);
+            Assert.That(exit.OpenProgress, Is.EqualTo(0.5f).Within(0.01f));
+            Assert.That(exit.barrier.transform.localPosition.y, Is.LessThan(0));
+            game.Step(exit.openSeconds * 0.5f);
+            Assert.That(exit.State, Is.EqualTo(ExitGateState.Open));
+            Assert.That(exit.barrier.activeSelf, Is.False);
+            Assert.That(exit.openIndicator.activeSelf, Is.True);
+
+            Assert.That(game.TryCapture(), Is.True);
+            Assert.That(exit.State, Is.EqualTo(ExitGateState.Locked));
+            Assert.That(exit.barrier.activeSelf, Is.True);
+            Assert.That(exit.barrier.transform.localPosition, Is.EqualTo(Vector3.zero));
+            game.Step(rules.captureSeconds);
+
+            FillData();
+            game.BeginRelay();
+            game.Step(rules.relaySeconds);
+            game.Step(exit.openSeconds);
+            player.Teleport(exit.transform.position, Quaternion.identity);
+            Assert.That(game.TryExit(), Is.True);
+            Assert.That(exit.State, Is.EqualTo(ExitGateState.Extraction));
+            StartRun(Skill.BurstSprint);
+            Assert.That(exit.State, Is.EqualTo(ExitGateState.Locked));
+        }
+
+        // GDD 4.5.3: cửa khóa có đèn trạng thái (đỏ / vàng / xanh) và âm thanh khi mở khóa xong hoặc hủy.
+        [Test] public void LockedDoorShowsStatusLightAndSignalsUnlockAndCancel()
+        {
+            StartRun();
+            var door = Child("Locked door").AddComponent<OfficeDoor>();
+            door.locked = true;
+            door.startsOpen = false;
+            door.statusLight = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<Renderer>();
+            door.statusLight.transform.SetParent(door.transform, false);
+            Object.Destroy(door.statusLight.GetComponent<Collider>());
+            door.ResetRun();
+            var cues = new List<MissionCue>();
+            game.Feedback += cues.Add;
+            Color Light()
+            {
+                var block = new MaterialPropertyBlock();
+                door.statusLight.GetPropertyBlock(block);
+                return block.GetColor("_BaseColor");
+            }
+            Assert.That(door.LockState, Is.EqualTo(DoorLockState.Locked));
+            Assert.That(((Vector4)(Light() - OfficeDoor.LockedLight)).magnitude, Is.LessThan(0.01f));
+
+            door.HoldChanged(player, true, false);
+            Assert.That(door.LockState, Is.EqualTo(DoorLockState.Unlocking));
+            Assert.That(((Vector4)(Light() - OfficeDoor.UnlockingLight)).magnitude, Is.LessThan(0.01f));
+            door.HoldChanged(player, false, true);
+            Assert.That(door.LockState, Is.EqualTo(DoorLockState.Locked));
+            Assert.That(((Vector4)(Light() - OfficeDoor.LockedLight)).magnitude, Is.LessThan(0.01f));
+            Assert.That(cues, Is.EqualTo(new[] { MissionCue.DoorUnlockCancelled }));
+
+            door.HoldChanged(player, true, false);
+            door.HoldChanged(player, false, false);
+            door.Interact(player);
+            Assert.That(door.LockState, Is.EqualTo(DoorLockState.Unlocked));
+            Assert.That(door.IsOpen, Is.True);
+            Assert.That(((Vector4)(Light() - OfficeDoor.UnlockedLight)).magnitude, Is.LessThan(0.01f));
+            Assert.That(cues, Is.EqualTo(new[] { MissionCue.DoorUnlockCancelled, MissionCue.DoorUnlocked }));
+
+            door.ResetRun();
+            Assert.That(door.LockState, Is.EqualTo(DoorLockState.Locked));
+            Assert.That(((Vector4)(Light() - OfficeDoor.LockedLight)).magnitude, Is.LessThan(0.01f));
+            game.Feedback -= cues.Add;
         }
 
         [Test] public void MissionCuesFireOnceForEachSuccessfulTransitionIncludingRelayAtLevelFour()

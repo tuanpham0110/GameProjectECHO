@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ProjectEcho
 {
-    public enum MissionCue { ThreatEscalated, RelayLockdown, ExitOpened }
+    public enum MissionCue { ThreatEscalated, RelayLockdown, ExitOpened, DoorUnlocked, DoorUnlockCancelled }
 
     public sealed class GameManager : MonoBehaviour
     {
@@ -92,6 +92,8 @@ namespace ProjectEcho
             statusRemaining -= delta;
             if (statusRemaining <= 0) Status = null;
             spawnProtection = Mathf.Max(0, spawnProtection - delta);
+            // GDD 4.5.7: hoạt ảnh mở cổng chạy theo thời gian game (dừng khi Pause).
+            level.exit.Tick(delta);
             if (State.Current == GameState.Captured)
             {
                 captureRemaining -= delta;
@@ -113,7 +115,7 @@ namespace ProjectEcho
                 Feedback?.Invoke(MissionCue.ExitOpened);
                 Notify($"Truyền hoàn tất. Cổng thoát ({level.rules.exitLocation}) đã mở.", 5);
             }
-            if (Mission.CanExit && level.exit.HasEntered(level.player.transform.position)) TryExit();
+            if (Mission.CanExit && level.exit.IsOpen && level.exit.HasEntered(level.player.transform.position)) TryExit();
         }
 
         public void OpenBriefing()
@@ -243,12 +245,16 @@ namespace ProjectEcho
 
         public bool TryExit()
         {
-            if (!CanAct || Timer.Expired || !Mission.CanExit || !level.IsAtExit)
+            if (!CanAct || Timer.Expired || !Mission.CanExit || !level.exit.IsOpen || !level.IsAtExit)
             {
                 if (CanAct && !Mission.CanExit) Notify("Cổng khóa. Hoàn tất truyền dữ liệu trước.");
+                else if (CanAct && level.exit.State == ExitGateState.Opening) Notify("Cổng đang mở.", 1.5f);
                 return false;
             }
             State.MoveTo(GameState.Complete);
+            // GDD 4.5.7: Extraction — hệ thống xác nhận TAY đã thoát khỏi Level.
+            level.exit.Extract();
+            LastResult = LevelResult.Evaluate(true, Timer.Remaining, level.rules.timeLimit, Captures);
             var record = profile.completed.Find(entry => entry != null && entry.id == level.rules.levelId);
             if (record == null)
             {
@@ -273,6 +279,9 @@ namespace ProjectEcho
             SaveFailed = !save.Save(profile);
             if (SaveFailed) Notify("Không lưu được hồ sơ. Tiến trình mở khóa có thể không được giữ.", 6);
         }
+
+        /// <summary>Phát tín hiệu phản hồi (âm thanh) từ thiết bị trong Level, ví dụ cửa khóa.</summary>
+        public void Raise(MissionCue cue) => Feedback?.Invoke(cue);
 
         public void Notify(string message, float seconds = 3)
         {

@@ -16,6 +16,7 @@ namespace ProjectEcho
         [Tooltip("Hunter bắt đầu được nghe thấy nhịp tim khi ở trong khoảng này (m).")] [Min(1)] public float heartbeatRange = 12;
         public AudioClip hunterStep, heartbeat, alarm, relayBeep, relayDone, collect, capture;
         public AudioClip lockdown;
+        [Tooltip("GDD 4.5.3: âm thanh mở khóa cửa thành công / hủy thao tác.")] public AudioClip doorUnlock, doorCancel;
         private AudioSource ui;
         private AudioSource hunterVoice;
         private int lastData;
@@ -30,6 +31,9 @@ namespace ProjectEcho
             ui.spatialBlend = 0;
             if (lockdown == null) lockdown = Synth("Relay Lockdown", 0.9f, t =>
                 Square(t < 0.3f ? 440 : t < 0.6f ? 660 : 880, t) * 0.3f * Envelope(t, 0.02f, 0.88f));
+            if (doorUnlock == null) doorUnlock = Synth("Door unlock", 0.32f, t =>
+                (Noise() * Envelope(t, 0.002f, 0.03f) + Sine(t < 0.12f ? 740 : 1110, t) * Envelope(t, 0.005f, 0.3f)) * 0.45f);
+            if (doorCancel == null) doorCancel = Synth("Door cancel", 0.28f, t => Square(t < 0.14f ? 220 : 165, t) * 0.25f * Envelope(t, 0.01f, 0.27f));
             if (hunterStep == null) hunterStep = Synth("Hunter step", 0.16f, t => Noise() * Envelope(t, 0.004f, 0.12f) * 0.8f + Sine(62, t) * Envelope(t, 0.002f, 0.09f));
             if (heartbeat == null) heartbeat = Synth("Heartbeat", 0.42f, t => Sine(52, t) * (Envelope(t, 0.01f, 0.1f) + 0.7f * Envelope(t - 0.2f, 0.01f, 0.12f)));
             if (alarm == null) alarm = Synth("Alarm", 0.9f, t => Square(t < 0.45f ? Mathf.Lerp(620, 900, t / 0.45f) : Mathf.Lerp(900, 620, (t - 0.45f) / 0.45f), t) * 0.35f * Envelope(t, 0.02f, 0.85f));
@@ -56,6 +60,8 @@ namespace ProjectEcho
                 case MissionCue.ThreatEscalated: Play(alarm, 0.55f); break;
                 case MissionCue.RelayLockdown: Play(lockdown, 0.7f); break;
                 case MissionCue.ExitOpened: Play(relayDone, 0.7f); break;
+                case MissionCue.DoorUnlocked: Play(doorUnlock, 0.6f); break;
+                case MissionCue.DoorUnlockCancelled: Play(doorCancel, 0.5f); break;
             }
         }
 
