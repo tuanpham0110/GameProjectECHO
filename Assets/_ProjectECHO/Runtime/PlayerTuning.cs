@@ -43,7 +43,8 @@ namespace ProjectEcho
         [Min(0)] public float burstCooldown = 25;
         [Min(0.1f)] public float dashDistance = 3;
         [Min(0.1f)] public float dashDuration = 0.24f;
-        [Min(0)] public float dashCooldown = 18;
+        [Tooltip("GDD 4.1.7: Dash hồi chiêu 40 s (nâng cấp 30 s).")]
+        [Min(0)] public float dashCooldown = 40;
         [Min(0.1f)] public float dashVaultClearance = 0.65f;
         [Min(0.1f)] public float sensorRange = 15;
         [Min(0.1f)] public float sensorDuration = 5;
