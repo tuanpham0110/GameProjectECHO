@@ -7,6 +7,8 @@ using NUnit.Framework;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -676,6 +678,87 @@ namespace ProjectEcho.Tests
                 Assert.That(hunter.transform.position.z, Is.GreaterThanOrEqualTo(4));
             }
             finally { NavMesh.RemoveLink(link); }
+        }
+
+        [TestCase(0f)] [TestCase(90f)] [TestCase(37f)]
+        public void OpenDoorCannotCloseOnPlayerWithDisabledRotatedPanel(float yaw)
+        {
+            StartRun();
+            var door = Child("Door", new Vector3(10, 0, 3)).AddComponent<OfficeDoor>();
+            door.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            door.transform.localScale = new Vector3(1.5f, 1, 0.8f);
+            var panel = Child("Panel");
+            panel.transform.SetParent(door.transform, false);
+            var box = panel.AddComponent<BoxCollider>();
+            box.center = Vector3.up;
+            box.size = new Vector3(1.6f, 2, 0.15f);
+            door.panel = panel;
+            door.startsOpen = true;
+            door.ResetRun();
+            int noises = 0;
+            level.Noise += (_, _) => noises++;
+
+            player.Teleport(door.transform.TransformPoint(new Vector3(0, 0, 0.03f)), Quaternion.identity);
+            door.Interact(player);
+            Assert.That(door.IsOpen, Is.True, "Closing must not reactivate a collider around TAY.");
+            Assert.That(panel.activeSelf, Is.False);
+            Assert.That(noises, Is.Zero);
+
+            player.Teleport(door.transform.position + door.transform.forward * 2, Quaternion.identity);
+            door.Interact(player);
+            Assert.That(door.IsOpen, Is.False, "Closing is allowed once TAY clears the panel.");
+            Assert.That(panel.activeSelf, Is.True);
+            Assert.That(noises, Is.EqualTo(1));
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void UnlockHoldIsCancelledByAirborneOrDashMovement(bool dash)
+        {
+            StartRun();
+            var floor = Child("Floor", new Vector3(0, -0.1f, 6)).AddComponent<BoxCollider>();
+            floor.size = new Vector3(20, 0.2f, 20);
+            var motor = player.GetComponent<CharacterController>();
+            motor.center = Vector3.up * (motor.height * 0.5f);
+            Physics.SyncTransforms();
+            player.ApplyMovement(Vector3.down * 0.2f);
+            Assert.That(player.Grounded, Is.True);
+            Vector3 standing = player.transform.position;
+            var door = Child("Locked door", standing + Vector3.forward).AddComponent<OfficeDoor>();
+            door.startsOpen = false;
+            door.locked = true;
+            door.ResetRun();
+            level.interactions = new Interactable[] { door };
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+                InputSystem.Update();
+                player.interaction.Refresh();
+                Invoke(player.interaction, "TickHold", door.unlockSeconds * 0.25f);
+                Assert.That(player.interaction.HoldProgress, Is.GreaterThan(0));
+                Assert.That(door.locked, Is.True);
+
+                if (dash) Assert.That(player.TryDash(), Is.True);
+                else
+                {
+                    player.Teleport(standing + Vector3.up * 2, Quaternion.identity);
+                    player.ApplyMovement(Vector3.down * 0.01f);
+                    Assert.That(player.Grounded, Is.False);
+                }
+                Invoke(player.interaction, "TickHold", door.unlockSeconds + 1);
+                Assert.That(player.interaction.HoldProgress, Is.Zero);
+                Assert.That(door.locked, Is.True);
+
+                player.Teleport(standing, Quaternion.identity);
+                player.ApplyMovement(Vector3.down * 0.2f);
+                Assert.That(player.Grounded, Is.True);
+                Invoke(player.interaction, "TickHold", door.unlockSeconds * 0.25f);
+                Assert.That(player.interaction.HoldProgress, Is.EqualTo(0.25f).Within(0.001f));
+                Invoke(player.interaction, "TickHold", door.unlockSeconds);
+                Assert.That(door.locked, Is.False);
+                Assert.That(door.IsOpen, Is.True);
+            }
+            finally { InputSystem.RemoveDevice(keyboard); }
         }
 
         private HideSpot MakeHide(bool absolute)
