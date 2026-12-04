@@ -14,7 +14,7 @@ namespace ProjectEcho
         private void Update()
         {
             if (!player.Level.game.CanAct) return;
-            Vector2 look = player.input.Look.ReadValue<Vector2>() * player.tuning.mouseSensitivity;
+            Vector2 look = player.input.Look.ReadValue<Vector2>() * (player.tuning.mouseSensitivity * GameSettings.Sensitivity);
             yaw += look.x;
             pitch = Mathf.Clamp(pitch - look.y, -42, 65);
         }

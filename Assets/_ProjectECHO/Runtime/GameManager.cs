@@ -35,6 +35,12 @@ namespace ProjectEcho
             : spawnProtection > 0 && Captures + armorSaves > 0 ? spawnProtection / Mathf.Max(0.01f, level.rules.spawnProtection) : 0;
         private int armorSaves;
         public int Captures { get; private set; }
+        /// <summary>Số gói dữ liệu mất ở lần bị bắt gần nhất (banner "Bạn đã bị bắt").</summary>
+        public int LastCaptureLost { get; private set; }
+        /// <summary>Lần bị bắt gần nhất được Giáp bảo vệ.</summary>
+        public bool LastCaptureArmored { get; private set; }
+        /// <summary>ESC: UI đóng cửa sổ con (Hiển thị, Điều khiển) trước; trả về true nếu đã xử lý.</summary>
+        public System.Func<bool> BackOverride;
         /// <summary>Kết quả lượt vừa kết thúc (Complete hoặc Failed), dùng cho màn kết quả.</summary>
         public LevelResult LastResult { get; private set; }
         /// <summary>Sao tốt nhất đã lưu của Level hiện tại (0 nếu chưa hoàn thành).</summary>
@@ -66,7 +72,7 @@ namespace ProjectEcho
 
         private void Update()
         {
-            if (level.player.input.Pause.WasPressedThisFrame())
+            if (level.player.input.Pause.WasPressedThisFrame() && !(BackOverride?.Invoke() ?? false))
             {
                 // GDD 2.2.3.1: ESC mở Pause hoặc đóng cửa sổ hiện tại (màn chuẩn bị nhiệm vụ quay về menu chính).
                 if (State.Current == GameState.Briefing) OpenMainMenu();
@@ -181,6 +187,14 @@ namespace ProjectEcho
             SyncCursor();
         }
 
+        /// <summary>Chơi lại ngay với kỹ năng đã xác nhận; nếu cần chọn lại kỹ năng thì dừng ở màn chuẩn bị.</summary>
+        public void Restart()
+        {
+            if (State.Current is not (GameState.Paused or GameState.Complete or GameState.Failed)) return;
+            OpenBriefing();
+            if (CanStart) StartRun();
+        }
+
         public void TogglePause()
         {
             if (State.Current == GameState.Paused) State.Resume();
@@ -225,6 +239,8 @@ namespace ProjectEcho
             bool transmitting = Mission.Relay == RelayState.Transmitting;
             bool delivered = Mission.Relay == RelayState.Complete;
             int lost = Mission.ApplyCapture(armored, count => Random.Range(0, count)).Count;
+            LastCaptureLost = lost;
+            LastCaptureArmored = armored;
             // GDD 2.5.5 trường hợp 1: có Giáp thì không tính là bị Hunter bắt.
             if (!armored) Captures++;
             else armorSaves++;
