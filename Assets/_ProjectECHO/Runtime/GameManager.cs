@@ -47,6 +47,10 @@ namespace ProjectEcho
         public int BestStars => profile.completed.Find(entry => entry != null && entry.id == level.rules.levelId)?.bestStars ?? 0;
         /// <summary>Tổng xu trong hồ sơ.</summary>
         public int Coins => profile.coins;
+        /// <summary>Số Level đã hoàn thành ít nhất một lần.</summary>
+        public int CompletedLevels => profile.completed.FindAll(entry => entry != null && entry.bestStars > 0).Count;
+        /// <summary>Số vật phẩm cốt truyện đã từng nhặt.</summary>
+        public int LoreCount => profile.lore.Count;
         private SaveSystem save;
         private SaveProfile profile;
         private float captureRemaining;
@@ -92,6 +96,7 @@ namespace ProjectEcho
             {
                 LastResult = LevelResult.Evaluate(false, 0, level.rules.timeLimit, Captures);
                 State.MoveTo(GameState.Failed);
+                if (loreDirty) Persist();
                 SyncCursor();
                 return;
             }
@@ -138,10 +143,37 @@ namespace ProjectEcho
         public void OpenMainMenu()
         {
             if (!State.MoveTo(GameState.MainMenu)) return;
+            if (loreDirty) Persist(); // rời lượt giữa chừng vẫn giữ dữ liệu cốt truyện đã đọc
             Selected = IsUnlocked(Confirmed) ? Confirmed : Skill.None;
             NeedsSkillConfirmation = false;
             SyncCursor();
         }
+
+        /// <summary>Kỹ năng đã mua nâng cấp (GDD 4.1.7).</summary>
+        public bool IsUpgraded(Skill skill) => SaveSystem.IsValidSkill(skill) && profile.upgrades.Contains(skill);
+
+        /// <summary>Lý do chưa mua được nâng cấp, null nếu mua được. Chỉ mua ở sảnh/chuẩn bị, không mua giữa lượt.</summary>
+        public string UpgradeBlocker(Skill skill) =>
+            !SaveSystem.IsValidSkill(skill) ? "Kỹ năng không hợp lệ."
+            : IsUpgraded(skill) ? "Đã nâng cấp tối đa."
+            : !IsUnlocked(skill) ? "Kỹ năng chưa mở khóa."
+            : IsRunning || State.Current == GameState.Paused ? "Không nâng cấp trong lúc chơi."
+            : profile.coins < level.player.tuning.upgradePrice ? $"Cần {level.player.tuning.upgradePrice} xu, đang có {profile.coins} xu."
+            : null;
+
+        /// <summary>Mua bậc nâng cấp bằng xu (GDD 4.1.7) và lưu hồ sơ ngay.</summary>
+        public bool BuyUpgrade(Skill skill)
+        {
+            if (UpgradeBlocker(skill) != null) return false;
+            profile.coins -= level.player.tuning.upgradePrice;
+            profile.upgrades.Add(skill);
+            Persist();
+            return true;
+        }
+
+        /// <summary>Dữ liệu cốt truyện đã từng nhặt (theo ID), giữ qua các lượt.</summary>
+        public bool HasLore(string id) => !string.IsNullOrWhiteSpace(id) && profile.lore.Contains(id);
+        private bool loreDirty;
 
         public bool IsUnlocked(Skill skill) => SaveSystem.IsValidSkill(skill) &&
             (profile.unlocked.Contains(skill) || (level.rules.playtestSkills != null && System.Array.IndexOf(level.rules.playtestSkills, skill) >= 0));
@@ -191,6 +223,7 @@ namespace ProjectEcho
         public void Restart()
         {
             if (State.Current is not (GameState.Paused or GameState.Complete or GameState.Failed)) return;
+            if (loreDirty) Persist();
             OpenBriefing();
             if (CanStart) StartRun();
         }
@@ -206,6 +239,11 @@ namespace ProjectEcho
         {
             int previousThreat = Mission.Threat;
             if (!CanAct || !Mission.Collect(id, category, label, snippet)) return false;
+            if (!string.IsNullOrWhiteSpace(id) && !profile.lore.Contains(id))
+            {
+                profile.lore.Add(id);
+                loreDirty = true;
+            }
             EvidenceReadout = $"{DataPickup.CategoryName(category)} · {label ?? DataPickup.CategoryName(category)}";
             if (!string.IsNullOrWhiteSpace(snippet)) EvidenceReadout += "\n" + snippet;
             evidenceReadoutRemaining = level.rules.evidenceReadoutSeconds;
@@ -292,6 +330,7 @@ namespace ProjectEcho
 
         private void Persist()
         {
+            loreDirty = false;
             SaveFailed = !save.Save(profile);
             if (SaveFailed) Notify("Không lưu được hồ sơ. Tiến trình mở khóa có thể không được giữ.", 6);
         }
@@ -318,6 +357,11 @@ namespace ProjectEcho
 #else
             Application.Quit();
 #endif
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (loreDirty) Persist();
         }
 
         private void OnDisable()
