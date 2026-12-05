@@ -1,6 +1,6 @@
 {
     "name": "Echo.PlayMode.Tests",
     "rootNamespace": "ProjectEcho.Tests",
-    "references": ["Echo.Runtime", "Unity.Cinemachine", "Unity.InputSystem", "Unity.AI.Navigation"],
+    "references": ["Echo.Runtime", "Unity.Cinemachine", "Unity.InputSystem", "Unity.AI.Navigation", "UnityEngine.UI"],
     "optionalUnityReferences": ["TestAssemblies"]
 }
