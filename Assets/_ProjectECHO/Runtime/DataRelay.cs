@@ -23,6 +23,7 @@ namespace ProjectEcho
         };
 
         public override void Interact(PlayerController player) => player.Level.game.BeginRelay();
+        public override TayGesture GestureFor(PlayerController player) => TayGesture.PushButton;
 
         public void SetStage(MissionStage value)
         {

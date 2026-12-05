@@ -239,6 +239,7 @@ namespace ProjectEcho
                 SupportDevice.Spawn(level, player.tuning, SelectedItem, start, direction * player.tuning.throwSpeed + Vector3.up * player.tuning.throwLift);
             }
             inventory.Use(SelectedItem);
+            player.Perform(SelectedItem == SupportItem.Emp ? TayGesture.PlaceMine : TayGesture.Throw);
             level.game.Notify(SelectedItem == SupportItem.Emp
                 ? $"Đã đặt EMP Mine. Hunter đi qua trong {player.tuning.empRadius:0} m sẽ chậm {(1 - player.tuning.empSlow) * 100:0}% trong {player.tuning.empSeconds:0} s."
                 : $"Đã ném {ItemName(SelectedItem)}.", 2.5f);

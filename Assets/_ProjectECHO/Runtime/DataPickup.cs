@@ -21,6 +21,7 @@ namespace ProjectEcho
         /// <summary>GDD 4.5.4: vật phẩm nằm trong tủ, ngăn kéo hoặc hộp thì phải mở vật chứa trước.</summary>
         public ContainerInteractable Container => GetComponentInParent<ContainerInteractable>(true);
         public override bool Available => Container is not { IsOpen: false };
+        public override TayGesture GestureFor(PlayerController player) => PickGesture(player);
 
         public override void Interact(PlayerController player)
         {

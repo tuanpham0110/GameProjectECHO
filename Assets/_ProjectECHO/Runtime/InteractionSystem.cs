@@ -22,7 +22,7 @@ namespace ProjectEcho
             else
             {
                 ResetHold();
-                if (player.input.Interact.WasPressedThisFrame()) Target?.Interact(player);
+                if (player.input.Interact.WasPressedThisFrame() && Target != null) Use(Target);
             }
             if (player.input.Hide.WasPressedThisFrame()) NearbyHide?.Interact(player);
         }
@@ -43,13 +43,20 @@ namespace ProjectEcho
             if (holdTarget == null)
             {
                 holdTarget = Target;
+                player.SetWorking(true);
                 holdTarget.HoldChanged(player, true, false);
             }
             held += delta;
             if (held < Target.HoldSeconds) return;
             var finished = Target;
             EndHold(false);
-            finished.Interact(player);
+            Use(finished);
+        }
+
+        private void Use(Interactable target)
+        {
+            target.Interact(player);
+            player.Perform(target.GestureFor(player));
         }
 
         /// <summary>Hủy lượt giữ đang dở (GDD 4.5.3: hủy thì phải mở khóa lại từ đầu).</summary>
@@ -60,7 +67,9 @@ namespace ProjectEcho
             var target = holdTarget;
             holdTarget = null;
             held = 0;
-            if (target != null) target.HoldChanged(player, false, cancelled);
+            if (target == null) return;
+            player.SetWorking(false);
+            target.HoldChanged(player, false, cancelled);
         }
 
         /// <summary>GDD 4.4.3: vật phẩm nhiệm vụ trong phạm vi tương tác (nhấn F nhặt được) hiện viền sáng.</summary>

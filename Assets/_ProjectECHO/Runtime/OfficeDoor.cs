@@ -37,6 +37,8 @@ namespace ProjectEcho
         public override string Prompt => locked ? unlockSeconds > 0 ? "Giữ để mở khóa cửa" : "Cửa khóa" : IsOpen ? "Đóng cửa" : "Mở cửa";
         public override Vector3 Point => transform.position + Vector3.up;
         public override float HoldSeconds => locked ? unlockSeconds : 0;
+        /// <summary>Cửa khóa không mở khóa được (unlockSeconds = 0) thì TAY không làm động tác mở.</summary>
+        public override TayGesture GestureFor(PlayerController player) => locked ? TayGesture.None : TayGesture.OpenDoor;
         private float openAt;
         private bool unlockedThisRun;
         private Vector3[] closedPositions;

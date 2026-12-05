@@ -24,6 +24,7 @@ namespace ProjectEcho
         public override Vector3 Point => transform.position + Vector3.up * (kind == ContainerKind.Locker ? 1 : 0.6f);
         /// <summary>Đang mở và còn vật phẩm bên trong thì F ưu tiên nhặt vật phẩm, không đóng lại.</summary>
         public override bool Available => !IsOpen || !HoldsItem;
+        public override TayGesture GestureFor(PlayerController player) => TayGesture.OpenDoor;
         public bool HoldsItem => GetComponentsInChildren<DataPickup>(false).Length > 0;
         private bool posed;
         private Vector3 closedPosition;

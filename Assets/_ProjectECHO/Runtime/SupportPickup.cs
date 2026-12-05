@@ -4,6 +4,7 @@ namespace ProjectEcho
     {
         public SupportItem item;
         public override string Prompt => PlayerEquipment.ItemName(item);
+        public override TayGesture GestureFor(PlayerController player) => PickGesture(player);
 
         /// <summary>
         /// Decoy, Smoke Bomb và Giáp dùng chung prefab "Stun Grenade Pickup" (không thêm prefab mới); tô màu riêng để nhận ra.

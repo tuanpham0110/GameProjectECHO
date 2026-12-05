@@ -35,6 +35,11 @@ namespace ProjectEcho
         public bool IsDashing => dashRemaining > 0;
         public Vector3 Eye => transform.position + Vector3.up * (motor.height - 0.22f);
         public string HidePrompt { get; private set; }
+        /// <summary>Đang giữ F cho tương tác có thời gian (mở khóa cửa): hoạt ảnh thao tác lặp.</summary>
+        public bool IsWorking { get; private set; }
+        public float VerticalSpeed => verticalSpeed;
+        /// <summary>Cử chỉ một lần (nhặt, mở cửa, bấm nút, đặt bẫy) để lớp hoạt ảnh phát clip; không ảnh hưởng luật chơi.</summary>
+        public event System.Action<TayGesture> Gestured;
         private void Awake()
         {
             motor = GetComponent<CharacterController>();
@@ -244,8 +249,16 @@ namespace ProjectEcho
                 "    C  Ra";
         }
 
+        public void Perform(TayGesture gesture)
+        {
+            if (gesture != TayGesture.None) Gestured?.Invoke(gesture);
+        }
+
+        public void SetWorking(bool working) => IsWorking = working;
+
         public void OnCaptured()
         {
+            IsWorking = false;
             ClearHiding();
             equipment.OnCaptured();
         }
@@ -254,6 +267,7 @@ namespace ProjectEcho
 
         public void Teleport(Vector3 position, Quaternion rotation)
         {
+            IsWorking = false;
             ClearHiding();
             SetHeight(standingHeight);
             Place(position, rotation);

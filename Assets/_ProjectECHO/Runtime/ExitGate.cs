@@ -30,6 +30,7 @@ namespace ProjectEcho
 
         public bool HasEntered(Vector3 feet) => passage != null && (feet - passage.position).sqrMagnitude < 0.7f * 0.7f;
         public override void Interact(PlayerController player) => player.Level.game.TryExit();
+        public override TayGesture GestureFor(PlayerController player) => TayGesture.PushButton;
 
         /// <summary>
         /// Đủ điều kiện (Relay truyền xong) thì chuyển Locked → Opening; mất điều kiện (bị bắt làm hỏng dữ liệu đã truyền,
