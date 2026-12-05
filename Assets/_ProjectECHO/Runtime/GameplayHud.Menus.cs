@@ -5,7 +5,7 @@ namespace ProjectEcho
 {
     public sealed partial class GameplayHud
     {
-        private enum Overlay { None, Display, Controls }
+        private enum Overlay { None, Display, Controls, Audio, Graphics, Account, Quit, Arc, Shop, Bag, Guide, Service }
 
         private static readonly Skill[] Available = { Skill.BurstSprint, Skill.Dash, Skill.HunterSensor };
         private static readonly Vector2 Top = new(0.5f, 1);
@@ -42,16 +42,28 @@ namespace ProjectEcho
             missionBanner.gameObject.SetActive(false);
             captureBanner.gameObject.SetActive(false);
             firstButton = null;
+            bool lobby = visibleState == GameState.MainMenu;
             if (overHud) Image(Stretched("Shade", menu), new Color(0.004f, 0.02f, 0.028f, 0.62f));
+            else if (lobby || visibleState == GameState.Briefing)
+                LobbyBackdrop(lobby && overlay == Overlay.None ? 0 : 0.72f, lobby && IsSettings(overlay));
             else Backdrop();
             switch (overlay)
             {
                 case Overlay.Display: BuildDisplay(); break;
                 case Overlay.Controls: BuildControls(); break;
+                case Overlay.Audio: BuildAudio(); break;
+                case Overlay.Graphics: BuildGraphics(); break;
+                case Overlay.Account: BuildAccount(); break;
+                case Overlay.Quit: BuildQuit(); break;
+                case Overlay.Arc: BuildArc(); break;
+                case Overlay.Shop: BuildShop(); break;
+                case Overlay.Bag: BuildBag(); break;
+                case Overlay.Guide: BuildGuide(); break;
+                case Overlay.Service: BuildService(); break;
                 default:
                     switch (visibleState)
                     {
-                        case GameState.MainMenu: BuildMainMenu(); break;
+                        case GameState.MainMenu: BuildLobby(); break;
                         case GameState.Briefing: BuildBriefing(); break;
                         case GameState.Paused: BuildPause(); break;
                         case GameState.Complete: BuildComplete(); break;
@@ -69,28 +81,19 @@ namespace ProjectEcho
             menuDirty = true;
         }
 
-        /// <summary>ESC hoặc nút đóng: rời bảng Hiển thị/Điều khiển về menu trước đó.</summary>
+        private static bool IsSettings(Overlay value) => value is Overlay.Audio or Overlay.Display or Overlay.Graphics or Overlay.Controls or Overlay.Account;
+
+        /// <summary>ESC hoặc nút đóng/BACK: hộp thoại (Thoát, dịch vụ) về màn đã mở nó; các màn khác về menu gốc.</summary>
         private bool CloseOverlay()
         {
             if (overlay == Overlay.None) return false;
-            overlay = Overlay.None;
+            overlay = overlay is Overlay.Quit or Overlay.Service ? returnTo : Overlay.None;
+            returnTo = Overlay.None;
             menuDirty = true;
             return true;
         }
 
         // ------------------------------------------------------------------------------------------------- Màn hình
-
-        private void BuildMainMenu()
-        {
-            var card = Card(new Vector2(900, 620), "PROJECT ECHO", cyan, 440, 32);
-            Label(card, Top, new Vector2(0, -106), new Vector2(800, 44), game.level.rules.displayName.ToUpperInvariant(), 32, ink, TextAnchor.MiddleCenter, true);
-            Label(card, Top, new Vector2(0, -150), new Vector2(800, 30),
-                $"Kỷ lục {Stars(game.BestStars)}   ·   {game.Coins} xu", 20, cyan, TextAnchor.MiddleCenter);
-            AddButton(card, Top, new Vector2(0, -250), ButtonSize, "BẮT ĐẦU", "play", true, game.OpenBriefing);
-            AddButton(card, Top, new Vector2(0, -345), ButtonSize, "HIỂN THỊ", "monitor", false, () => OpenOverlay(Overlay.Display));
-            AddButton(card, Top, new Vector2(0, -440), ButtonSize, "ĐIỀU KHIỂN", "keyboard", false, () => OpenOverlay(Overlay.Controls));
-            AddButton(card, Top, new Vector2(0, -535), ButtonSize, "THOÁT GAME", "exit", false, game.Quit);
-        }
 
         private void BuildBriefing()
         {
@@ -120,7 +123,7 @@ namespace ProjectEcho
                 skillButtons[i] = button;
                 skillIcons[i] = Sprite(Rect("Icon", rect, Top, new Vector2(0, -46), Vector2.one * 54), UiArt.Icon(SkillIcon(choice)), ink);
                 skillNames[i] = Label(rect, Top, new Vector2(0, -96), new Vector2(400, 30), SkillLabel(choice).ToUpperInvariant(), 22, ink, TextAnchor.MiddleCenter, true);
-                var info = Label(rect, Top, new Vector2(0, -132), new Vector2(390, 40), SkillDescription(choice, game.level.player.tuning), 15, muted, TextAnchor.MiddleCenter);
+                var info = Label(rect, Top, new Vector2(0, -132), new Vector2(390, 40), SkillDescription(choice, game.level.player.tuning, game.IsUpgraded(choice)), 15, muted, TextAnchor.MiddleCenter);
                 info.horizontalOverflow = HorizontalWrapMode.Wrap;
                 skillStatus[i] = Label(rect, Top, new Vector2(0, -170), new Vector2(400, 24), "", 15, cyan, TextAnchor.MiddleCenter, true);
             }
@@ -146,6 +149,7 @@ namespace ProjectEcho
                 skillNames[i].color = unlocked ? ink : muted;
                 skillFrames[i].color = choosing ? orange : equipped ? cyan : unlocked ? new Color(cyan.r, cyan.g, cyan.b, 0.45f) : new Color(0.5f, 0.6f, 0.65f, 0.3f);
                 skillStatus[i].text = !unlocked ? $"KHÓA · mở {UnlockCondition(value)}" : choosing ? "ĐANG CHỌN · CẦN XÁC NHẬN" : equipped ? "✓ ĐÃ TRANG BỊ" : "BẤM ĐỂ CHỌN";
+                if (unlocked && game.IsUpgraded(value)) skillStatus[i].text += "  ·  CẤP 2";
                 skillStatus[i].color = !unlocked ? muted : choosing ? orange : equipped ? cyan : muted;
             }
             briefingSelection.text = game.Confirmed == Skill.None
@@ -365,7 +369,9 @@ namespace ProjectEcho
 
         private RectTransform SettingsPanel(string icon, string title)
         {
-            var panel = Rect(title, menu, Center, Vector2.zero, new Vector2(1184, 756));
+            bool tabs = visibleState == GameState.MainMenu;
+            if (tabs) SettingsTabColumn();
+            var panel = Rect(title, menu, Center, new Vector2(tabs ? 150 : 0, 0), new Vector2(1184, 756));
             Sprite(panel, UiArt.Panel, new Color(0.02f, 0.085f, 0.1f, 1), 4);
             Sprite(Stretched("Edge", panel), UiArt.Frame, new Color(cyan.r, cyan.g, cyan.b, 0.85f), 4);
             Sprite(Rect("Icon", panel, TopLeft, new Vector2(72, -62), Vector2.one * 48), UiArt.Icon(icon), ink);
@@ -649,11 +655,11 @@ namespace ProjectEcho
             : $"0 sao  ·  Hết giờ nên không nhận sao và xu.\nBị bắt {result.Captures} lần  ·  Tổng {totalCoins} xu";
 
         /// <summary>Tác dụng và giới hạn lấy từ PlayerTuning để chữ luôn khớp thông số thật.</summary>
-        private static string SkillDescription(Skill value, PlayerTuning tuning) => value switch
+        private static string SkillDescription(Skill value, PlayerTuning tuning, bool upgraded = false) => value switch
         {
-            Skill.BurstSprint => $"Tăng tốc ×{tuning.burstMultiplier:0.##} trong {tuning.burstDuration:0.#} s, hồi {tuning.burstCooldown:0} s",
-            Skill.Dash => $"Lướt {tuning.dashDistance:0.#} m qua vật cản thấp, hồi {tuning.dashCooldown:0} s",
-            _ => $"Định vị Hunter trong {tuning.sensorRange:0} m, {tuning.sensorDuration:0.#} s, hồi {tuning.sensorCooldown:0} s"
+            Skill.BurstSprint => $"Tăng tốc ×{tuning.burstMultiplier:0.##} trong {tuning.BurstDuration(upgraded):0.#} s, hồi {tuning.BurstCooldown(upgraded):0} s",
+            Skill.Dash => $"Lướt {tuning.DashDistance(upgraded):0.#} m qua vật cản thấp, hồi {tuning.DashCooldown(upgraded):0} s",
+            _ => $"Định vị Hunter trong {tuning.SensorRange(upgraded):0} m, {tuning.SensorDuration(upgraded):0.#} s, hồi {tuning.SensorCooldown(upgraded):0} s"
         };
 
         /// <summary>Mốc mở khóa đề xuất (Gameplay Specification mục 2, GDD Draft 8).</summary>
