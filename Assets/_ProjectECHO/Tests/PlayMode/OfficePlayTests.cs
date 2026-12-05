@@ -245,10 +245,61 @@ namespace ProjectEcho.Tests
             Assert.That(game.LastResult.Captures, Is.EqualTo(1));
             Assert.That(game.LastResult.Stars, Is.EqualTo(2));
             var saved = new SaveSystem(saveDirectory).Load();
-            Assert.That(saved.version, Is.EqualTo(2));
+            Assert.That(saved.version, Is.EqualTo(SaveSystem.CurrentVersion));
             Assert.That(saved.completed.Find(record => record.id == rules.levelId).bestStars, Is.EqualTo(3), "Giữ kết quả tốt nhất.");
             Assert.That(saved.coins, Is.EqualTo(first.Coins + game.LastResult.Coins));
             Assert.That(GameplayHud.Stars(game.LastResult.Stars), Is.EqualTo("★★☆"));
+        }
+
+        /// <summary>GDD 4.1.7: nâng cấp mua bằng xu, một lần mỗi kỹ năng, lưu hồ sơ và đổi thông số khi chơi.</summary>
+        [Test] public void UpgradeCostsCoinsPersistsAndShortensDashCooldown()
+        {
+            rules.playtestSkills = new[] { Skill.Dash };
+            Assert.That(game.UpgradeBlocker(Skill.Dash), Does.Contain("400"), "Chưa có xu.");
+            Assert.That(game.BuyUpgrade(Skill.Dash), Is.False);
+            Assert.That(game.UpgradeBlocker(Skill.HunterSensor), Is.EqualTo("Kỹ năng chưa mở khóa."));
+            StartRun(Skill.Dash);
+            WinRun();
+            int coins = game.Coins;
+            Assert.That(coins, Is.GreaterThanOrEqualTo(tuning.upgradePrice));
+            Assert.That(game.BuyUpgrade(Skill.Dash), Is.True);
+            Assert.That(game.Coins, Is.EqualTo(coins - tuning.upgradePrice));
+            Assert.That(game.IsUpgraded(Skill.Dash), Is.True);
+            Assert.That(game.BuyUpgrade(Skill.Dash), Is.False, "Chỉ một bậc nâng cấp.");
+            var saved = new SaveSystem(saveDirectory).Load();
+            Assert.That(saved.upgrades, Is.EqualTo(new[] { Skill.Dash }));
+            Assert.That(saved.coins, Is.EqualTo(coins - tuning.upgradePrice));
+
+            StartRun(Skill.Dash);
+            Assert.That(game.UpgradeBlocker(Skill.Dash), Is.Not.Null);
+            var floor = Child("Floor", new Vector3(0, -0.1f, 6)).AddComponent<BoxCollider>();
+            floor.size = new Vector3(20, 0.2f, 20);
+            var motor = player.GetComponent<CharacterController>();
+            motor.center = Vector3.up * (motor.height * 0.5f);
+            Physics.SyncTransforms();
+            player.ApplyMovement(Vector3.down * 0.2f);
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.IsDashing, Is.True);
+            Assert.That(player.equipment.SkillSeconds, Is.EqualTo(tuning.dashCooldownUpgraded));
+        }
+
+        /// <summary>Dữ liệu cốt truyện đã nhặt được giữ cả khi lượt thất bại hoặc rời lượt giữa chừng.</summary>
+        [Test] public void LoreSurvivesFailedAndAbandonedRuns()
+        {
+            StartRun();
+            Assert.That(game.Collect("lore-a"), Is.True);
+            game.Step(rules.timeLimit);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Failed));
+            Assert.That(new SaveSystem(saveDirectory).Load().lore, Is.EqualTo(new[] { "lore-a" }));
+
+            StartRun();
+            Assert.That(game.Collect("lore-b"), Is.True);
+            game.TogglePause();
+            game.OpenMainMenu();
+            Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu));
+            Assert.That(game.HasLore("lore-b"), Is.True);
+            Assert.That(new SaveSystem(saveDirectory).Load().lore, Is.EqualTo(new[] { "lore-a", "lore-b" }));
+            Assert.That(game.LoreCount, Is.EqualTo(2));
         }
 
         [Test] public void TimeoutGivesZeroStarsAndNoCoins()

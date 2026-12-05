@@ -151,7 +151,7 @@ namespace ProjectEcho.Tests
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         }
 
-        [Test] public void VersionTwoProfileKeepsStarsAndCoins()
+        [Test] public void CurrentProfileKeepsStarsAndCoins()
         {
             string directory = Path.Combine(Application.temporaryCachePath, "echo-audit-" + Guid.NewGuid());
             var save = new SaveSystem(directory);
@@ -161,11 +161,59 @@ namespace ProjectEcho.Tests
                 profile.completed.Add(new LevelRecord { id = "office-01", bestRemaining = 300, bestStars = 3 });
                 Assert.That(save.Save(profile), Is.True);
                 var loaded = save.Load();
-                Assert.That(loaded.version, Is.EqualTo(2));
+                Assert.That(loaded.version, Is.EqualTo(SaveSystem.CurrentVersion));
                 Assert.That(loaded.coins, Is.EqualTo(1234));
                 Assert.That(loaded.completed[0].bestStars, Is.EqualTo(3));
             }
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+        }
+
+        /// <summary>v2 → v3: hồ sơ cũ chưa có nâng cấp/cốt truyện; danh sách bẩn được làm sạch, giữ thứ tự.</summary>
+        [Test] public void VersionTwoProfileMigratesToVersionThreeAndCleansLists()
+        {
+            string directory = Path.Combine(Application.temporaryCachePath, "echo-audit-" + Guid.NewGuid());
+            try
+            {
+                Directory.CreateDirectory(directory);
+                string file = Path.Combine(directory, "echo-profile.json");
+                File.WriteAllText(file, "{\"version\":2,\"completed\":[{\"id\":\"office-01\",\"bestRemaining\":300.0,\"bestStars\":2}],\"unlocked\":[1],\"lastSkill\":1,\"coins\":650}");
+                var loaded = new SaveSystem(directory).Load();
+                Assert.That(loaded.version, Is.EqualTo(3));
+                Assert.That(loaded.coins, Is.EqualTo(650));
+                Assert.That(loaded.upgrades, Is.Empty);
+                Assert.That(loaded.lore, Is.Empty);
+
+                File.WriteAllText(file, "{\"version\":3,\"upgrades\":[0,2,2,9,3],\"lore\":[\"b\",\"\",\"a\",\"b\"]}");
+                loaded = new SaveSystem(directory).Load();
+                Assert.That(loaded.upgrades, Is.EqualTo(new[] { Skill.Dash, Skill.HunterSensor }));
+                Assert.That(loaded.lore, Is.EqualTo(new[] { "b", "a" }));
+            }
+            finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
+        }
+
+        [Test] public void UpgradedTuningFollowsGddTable()
+        {
+            var tuning = ScriptableObject.CreateInstance<PlayerTuning>();
+            try
+            {
+                Assert.That((tuning.DashCooldown(false), tuning.DashCooldown(true)), Is.EqualTo((40f, 30f)));
+                Assert.That((tuning.DashDistance(false), tuning.DashDistance(true)), Is.EqualTo((3f, 5f)));
+                Assert.That((tuning.BurstDuration(false), tuning.BurstDuration(true)), Is.EqualTo((4f, 8f)));
+                Assert.That((tuning.BurstCooldown(false), tuning.BurstCooldown(true)), Is.EqualTo((25f, 20f)));
+                Assert.That((tuning.SensorDuration(false), tuning.SensorDuration(true)), Is.EqualTo((5f, 10f)));
+                Assert.That((tuning.SensorCooldown(false), tuning.SensorCooldown(true)), Is.EqualTo((30f, 20f)));
+                Assert.That((tuning.SensorRange(false), tuning.SensorRange(true)), Is.EqualTo((15f, 20f)));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(tuning); }
+        }
+
+        [Test] public void CampaignHasFiveGddArcsWithOnlyArcOnePlayable()
+        {
+            Assert.That(Campaign.Arcs.Length, Is.EqualTo(5));
+            Assert.That(Campaign.Arcs[0].name, Is.EqualTo("Khu đô thị"));
+            Assert.That(Campaign.Arcs[4].name, Is.EqualTo("Origin Facility"));
+            Assert.That(Campaign.Lock(Campaign.Arcs[0]), Is.Null);
+            for (int i = 1; i < 5; i++) Assert.That(Campaign.Lock(Campaign.Arcs[i]), Is.Not.Null);
         }
 
         // GDD 4.3.9 / 6.9.5: nhịp tim tăng theo cả khoảng cách và cấp Hunter; nhiễu tăng khi Hunter tiếp cận.
