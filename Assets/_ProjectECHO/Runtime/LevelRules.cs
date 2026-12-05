@@ -12,7 +12,7 @@ namespace ProjectEcho
     public sealed class LevelRules : ScriptableObject
     {
         public string levelId = "office-01";
-        [Tooltip("Tên hiển thị ở menu chính và sảnh chuẩn bị.")] public string displayName = "Office · Level 01";
+        [Tooltip("Tên hiển thị ở menu chính và sảnh chuẩn bị.")] public string displayName = "Office · Level 03";
         [Min(1)] public int requiredData = 6;
         [Min(1)] public float timeLimit = 720;
         [Min(0.1f)] public float relaySeconds = 20;

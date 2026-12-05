@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Office_Level01_Rules
   m_EditorClassIdentifier: Echo.Runtime::ProjectEcho.LevelRules
   levelId: office-01
+  displayName: "Office · Level 03"
   requiredData: 6
   timeLimit: 720
   relaySeconds: 20

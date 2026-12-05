@@ -55,7 +55,7 @@ namespace ProjectEcho
             Shade(Label(menu, TopLeft, new Vector2(250, -186), new Vector2(400, 30), $"ARC {arc.number}", 22, cyan, TextAnchor.MiddleLeft, true));
             Shade(Label(menu, TopLeft, new Vector2(250, -224), new Vector2(400, 44), arc.name, 34, ink, TextAnchor.MiddleLeft, true));
             Shade(Label(menu, TopLeft, new Vector2(250, -264), new Vector2(400, 28),
-                $"Level 1 · {rules.displayName}   {Stars(game.BestStars)}", 18, muted));
+                $"{rules.displayName}   {Stars(game.BestStars)}", 18, muted));
             AddButton(menu, TopLeft, new Vector2(180, -316), new Vector2(240, 54), "ĐỔI ARC", "chevron", false, () => OpenScreen(Overlay.Arc));
 
             // Góc trên phải: xu và hồ sơ (chưa có dịch vụ tài khoản nên là hồ sơ khách lưu trên máy).
