@@ -69,5 +69,35 @@ namespace ProjectEcho
         [Min(0.5f)] public float smokeRadius = 3;
         [Tooltip("Gameplay Specification tr. 32: vùng khói chặn tầm nhìn trong 3–4 giây.")]
         [Min(0.5f)] public float smokeSeconds = 3.5f;
+
+        [Header("Nâng cấp kỹ năng (GDD 4.1.7, cột \"Cơ chế nâng cấp\")")]
+        [Min(0.1f)] public float dashDistanceUpgraded = 5;
+        [Min(0)] public float dashCooldownUpgraded = 30;
+        [Min(0.1f)] public float burstDurationUpgraded = 8;
+        [Min(0)] public float burstCooldownUpgraded = 20;
+        [Min(0.1f)] public float sensorDurationUpgraded = 10;
+        [Min(0)] public float sensorCooldownUpgraded = 20;
+        [Min(0.1f)] public float sensorRangeUpgraded = 20;
+        [Tooltip("Giá mỗi bậc nâng cấp (xu). GDD chỉ nói mua bằng xu; giá lấy từ mockup Cửa hàng (UI tr. 24–25).")]
+        [Min(0)] public int upgradePrice = 400;
+
+        public float DashDistance(bool upgraded) => upgraded ? dashDistanceUpgraded : dashDistance;
+        public float DashCooldown(bool upgraded) => upgraded ? dashCooldownUpgraded : dashCooldown;
+        public float BurstDuration(bool upgraded) => upgraded ? burstDurationUpgraded : burstDuration;
+        public float BurstCooldown(bool upgraded) => upgraded ? burstCooldownUpgraded : burstCooldown;
+        public float SensorDuration(bool upgraded) => upgraded ? sensorDurationUpgraded : sensorDuration;
+        public float SensorCooldown(bool upgraded) => upgraded ? sensorCooldownUpgraded : sensorCooldown;
+        public float SensorRange(bool upgraded) => upgraded ? sensorRangeUpgraded : sensorRange;
+
+        /// <summary>Thời gian hiệu lực (0 với Dash tức thời) và hồi chiêu của kỹ năng ở bậc hiện tại.</summary>
+        public float Duration(Skill skill, bool upgraded) => skill switch
+        {
+            Skill.BurstSprint => BurstDuration(upgraded), Skill.HunterSensor => SensorDuration(upgraded), _ => 0
+        };
+
+        public float Cooldown(Skill skill, bool upgraded) => skill switch
+        {
+            Skill.BurstSprint => BurstCooldown(upgraded), Skill.Dash => DashCooldown(upgraded), Skill.HunterSensor => SensorCooldown(upgraded), _ => 0
+        };
     }
 }
