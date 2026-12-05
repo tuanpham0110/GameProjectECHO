@@ -89,30 +89,49 @@ namespace ProjectEcho.Tests
 
         [Test] public void CharacterPrefabsUseTheAuthoredFbxAndHunterAnimation()
         {
-            var tayModel = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayModelPath);
+            var tayModel = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayRigPath);
             var hunterModel = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.HunterModelPath);
             Assert.That(tayModel, Is.Not.Null);
             Assert.That(hunterModel, Is.Not.Null);
-            Assert.That(tayModel.GetComponentsInChildren<MeshFilter>(true).Length, Is.GreaterThan(0));
+            Assert.That(tayModel.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, Is.GreaterThan(0));
             Assert.That(hunterModel.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, Is.GreaterThan(0));
             var tay = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/TAY.prefab");
             var hunter = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/Hunter.prefab");
-            var tayAvatar = tay.GetComponentInChildren<TayAvatar>(true);
+            var tayDriver = tay.GetComponentInChildren<TayAnimator>(true);
             var hunterAvatar = hunter.GetComponentInChildren<HunterAvatar>(true);
-            Assert.That(tayAvatar, Is.Not.Null);
+            Assert.That(tayDriver, Is.Not.Null);
+            Assert.That(tay.GetComponentInChildren<TayAvatar>(true), Is.Null, "The rigged model replaces the procedural fallback.");
             Assert.That(hunterAvatar, Is.Not.Null);
-            Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(tayAvatar.model.gameObject), Is.EqualTo(tayModel));
+            Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(tayDriver.animator.gameObject), Is.EqualTo(tayModel));
+            Assert.That(tayDriver.animator.avatar, Is.Not.Null);
+            Assert.That(tayDriver.animator.avatar.isHuman, Is.True);
+            Assert.That(tayDriver.animator.applyRootMotion, Is.False);
+            var tayController = tayDriver.animator.runtimeAnimatorController as AnimatorController;
+            Assert.That(tayController, Is.EqualTo(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(CharacterModels.TayControllerPath)));
+            Assert.That(tayController.layers.Length, Is.EqualTo(3));
+            foreach (var state in new[] { TayAnimator.Locomotion, TayAnimator.Crouch, TayAnimator.JumpAir, TayAnimator.Land, TayAnimator.StandUp })
+                Assert.That(tayController.layers[0].stateMachine.states.Any(s => s.state.name == state), Is.True, state);
+            foreach (var layer in new[] { TayAnimator.FullLayer, TayAnimator.UpperLayer })
+                foreach (var state in new[] { TayAnimator.Empty, "PickLow", "PickHigh", "OpenDoor", "PushButton", "PlaceMine", TayAnimator.Unlock })
+                    Assert.That(tayController.layers[layer].stateMachine.states.Any(s => s.state.name == state && (s.state.motion != null || state == TayAnimator.Empty)),
+                        Is.True, $"layer {layer} {state}");
+            Assert.That(tayController.layers[TayAnimator.UpperLayer].avatarMask, Is.Not.Null);
+            foreach (var clip in tayController.animationClips)
+                Assert.That(clip.humanMotion, Is.True, clip.name);
             var animator = hunterAvatar.animator;
             Assert.That(animator, Is.Not.Null);
             Assert.That(animator.applyRootMotion, Is.False);
             Assert.That(animator.avatar, Is.Not.Null);
             Assert.That(animator.runtimeAnimatorController, Is.EqualTo(AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(CharacterModels.HunterControllerPath)));
-            foreach (string name in new[] { "Idle", "Walk" })
+            foreach (string name in new[] { "Idle", "Walk", "Run" })
             {
-                var clip = animator.runtimeAnimatorController.animationClips.Single(c => c.name == name);
+                var clip = animator.runtimeAnimatorController.animationClips.First(c => c.name == name);
                 Assert.That(AssetDatabase.GetAssetPath(clip), Is.EqualTo(CharacterModels.HunterModelPath));
                 Assert.That(clip.isLooping, Is.True);
             }
+            foreach (string name in new[] { HunterAvatar.Prowl, HunterAvatar.LookLow, HunterAvatar.Expose, HunterAvatar.Smash, HunterAvatar.Stunned, HunterAvatar.Capture })
+                Assert.That(animator.runtimeAnimatorController is AnimatorController c && c.layers[0].stateMachine.states.Any(s => s.state.name == name), Is.True, name);
+            Assert.That(hunterAvatar.runClipSpeed, Is.GreaterThan(hunterAvatar.clipSpeed));
         }
 
         [TestCase(OfficeLevelTools.ScenePath)] [TestCase(OfficeLevelTools.SandboxPath)]
