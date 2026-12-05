@@ -336,7 +336,7 @@ namespace ProjectEcho
             Label(card, Top, new Vector2(0, -50), new Vector2(240, 40), "TAY", 34, ink, TextAnchor.MiddleCenter, true);
             Label(card, Top, new Vector2(0, -90), new Vector2(240, 30), "Điều tra viên", 20, cyan, TextAnchor.MiddleCenter);
             Sprite(Rect("Icon", card, Center, new Vector2(0, 20), Vector2.one * 120), UiArt.Icon("hex"), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            var note = Label(card, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(230, 150), "Bộ mặc định.\nChưa có xem trước 3D trong menu.", 16, muted, TextAnchor.MiddleCenter);
+            var note = Label(card, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(230, 150), "Bộ trang phục mặc định.", 16, muted, TextAnchor.MiddleCenter);
             note.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -348,8 +348,8 @@ namespace ProjectEcho
             var badge = Panel(owned, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(240, 50), new Color(0.01f, 0.03f, 0.04f, 1), cyan, 4);
             Label(badge, Center, Vector2.zero, new Vector2(230, 44), "ĐÃ SỞ HỮU · ĐANG MẶC", 18, cyan, TextAnchor.MiddleCenter, true);
             var note = Label(panel, Top, new Vector2(240, -200), new Vector2(560, 240),
-                "Mua lẻ và mua theo bộ chưa mở: dự án chưa có model hay texture trang phục nào khác ngoài bộ mặc định, " +
-                "nên cửa hàng không bán món nào để tránh nhận xu mà không đổi được ngoại hình.", 19, muted, TextAnchor.UpperLeft);
+                "TAY dùng bộ trang phục mặc định. Trang phục không ảnh hưởng gameplay và không nằm trong phạm vi bản này, " +
+                "nên cửa hàng chỉ bán nâng cấp kỹ năng.", 19, muted, TextAnchor.UpperLeft);
             note.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -457,8 +457,8 @@ namespace ProjectEcho
             var card = Card(new Vector2(1000, 480), serviceTitle ?? "DỊCH VỤ", orange, 420, 30);
             Sprite(Rect("Warning", card, Top, new Vector2(0, -140), Vector2.one * 80), UiArt.Icon("warning"), orange);
             var text = Label(card, Top, new Vector2(0, -260), new Vector2(880, 120),
-                "Chức năng này cần máy chủ trực tuyến (tài khoản, đồng bộ dữ liệu, bài viết hoặc thư) nhưng dự án chưa cấu hình dịch vụ nào. " +
-                "Bản dựng hiện tại chơi ngoại tuyến, hồ sơ lưu trên máy.", 20, ink, TextAnchor.MiddleCenter);
+                "Tính năng trực tuyến (tài khoản, diễn đàn, hòm thư) không nằm trong phạm vi dự án. " +
+                "Game chơi ngoại tuyến, hồ sơ lưu trên máy.", 20, ink, TextAnchor.MiddleCenter);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             AddButton(card, Top, new Vector2(0, -400), ButtonSize, "ĐÓNG", "close", true, () => CloseOverlay());
         }
@@ -518,9 +518,9 @@ namespace ProjectEcho
         {
             var panel = SettingsPanel("signal", "Âm Thanh");
             SliderRow(panel, -170, "Âm thanh tổng", pending.master, v => pending.master = v);
-            SliderRow(panel, -270, "Nhạc nền", pending.music, v => pending.music = v, "Chưa có nhạc nền trong dự án");
+            SliderRow(panel, -270, "Nhạc nền", pending.music, v => pending.music = v, "Bổ sung ở khâu hậu kỳ");
             SliderRow(panel, -370, "Hiệu ứng", pending.effects, v => pending.effects = v);
-            SliderRow(panel, -470, "Lời thoại", pending.voice, v => pending.voice = v, "Chưa có lời thoại trong dự án");
+            SliderRow(panel, -470, "Lời thoại", pending.voice, v => pending.voice = v, "Bổ sung ở khâu hậu kỳ (ít lời thoại)");
             Label(panel, TopLeft, new Vector2(245, -570), new Vector2(400, 40), "Tắt tiếng", 24, ink);
             AddCycler(panel, new Vector2(875, -570), () => pending.mute ? "BẬT" : "TẮT", () => pending.mute = !pending.mute);
             SettingsFooter(panel, () =>
@@ -579,8 +579,8 @@ namespace ProjectEcho
             SetInteractable(password, false);
             SetInteractable(logout, false);
             var note = Label(panel, TopLeft, new Vector2(592, -540), new Vector2(1060, 90),
-                "Đăng nhập, đăng ký, đổi mật khẩu và đăng xuất cần máy chủ tài khoản. Dự án chưa cấu hình dịch vụ này nên các nút bị khóa; " +
-                "tiến trình (xu, sao, nâng cấp, vật phẩm cốt truyện) vẫn được lưu trên máy.", 18, orange, TextAnchor.MiddleCenter);
+                "Tài khoản trực tuyến không nằm trong phạm vi dự án nên các nút này bị khóa. " +
+                "Tiến trình (xu, sao, nâng cấp, vật phẩm cốt truyện) được lưu trên máy.", 18, orange, TextAnchor.MiddleCenter);
             note.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
