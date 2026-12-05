@@ -429,6 +429,7 @@ namespace ProjectEcho.Editor
             output.farClipPlane = 95;
             output.clearFlags = CameraClearFlags.SolidColor;
             output.backgroundColor = new Color(0.032f, 0.055f, 0.076f);
+            OfficeLighting.ConfigureCamera(output);
             camera.AddComponent<AudioListener>();
             camera.AddComponent<CinemachineBrain>();
             var rig = Node("Cinemachine TAY", root).gameObject.AddComponent<CinemachineCamera>();

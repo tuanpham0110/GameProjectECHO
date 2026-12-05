@@ -238,6 +238,7 @@ namespace ProjectEcho.Editor
             int colliders = BuildCollision(instance, layout, target);
             BuildBoundary(environment, layout);
             ApplyInteriorLighting();
+            OfficeLighting.Apply(environment, instance);
             Debug.Log($"Project ECHO: Gắn {model.name} ({instance.GetComponentsInChildren<MeshFilter>(true).Length} mesh), sinh {colliders} MeshCollider và tường biên.");
         }
 
@@ -378,8 +379,7 @@ namespace ProjectEcho.Editor
 
         private static void ApplyInteriorLighting()
         {
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.30f, 0.34f, 0.40f);
+            OfficeLighting.ApplyAmbient();
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.03f, 0.05f, 0.07f);
             RenderSettings.fogMode = FogMode.ExponentialSquared;
