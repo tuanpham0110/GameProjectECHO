@@ -24,6 +24,10 @@ namespace ProjectEcho
         public SupportDevice LuredBy => decoy != null ? decoy : null;
         /// <summary>Số giây Hunter còn mất phương hướng trong khói.</summary>
         public float SmokeRemaining => confused;
+        /// <summary>Đang đứng phá Decoy (để hoạt ảnh đập).</summary>
+        public bool SmashingDecoy => decoy != null && decoyWork > 0;
+        /// <summary>Hunter cúi xuống kiểm tra chỗ nấp tương đối (Spec tr. 19, 35); chỉ dùng cho hoạt ảnh.</summary>
+        public event System.Action HideChecked;
         private SupportDevice decoy;
         private float decoyWork;
         private float decoyTime;
@@ -574,6 +578,7 @@ namespace ProjectEcho
                 (transform.position - spot.outside.position).sqrMagnitude <= profile.captureRange * profile.captureRange &&
                 HunterPerception.IsClear(Eye, spot.outside.position + Vector3.up * profile.eyeHeight, Obstacles))
             {
+                HideChecked?.Invoke();
                 player.ExposeRelativeHide();
                 return;
             }
