@@ -153,8 +153,13 @@ namespace ProjectEcho.Editor
             CheckScene(scene, Office);
             RegisterScene();
             PlayerSettings.bakeCollisionMeshes = true;
-            Directory.CreateDirectory("Builds/Windows");
-            string output = Path.GetFullPath("Builds/Windows/ProjectECHO.exe");
+            // Dòng lệnh: -echoBuildDir <thư mục> để xuất ra thư mục mới (mặc định Builds/Windows).
+            string folder = "Builds/Windows";
+            var args = Environment.GetCommandLineArgs();
+            int flag = Array.IndexOf(args, "-echoBuildDir");
+            if (flag >= 0 && flag + 1 < args.Length) folder = args[flag + 1];
+            Directory.CreateDirectory(folder);
+            string output = Path.GetFullPath(Path.Combine(folder, "ProjectECHO.exe"));
             var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, output, BuildTarget.StandaloneWindows64, BuildOptions.None);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new InvalidOperationException($"Project ECHO: build lỗi ({report.summary.result}).");
