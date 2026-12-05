@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -8,8 +11,9 @@ using UnityEngine;
 namespace ProjectEcho.Editor
 {
     /// <summary>
-    /// Thiết lập import cho model nhân vật trong Art/Characters: TAY là mesh tĩnh xuất từ Blender (không xương, không clip),
-    /// Hunter có rig Generic và clip; vật liệu URP Lit sinh từ material description. Chỉ áp ở lần import đầu để chỉnh tay trong Inspector không bị ghi đè.
+    /// Thiết lập import cho model nhân vật trong Art/Characters (chỉ ở lần import đầu để chỉnh tay trong Inspector không bị ghi đè):
+    /// TAY/Animations: rig Mixamo, Humanoid, mỗi file tự tạo avatar; Hunter: rig Generic (Rigify metarig); mainChar-finalModel: mesh tĩnh.
+    /// Định nghĩa clip (khung hình, loop, root) được áp lại mỗi lần chạy Apply Character Models ở <see cref="CharacterModels"/>.
     /// </summary>
     internal sealed class CharacterModelImport : AssetPostprocessor
     {
@@ -18,6 +22,11 @@ namespace ProjectEcho.Editor
             if (!assetPath.StartsWith(CharacterModels.Folder + "/") || !assetImporter.importSettingsMissing) return;
             var importer = (ModelImporter)assetImporter;
             CharacterModels.ApplyBaseSettings(importer);
+            if (assetPath.StartsWith(CharacterModels.TayAnimationFolder + "/"))
+            {
+                CharacterModels.ApplyTayRig(importer, assetPath == CharacterModels.TayRigPath);
+                return;
+            }
             if (assetPath.StartsWith(CharacterModels.HunterFolder + "/"))
             {
                 // Hunter có xương và clip: rig Generic, clip được đặt tên và loop ở CharacterModels.ConfigureHunterImport.
@@ -36,16 +45,81 @@ namespace ProjectEcho.Editor
     internal static class CharacterModels
     {
         internal const string Folder = OfficeLevelTools.Root + "/Art/Characters";
+        /// <summary>Mesh tĩnh không xương (bản trước khi có rig). Chỉ dùng khi chưa có <see cref="TayRigPath"/>.</summary>
         internal const string TayModelPath = Folder + "/TAY/mainChar-finalModel.fbx";
+        internal const string TayAnimationFolder = Folder + "/TAY/Animations";
+        /// <summary>Model TAY có rig Mixamo (xuất cùng clip đứng yên) dùng làm hình hiển thị; các file clip khác chỉ cấp hoạt ảnh.</summary>
+        internal const string TayRigPath = TayAnimationFolder + "/TAY_Rig_Idle.fbx";
+        internal const string TayControllerPath = OfficeLevelTools.AssetsFolder + "/TAY.controller";
+        internal const string TayUpperMaskPath = OfficeLevelTools.AssetsFolder + "/TAY_UpperBody.mask";
         internal const string HunterFolder = Folder + "/Hunter";
-        internal const string HunterModelPath = HunterFolder + "/Hunter.fbx";
+        /// <summary>Hunter_Locomotion.fbx (bản "7 action"): mesh + Idle/Walk/Run. Hunter.fbx cũ chỉ còn để tham khảo.</summary>
+        internal const string HunterModelPath = HunterFolder + "/Hunter_Locomotion.fbx";
+        /// <summary>Hunter_Actions.fbx (bản "11 action"): clip trạng thái, cùng hệ xương metarig (thiếu đường dẫn ngón chân).</summary>
+        internal const string HunterActionsPath = HunterFolder + "/Hunter_Actions.fbx";
         internal const string HunterControllerPath = OfficeLevelTools.AssetsFolder + "/Hunter.controller";
+        internal const string HunterUpperMaskPath = OfficeLevelTools.AssetsFolder + "/Hunter_UpperBody.mask";
         internal const string Visual = "Visual";
-        /// <summary>Model Blender cao ~1,14 m; Hunter cần cao hơn TAY và khớp agent (1,8 m) nên phóng lên khoảng này.</summary>
+        /// <summary>Hunter cần cao hơn TAY và khớp agent (1,8 m) nên phóng lên khoảng này.</summary>
         internal const float HunterHeight = 2.05f;
-        /// <summary>Tốc độ thân của clip Walk ở tỉ lệ gốc: bàn chân trụ lùi ~0,49 m trong ~0,9 s.</summary>
-        private const float WalkClipSpeed = 0.55f;
-        private const string IdleClip = "Idle", WalkClip = "Walk";
+        private const string IdleClip = "Idle", WalkClip = "Walk", RunClip = "Run";
+
+        /// <summary>Một clip cắt từ một take: khung hình theo fps của file, bakeY = giữ độ cao hông trong tư thế.</summary>
+        internal readonly struct ClipSpec
+        {
+            public readonly string file, name, take;
+            public readonly int first, last;
+            public readonly bool loop, bakeY;
+
+            public ClipSpec(string file, string name, string take, int first, int last, bool loop, bool bakeY = true)
+            {
+                this.file = file;
+                this.name = name;
+                this.take = take;
+                this.first = first;
+                this.last = last;
+                this.loop = loop;
+                this.bakeY = bakeY;
+            }
+        }
+
+        /// <summary>
+        /// Khung hình đo từ đường cong xương (hông, cổ tay) của từng take: bỏ phần đứng chờ đầu/cuối take. JumpAir không giữ Y để
+        /// độ cao do CharacterController quyết định (clip tự nhảy lên 1,6 m sẽ cộng dồn với nhảy vật lý).
+        /// </summary>
+        internal static readonly ClipSpec[] TayClips =
+        {
+            new("TAY_Rig_Idle", "Idle", "dung yen", 0, 250, true),
+            new("TAY_Walk", "Walk", "walk", 0, 35, true),
+            new("TAY_Run", "Run", "mixamo", 0, 22, true),
+            new("TAY_Jump", "JumpAir", "jumpp", 14, 33, false, false),
+            new("TAY_Jump", "Land", "jumpp", 33, 51, false),
+            new("TAY_CrouchIdle", "CrouchIdle", "crouch idle", 0, 81, true),
+            new("TAY_CrouchForward", "CrouchWalk", "crouch forward", 0, 85, true),
+            new("TAY_CrouchForward", "StandUp", "crouch idle to stand", 0, 29, false),
+            new("TAY_PickGround", "PickLow", "pick duoi dat", 24, 156, false),
+            new("TAY_PickWaist", "PickHigh", "pick ngang", 12, 70, false),
+            new("TAY_DoorRelay", "OpenDoor", "open the door", 15, 75, false),
+            new("TAY_DoorRelay", "PushButton", "button relay", 15, 75, false),
+            new("TAY_DoorRelay", "Unlock", "open the door", 15, 75, true),
+            new("TAY_PlaceTrap", "PlaceMine", "datbay", 3, 57, false),
+        };
+
+        internal static readonly ClipSpec[] HunterClips =
+        {
+            new("Hunter_Locomotion", IdleClip, "hunter - idle", -1, -1, true),
+            new("Hunter_Locomotion", WalkClip, "walk - 2", -1, -1, true),
+            new("Hunter_Locomotion", RunClip, "run - 2", -1, -1, true),
+            new("Hunter_Actions", "ProwlIdle", "di chuyen cui | cui", -1, -1, true),
+            new("Hunter_Actions", "Prowl", "san moi", -1, -1, true),
+            new("Hunter_Actions", "LookLow", "cui tim 2", -1, -1, true),
+            new("Hunter_Actions", "Expose", "hit duoi ban", -1, -1, false),
+            new("Hunter_Actions", "Smash", "hit duoi ban", -1, -1, true),
+            new("Hunter_Actions", "Stunned", "hit2", -1, -1, false),
+            new("Hunter_Actions", "Capture", "jump_scary", -1, -1, false),
+            new("Hunter_Actions", "Roar", "gam gu", -1, -1, false),
+            new("Hunter_Actions", "Jolt", "effect trap", -1, -1, false),
+        };
 
         internal static void ApplyBaseSettings(ModelImporter importer)
         {
@@ -62,46 +136,117 @@ namespace ProjectEcho.Editor
             importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
         }
 
+        /// <summary>Mỗi file có số xương khác nhau (41–54) nên tự tạo avatar; chỉ file rig cần vật liệu.</summary>
+        internal static void ApplyTayRig(ModelImporter importer, bool visual)
+        {
+            importer.importAnimation = true;
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.optimizeGameObjects = false;
+            importer.materialImportMode = visual ? ModelImporterMaterialImportMode.ImportViaMaterialDescription : ModelImporterMaterialImportMode.None;
+        }
+
+        /// <summary>So khớp tên take bỏ dấu tiếng Việt và chữ hoa (Blender xuất "Gầm gừ" có thể ở dạng tổ hợp NFD).</summary>
+        internal static string Fold(string text)
+        {
+            var builder = new StringBuilder();
+            foreach (char c in text.Normalize(NormalizationForm.FormD))
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) builder.Append(c);
+            return builder.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant().Replace('đ', 'd').Replace("  ", " ");
+        }
+
+        /// <summary>Áp danh sách clip cho mọi file trong <paramref name="specs"/>. Trả về false nếu thiếu file hoặc take.</summary>
+        private static bool ConfigureClips(string folder, IEnumerable<ClipSpec> specs, bool humanoid)
+        {
+            bool ok = true;
+            foreach (var group in specs.GroupBy(s => s.file))
+            {
+                string path = $"{folder}/{group.Key}.fbx";
+                if (AssetImporter.GetAtPath(path) is not ModelImporter importer)
+                {
+                    Debug.LogWarning($"Project ECHO: Thiếu {path}.");
+                    ok = false;
+                    continue;
+                }
+                bool settings = humanoid
+                    ? importer.animationType != ModelImporterAnimationType.Human || !importer.importAnimation || importer.importLights || importer.importCameras
+                    : importer.animationType != ModelImporterAnimationType.Generic || !importer.importAnimation;
+                if (settings)
+                {
+                    if (humanoid)
+                    {
+                        importer.importLights = importer.importCameras = false;
+                        ApplyTayRig(importer, path == TayRigPath);
+                    }
+                    else
+                    {
+                        importer.animationType = ModelImporterAnimationType.Generic;
+                        importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                        importer.importAnimation = true;
+                        importer.optimizeGameObjects = false;
+                    }
+                    importer.SaveAndReimport();
+                }
+                var clips = new List<ModelImporterClipAnimation>();
+                foreach (var spec in group)
+                {
+                    // defaultClipAnimations trả mảng mới mỗi lần gọi: hai clip cắt từ cùng một take không được dùng chung object.
+                    var takes = importer.defaultClipAnimations;
+                    var take = takes.Where(t => Fold(t.takeName).Contains(spec.take)).OrderBy(t => t.takeName.Length).FirstOrDefault();
+                    if (take == null)
+                    {
+                        Debug.LogWarning($"Project ECHO: {path} không có take '{spec.take}' ({string.Join(", ", takes.Select(t => t.takeName))}).");
+                        ok = false;
+                        continue;
+                    }
+                    take.name = spec.name;
+                    if (spec.first >= 0)
+                    {
+                        take.firstFrame = Mathf.Max(take.firstFrame, spec.first);
+                        take.lastFrame = Mathf.Min(take.lastFrame, spec.last);
+                    }
+                    take.loopTime = spec.loop;
+                    take.loopPose = spec.loop && humanoid;
+                    // Clip tại chỗ (hông gần như không dịch): nướng hướng, XZ vào tư thế; hướng gốc theo thân (Body Orientation) để mọi
+                    // clip cùng nhìn +Z như CharacterController, kể cả take mà người dựng đã xoay nhân vật trong Blender.
+                    take.lockRootRotation = true;
+                    take.keepOriginalOrientation = !humanoid;
+                    take.lockRootPositionXZ = true;
+                    take.keepOriginalPositionXZ = true;
+                    take.lockRootHeightY = spec.bakeY;
+                    take.keepOriginalPositionY = true;
+                    take.heightFromFeet = false;
+                    clips.Add(take);
+                }
+                string Signature(IEnumerable<ModelImporterClipAnimation> list) => string.Join(";", list.Select(c =>
+                    $"{c.name}|{c.takeName}|{c.firstFrame}|{c.lastFrame}|{c.loopTime}|{c.loopPose}|{c.lockRootHeightY}|{c.lockRootRotation}|{c.lockRootPositionXZ}|{c.keepOriginalOrientation}"));
+                if (Signature(importer.clipAnimations) == Signature(clips)) continue;
+                importer.clipAnimations = clips.ToArray();
+                importer.SaveAndReimport();
+            }
+            return ok;
+        }
+
+        internal static bool ConfigureTayImport() => ConfigureClips(TayAnimationFolder, TayClips, true);
+
         /// <summary>
-        /// FBX Hunter có 4 take: "metarig|Hunter - Idle", "metarig|Hunter - Idle.001" (gần như đứng im, bỏ),
-        /// "metarig|Hunter -Walk" và bản trùng "Hunter -Walk". Giữ Idle + Walk, đổi tên, bật loop; vật liệu Blender
-        /// (Material.001 xám, Red) được thay bằng vật liệu dự án để mắt đỏ phát sáng trong văn phòng tối.
+        /// Hunter_Locomotion có Idle/Walk/Run (các take "Walk-1/3", "run-1/3" chỉ 4–6 khung, bỏ); Hunter_Actions cấp clip trạng thái.
+        /// Vật liệu Blender (Material.001 xám, Red) được thay bằng vật liệu dự án để mắt đỏ phát sáng trong văn phòng tối.
         /// </summary>
         internal static bool ConfigureHunterImport()
         {
-            var importer = AssetImporter.GetAtPath(HunterModelPath) as ModelImporter;
-            if (importer == null) return false;
-            bool dirty = false;
-            if (importer.animationType != ModelImporterAnimationType.Generic || !importer.importAnimation)
+            if (AssetImporter.GetAtPath(HunterModelPath) is not ModelImporter importer) return false;
+            if (!ConfigureClips(HunterFolder, HunterClips.Where(c => c.file == "Hunter_Locomotion"), false)) return false;
+            ConfigureClips(HunterFolder, HunterClips.Where(c => c.file == "Hunter_Actions"), false);
+            if (AssetImporter.GetAtPath(HunterActionsPath) is ModelImporter actions && actions.materialImportMode != ModelImporterMaterialImportMode.None)
             {
-                importer.animationType = ModelImporterAnimationType.Generic;
-                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-                importer.importAnimation = true;
-                importer.optimizeGameObjects = false;
-                importer.SaveAndReimport();
-            }
-            if (importer.clipAnimations.Length == 0)
-            {
-                var takes = importer.defaultClipAnimations;
-                ModelImporterClipAnimation Take(string key) =>
-                    takes.Where(t => t.takeName.Contains(key) && !t.takeName.Contains(".001"))
-                        .OrderByDescending(t => t.takeName.StartsWith("metarig")).FirstOrDefault();
-                var idle = Take("Idle");
-                var walk = Take("Walk");
-                if (idle == null || walk == null)
-                {
-                    Debug.LogWarning($"Project ECHO: FBX Hunter thiếu take Idle/Walk ({string.Join(", ", takes.Select(t => t.takeName))}).");
-                    return false;
-                }
-                idle.name = IdleClip;
-                walk.name = WalkClip;
-                idle.loopTime = walk.loopTime = true; // Walk chạy tại chỗ (hông đứng yên) nên không cần root motion
-                importer.clipAnimations = new[] { idle, walk };
-                dirty = true;
+                actions.materialImportMode = ModelImporterMaterialImportMode.None;
+                actions.SaveAndReimport();
             }
             var armor = Paint("Hunter armor", new Color(0.36f, 0.38f, 0.4f), 0, 0.55f, 0.42f);
             var eye = Paint("Hunter visor", new Color(1, 0.19f, 0.11f), 1.8f, 0, 0.26f);
             var map = importer.GetExternalObjectMap();
+            bool dirty = false;
             foreach (var (source, material) in new[] { ("Material.001", armor), ("Red", eye) })
             {
                 var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), source);
@@ -131,25 +276,35 @@ namespace ProjectEcho.Editor
             return material;
         }
 
-        /// <summary>Animator một trạng thái: blend tree Idle(0)↔Walk(1) theo Move, tốc độ phát theo Cadence.</summary>
+        private static Dictionary<string, AnimationClip> Clips(params string[] paths) =>
+            paths.SelectMany(p => AssetDatabase.LoadAllAssetsAtPath(p).OfType<AnimationClip>())
+                .Where(c => !c.name.StartsWith("__preview__"))
+                .GroupBy(c => c.name).ToDictionary(g => g.Key, g => g.First());
+
+        private static Dictionary<string, AnimationClip> TayClipAssets() =>
+            Clips(TayClips.Select(s => $"{TayAnimationFolder}/{s.file}.fbx").Distinct().ToArray());
+
+        // ---------------------------------------------------------------- Hunter controller
+
+        /// <summary>Lớp 0: Locomotion (Idle/Walk/Run theo Move) + trạng thái AI; lớp 1 nửa trên: Roar, Jolt.</summary>
         internal static RuntimeAnimatorController HunterController()
         {
-            var clips = AssetDatabase.LoadAllAssetsAtPath(HunterModelPath).OfType<AnimationClip>().ToArray();
-            var idle = clips.FirstOrDefault(c => c.name == IdleClip);
-            var walk = clips.FirstOrDefault(c => c.name == WalkClip);
-            if (idle == null || walk == null) return null;
+            var clips = Clips(HunterModelPath, HunterActionsPath);
+            if (!clips.TryGetValue(IdleClip, out var idle) || !clips.TryGetValue(WalkClip, out var walk)) return null;
+            clips.TryGetValue(RunClip, out var run);
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(HunterControllerPath);
             if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(HunterControllerPath);
-            ConfigureHunterController(controller, idle, walk);
+            ConfigureHunterController(controller, idle, walk, run, clips, UpperMask(HunterUpperMaskPath, null));
             AssetDatabase.SaveAssets();
             return controller;
         }
 
         // Repair in place: prefabs and scenes must keep both the controller GUID and its existing state references.
-        internal static void ConfigureHunterController(AnimatorController controller, AnimationClip idle, AnimationClip walk)
+        internal static void ConfigureHunterController(AnimatorController controller, AnimationClip idle, AnimationClip walk,
+            AnimationClip run = null, IReadOnlyDictionary<string, AnimationClip> extras = null, AvatarMask upperMask = null)
         {
-            EnsureFloat("Move", 0);
-            EnsureFloat("Cadence", 1);
+            EnsureFloat(controller, "Move", 0);
+            EnsureFloat(controller, "Cadence", 1);
             if (controller.layers.Length == 0) controller.AddLayer("Base Layer");
             var machine = controller.layers[0].stateMachine;
             var state = machine.defaultState;
@@ -157,39 +312,270 @@ namespace ProjectEcho.Editor
                 state = machine.states.Select(child => child.state).FirstOrDefault(candidate => candidate.name == "Locomotion")
                     ?? machine.AddState("Locomotion");
             machine.defaultState = state;
+            var children = new List<ChildMotion>
+            {
+                new() { motion = idle, threshold = 0, timeScale = 1 },
+                new() { motion = walk, threshold = 1, timeScale = 1 }
+            };
+            if (run != null) children.Add(new ChildMotion { motion = run, threshold = 2, timeScale = 1 });
+            Tree(controller, state, "Move", children.ToArray());
+            state.speedParameter = "Cadence";
+            state.speedParameterActive = true;
+            EditorUtility.SetDirty(state);
+            if (extras != null)
+            {
+                AnimationClip Get(string name) => extras.TryGetValue(name, out var clip) ? clip : null;
+                if (Get("Prowl") != null)
+                {
+                    var prowl = State(machine, HunterAvatar.Prowl, null);
+                    Tree(controller, prowl, "Move", new ChildMotion { motion = Get("ProwlIdle") ?? idle, threshold = 0, timeScale = 1 },
+                        new ChildMotion { motion = Get("Prowl"), threshold = 1, timeScale = 1 });
+                    prowl.speedParameter = "Cadence";
+                    prowl.speedParameterActive = true;
+                }
+                foreach (var name in new[] { HunterAvatar.LookLow, HunterAvatar.Expose, HunterAvatar.Smash, HunterAvatar.Stunned, HunterAvatar.Capture })
+                    if (Get(name) != null) State(machine, name, Get(name));
+                if (Get(HunterAvatar.Roar) != null || Get(HunterAvatar.Jolt) != null)
+                {
+                    var upper = Layer(controller, HunterAvatar.UpperLayer, "Upper", upperMask);
+                    upper.defaultState = State(upper, HunterAvatar.Empty, null);
+                    foreach (var name in new[] { HunterAvatar.Roar, HunterAvatar.Jolt })
+                        if (Get(name) != null) State(upper, name, Get(name));
+                }
+            }
+            EditorUtility.SetDirty(machine);
+            EditorUtility.SetDirty(controller);
+        }
+
+        // ---------------------------------------------------------------- TAY controller
+
+        /// <summary>Tốc độ bàn chân tự nhiên (m/s) của clip di chuyển TAY, đo trên rig khi dựng controller.</summary>
+        internal struct TayGait
+        {
+            public float walk, run, crouch;
+        }
+
+        internal static RuntimeAnimatorController TayController(PlayerTuning tuning, out TayGait gait)
+        {
+            gait = default;
+            var clips = TayClipAssets();
+            string[] required = TayClips.Select(s => s.name).ToArray();
+            var missing = required.Where(n => !clips.ContainsKey(n)).ToArray();
+            var rig = AssetDatabase.LoadAssetAtPath<GameObject>(TayRigPath);
+            if (missing.Length > 0 || rig == null)
+            {
+                Debug.LogWarning($"Project ECHO: TAY thiếu clip {string.Join(", ", missing)}; giữ hoạt ảnh thủ tục.");
+                return null;
+            }
+            gait.walk = FootSpeed(rig, clips["Walk"]);
+            gait.run = FootSpeed(rig, clips["Run"]);
+            gait.crouch = FootSpeed(rig, clips["CrouchWalk"]);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(TayControllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(TayControllerPath);
+            ConfigureTayController(controller, clips, tuning, gait, UpperMask(TayUpperMaskPath, rig));
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Project ECHO: TAY.controller — bàn chân Walk {gait.walk:0.00} m/s, Run {gait.run:0.00} m/s, Crouch {gait.crouch:0.00} m/s " +
+                      $"(gameplay {tuning.forwardSpeed}/{tuning.sprintSpeed}/{tuning.crouchSpeed} m/s).");
+            return controller;
+        }
+
+        /// <summary>
+        /// Lớp 0: Locomotion (Idle 0 → Walk → Run theo Speed m/s), Crouch (CrouchIdle → CrouchWalk), JumpAir, Land, StandUp.
+        /// Ngưỡng blend = tốc độ bàn chân đo được của clip nên chân không trượt; nhanh hơn Run/CrouchWalk thì <see cref="TayAnimator"/>
+        /// tăng Cadence. Clip TAY đo được Walk ~0,9 m/s, Run ~2,6 m/s trong khi GDD 4.1.2 cho đi 3,5 m/s, chạy nhanh 5 m/s: ở tốc độ
+        /// gameplay TAY chạy nhẹ (Run ×1,3) và chạy nhanh (Run ×1,9), Walk chỉ hiện lúc tăng/giảm tốc. Lớp 1 toàn thân và lớp 2
+        /// nửa trên chứa cùng các cử chỉ.
+        /// </summary>
+        internal static void ConfigureTayController(AnimatorController controller, IReadOnlyDictionary<string, AnimationClip> clips,
+            PlayerTuning tuning, TayGait gait, AvatarMask upperMask)
+        {
+            EnsureFloat(controller, "Speed", 0);
+            EnsureFloat(controller, "Cadence", 1);
+            if (controller.layers.Length == 0) controller.AddLayer("Base Layer");
+            var machine = controller.layers[0].stateMachine;
+            float walk = gait.walk > 0.1f ? gait.walk : tuning.forwardSpeed * 0.5f;
+            float run = gait.run > walk ? gait.run : Mathf.Max(walk * 2, tuning.forwardSpeed);
+            float crouchWalk = gait.crouch > 0.1f ? gait.crouch : tuning.crouchSpeed;
+
+            var locomotion = State(machine, TayAnimator.Locomotion, null, ik: true);
+            Tree(controller, locomotion, "Speed",
+                new ChildMotion { motion = clips["Idle"], threshold = 0, timeScale = 1 },
+                new ChildMotion { motion = clips["Walk"], threshold = walk, timeScale = 1 },
+                new ChildMotion { motion = clips["Run"], threshold = run, timeScale = 1 });
+            locomotion.speedParameter = "Cadence";
+            locomotion.speedParameterActive = true;
+            machine.defaultState = locomotion;
+            var crouch = State(machine, TayAnimator.Crouch, null, ik: true);
+            Tree(controller, crouch, "Speed",
+                new ChildMotion { motion = clips["CrouchIdle"], threshold = 0, timeScale = 1 },
+                new ChildMotion { motion = clips["CrouchWalk"], threshold = crouchWalk, timeScale = 1 });
+            crouch.speedParameter = "Cadence";
+            crouch.speedParameterActive = true;
+            // Nhảy: pha bay (0,45–1,1 s gốc) kéo theo thời gian bay thật ~0,8 s; đáp 0,6 s.
+            State(machine, TayAnimator.JumpAir, clips["JumpAir"], 0.8f);
+            State(machine, TayAnimator.Land, clips["Land"], 1.2f, true);
+            State(machine, TayAnimator.StandUp, clips["StandUp"], 1.3f, true);
+
+            // Cử chỉ: GDD 4.1.9 Lifting/Interact/PlaceMine 0,8 s, UseRelay 1,5 s; clip gốc dài 2–4,4 s nên phát nhanh hơn.
+            var gestures = new (string name, float speed)[]
+            {
+                ("PickLow", 3.4f), ("PickHigh", 2.2f), ("OpenDoor", 1.6f), ("PushButton", 1.4f), ("PlaceMine", 2.2f), (TayAnimator.Unlock, 1)
+            };
+            foreach (var (index, name, mask) in new[] { (TayAnimator.FullLayer, "Action Full", (AvatarMask)null), (TayAnimator.UpperLayer, "Action Upper", upperMask) })
+            {
+                var layer = Layer(controller, index, name, mask);
+                layer.defaultState = State(layer, TayAnimator.Empty, null);
+                foreach (var (gesture, speed) in gestures) State(layer, gesture, clips[gesture], speed);
+                EditorUtility.SetDirty(layer);
+            }
+            EditorUtility.SetDirty(machine);
+            EditorUtility.SetDirty(controller);
+        }
+
+        /// <summary>
+        /// Tốc độ trung bình của bàn chân trụ (bàn chân thấp, sát sàn) khi clip chạy tại chỗ: đúng bằng tốc độ thân cần có để chân
+        /// không trượt. Dùng được cho cả Humanoid (retarget lên rig) lẫn Generic.
+        /// </summary>
+        internal static float FootSpeed(GameObject model, AnimationClip clip, float scale = 1)
+        {
+            var instance = Object.Instantiate(model);
+            instance.hideFlags = HideFlags.HideAndDontSave;
+            instance.transform.localScale = Vector3.one * scale;
+            try
+            {
+                var animator = instance.GetComponent<Animator>();
+                Transform left, right;
+                if (animator != null && animator.isHuman)
+                {
+                    left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                    right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                }
+                else
+                {
+                    var all = instance.GetComponentsInChildren<Transform>(true);
+                    left = all.FirstOrDefault(t => t.name == "foot.L" && t.parent != null && t.parent.name.StartsWith("shin"));
+                    right = all.FirstOrDefault(t => t.name == "foot.R" && t.parent != null && t.parent.name.StartsWith("shin"));
+                }
+                if (left == null || right == null) return 0;
+                // SampleAnimation áp đúng pose cả Humanoid; PlayableGraph đánh giá thủ công ở Editor trả pose trễ một nhịp.
+                const int steps = 120;
+                float dt = clip.length / steps;
+                var samples = new Vector3[2, steps + 1];
+                for (int i = 0; i <= steps; i++)
+                {
+                    clip.SampleAnimation(instance, i * dt);
+                    samples[0, i] = left.position;
+                    samples[1, i] = right.position;
+                }
+                float total = 0;
+                int count = 0;
+                for (int foot = 0; foot < 2; foot++)
+                {
+                    float floor = float.MaxValue;
+                    for (int i = 0; i <= steps; i++) floor = Mathf.Min(floor, samples[foot, i].y);
+                    for (int i = 1; i <= steps; i++)
+                    {
+                        if (samples[foot, i].y > floor + 0.035f * scale || samples[foot, i - 1].y > floor + 0.035f * scale) continue;
+                        var step = samples[foot, i] - samples[foot, i - 1];
+                        total += new Vector2(step.x, step.z).magnitude / dt;
+                        count++;
+                    }
+                }
+                return count > 0 ? total / count : 0;
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        // ---------------------------------------------------------------- controller helpers
+
+        private static void EnsureFloat(AnimatorController controller, string name, float defaultValue)
+        {
+            var parameter = controller.parameters.FirstOrDefault(p => p.name == name);
+            if (parameter != null && parameter.type == AnimatorControllerParameterType.Float) return;
+            if (parameter != null) controller.RemoveParameter(parameter);
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = name, type = AnimatorControllerParameterType.Float, defaultFloat = defaultValue
+            });
+        }
+
+        private static AnimatorState State(AnimatorStateMachine machine, string name, Motion motion, float speed = 1, bool ik = false)
+        {
+            var state = machine.states.Select(child => child.state).FirstOrDefault(s => s.name == name) ?? machine.AddState(name);
+            if (motion != null || state.motion is not BlendTree) state.motion = motion;
+            state.speed = speed;
+            state.iKOnFeet = ik;
+            state.writeDefaultValues = true;
+            EditorUtility.SetDirty(state);
+            return state;
+        }
+
+        private static BlendTree Tree(AnimatorController controller, AnimatorState state, string parameter, params ChildMotion[] children)
+        {
             var tree = state.motion as BlendTree;
             if (tree == null)
             {
-                tree = new BlendTree { name = "Locomotion", hideFlags = HideFlags.HideInHierarchy };
+                tree = new BlendTree { name = state.name, hideFlags = HideFlags.HideInHierarchy };
                 AssetDatabase.AddObjectToAsset(tree, controller);
                 state.motion = tree;
             }
             tree.blendType = BlendTreeType.Simple1D;
-            tree.blendParameter = "Move";
+            tree.blendParameter = parameter;
             tree.useAutomaticThresholds = false;
-            tree.children = new[]
-            {
-                new ChildMotion { motion = idle, threshold = 0, timeScale = 1 },
-                new ChildMotion { motion = walk, threshold = 1, timeScale = 1 }
-            };
-            state.speedParameter = "Cadence";
-            state.speedParameterActive = true;
+            tree.children = children;
             EditorUtility.SetDirty(tree);
-            EditorUtility.SetDirty(state);
-            EditorUtility.SetDirty(machine);
-            EditorUtility.SetDirty(controller);
-
-            void EnsureFloat(string name, float defaultValue)
-            {
-                var parameter = controller.parameters.FirstOrDefault(p => p.name == name);
-                if (parameter != null && parameter.type == AnimatorControllerParameterType.Float) return;
-                if (parameter != null) controller.RemoveParameter(parameter);
-                controller.AddParameter(new AnimatorControllerParameter
-                {
-                    name = name, type = AnimatorControllerParameterType.Float, defaultFloat = defaultValue
-                });
-            }
+            return tree;
         }
+
+        private static AnimatorStateMachine Layer(AnimatorController controller, int index, string name, AvatarMask mask)
+        {
+            while (controller.layers.Length <= index) controller.AddLayer(name);
+            var layers = controller.layers;
+            layers[index].avatarMask = mask;
+            layers[index].blendingMode = AnimatorLayerBlendingMode.Override;
+            layers[index].defaultWeight = 0;
+            controller.layers = layers;
+            return controller.layers[index].stateMachine;
+        }
+
+        /// <summary>
+        /// Mask nửa trên. Humanoid: thân, đầu, tay. Generic (Hunter, <paramref name="rig"/> = null): mọi xương dưới
+        /// metarig/spine/spine.001 (lưng trở lên: vai, tay, cổ, đầu), không có hông và chân.
+        /// </summary>
+        private static AvatarMask UpperMask(string path, GameObject rig)
+        {
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(path);
+            bool created = mask == null;
+            if (created) mask = new AvatarMask();
+            if (rig != null)
+            {
+                for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+                    mask.SetHumanoidBodyPartActive(part, part is AvatarMaskBodyPart.Body or AvatarMaskBodyPart.Head or AvatarMaskBodyPart.LeftArm
+                        or AvatarMaskBodyPart.RightArm or AvatarMaskBodyPart.LeftFingers or AvatarMaskBodyPart.RightFingers);
+            }
+            else
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(HunterModelPath);
+                if (model != null)
+                {
+                    var paths = model.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, model.transform)).ToArray();
+                    mask.transformCount = paths.Length;
+                    for (int i = 0; i < paths.Length; i++)
+                    {
+                        mask.SetTransformPath(i, paths[i]);
+                        mask.SetTransformActive(i, paths[i].StartsWith("metarig/spine/spine.001"));
+                    }
+                }
+            }
+            if (created) AssetDatabase.CreateAsset(mask, path);
+            else EditorUtility.SetDirty(mask);
+            return mask;
+        }
+
+        // ---------------------------------------------------------------- prefabs
 
         /// <summary>Thay capsule "Chassis" + "Visor" bằng model có Animator. Trả về false khi chưa có FBX (giữ capsule).</summary>
         internal static bool AttachHunter(HunterBrain hunter)
@@ -208,7 +594,8 @@ namespace ProjectEcho.Editor
             var rig = new GameObject(Visual).transform;
             rig.SetParent(root, false);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, rig);
-            float height = PosedHeight(model, controller.animationClips.First(c => c.name == IdleClip));
+            var clips = controller.animationClips;
+            float height = PosedHeight(model, clips.First(c => c.name == IdleClip));
             float scale = height > 0.1f ? HunterHeight / height : 1;
             instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             instance.transform.localScale = Vector3.one * scale;
@@ -221,10 +608,24 @@ namespace ProjectEcho.Editor
             var avatar = rig.gameObject.AddComponent<HunterAvatar>();
             avatar.hunter = hunter;
             avatar.animator = animator;
-            avatar.clipSpeed = WalkClipSpeed * scale;
-            Debug.Log($"Project ECHO: Gắn model Hunter {model.name} (cao {height:0.00} m → {HunterHeight:0.00} m, " +
-                      $"Walk khớp chân ở {avatar.clipSpeed:0.00} m/s).");
+            (avatar.clipSpeed, avatar.runClipSpeed, avatar.prowlClipSpeed) = HunterGait(model, controller, scale);
+            Debug.Log($"Project ECHO: Gắn model Hunter {model.name} (cao {height:0.00} m → {HunterHeight:0.00} m, bàn chân Walk " +
+                      $"{avatar.clipSpeed:0.00} m/s, Run {avatar.runClipSpeed:0.00} m/s, Prowl {avatar.prowlClipSpeed:0.00} m/s; " +
+                      $"{clips.Length} clip: {string.Join(", ", clips.Select(c => c.name).Distinct())}).");
             return true;
+        }
+
+        /// <summary>Tốc độ bàn chân (m/s, đã nhân tỉ lệ) của Walk, Run, Prowl; thiếu clip thì suy từ Walk.</summary>
+        private static (float walk, float run, float prowl) HunterGait(GameObject model, RuntimeAnimatorController controller, float scale)
+        {
+            float Speed(string name, float fallback)
+            {
+                var clip = controller.animationClips.FirstOrDefault(c => c.name == name);
+                float measured = clip != null ? FootSpeed(model, clip, scale) : 0;
+                return measured > 0.1f ? measured : fallback;
+            }
+            float walk = Speed(WalkClip, 0.55f * scale);
+            return (walk, Speed(RunClip, walk * 2), Speed("Prowl", walk * 0.8f));
         }
 
         /// <summary>Nâng cấp prefab TAY/Hunter ngay, không cần dựng lại scene (scene dùng instance prefab nên tự cập nhật).</summary>
@@ -236,14 +637,22 @@ namespace ProjectEcho.Editor
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>Prefab Hunter đời trước dùng capsule: nâng cấp prefab gốc để mọi scene dùng chung model.</summary>
+        /// <summary>Prefab Hunter đời trước dùng capsule hoặc model cũ: nâng cấp prefab gốc để mọi scene dùng chung model.</summary>
         internal static void UpgradeHunterPrefab(string path)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (asset == null || AssetDatabase.LoadAssetAtPath<GameObject>(HunterModelPath) == null) return;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(HunterModelPath);
+            if (asset == null || model == null || !ConfigureHunterImport()) return;
+            var controller = HunterController(); // sửa tại chỗ: định nghĩa clip có thể vừa đổi
             var existing = asset.transform.Find(Visual);
             if (existing != null && existing.TryGetComponent<HunterAvatar>(out var current) && current.animator != null &&
-                current.animator.runtimeAnimatorController != null) return;
+                current.animator.runtimeAnimatorController == controller &&
+                PrefabUtility.GetCorrespondingObjectFromSource(current.animator.gameObject) == model)
+            {
+                var gait = HunterGait(model, controller, current.animator.transform.localScale.x);
+                if (Mathf.Abs(gait.walk - current.clipSpeed) < 0.01f && Mathf.Abs(gait.run - current.runClipSpeed) < 0.01f &&
+                    Mathf.Abs(gait.prowl - current.prowlClipSpeed) < 0.01f) return;
+            }
             var contents = PrefabUtility.LoadPrefabContents(path);
             try
             {
@@ -283,16 +692,27 @@ namespace ProjectEcho.Editor
             }
         }
 
-        /// <summary>Thay capsule "Body" bằng model. Trả về false khi chưa có FBX (giữ capsule để game vẫn chạy).</summary>
+        /// <summary>
+        /// Gắn model TAY: ưu tiên rig Humanoid + <see cref="TayAnimator"/>; chưa có rig/clip thì dùng mesh tĩnh + <see cref="TayAvatar"/>.
+        /// Trả về false khi không có model nào (giữ capsule để game vẫn chạy).
+        /// </summary>
         internal static bool AttachTay(PlayerController player)
         {
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(TayModelPath);
+            var root = player.transform;
+            RuntimeAnimatorController controller = null;
+            TayGait gait = default;
+            var rigModel = AssetDatabase.LoadAssetAtPath<GameObject>(TayRigPath);
+            if (rigModel != null && player.tuning != null && ConfigureTayImport())
+            {
+                rigModel = AssetDatabase.LoadAssetAtPath<GameObject>(TayRigPath);
+                controller = TayController(player.tuning, out gait);
+            }
+            var model = controller != null ? rigModel : AssetDatabase.LoadAssetAtPath<GameObject>(TayModelPath);
             if (model == null)
             {
-                Debug.LogWarning($"Project ECHO: Chưa có model TAY tại {TayModelPath}, giữ capsule tạm.");
+                Debug.LogWarning($"Project ECHO: Chưa có model TAY tại {TayRigPath} hoặc {TayModelPath}, giữ capsule tạm.");
                 return false;
             }
-            var root = player.transform;
             var old = root.Find(Visual);
             if (old != null) Object.DestroyImmediate(old.gameObject);
             if (player.body != null) Object.DestroyImmediate(player.body.gameObject);
@@ -301,27 +721,48 @@ namespace ProjectEcho.Editor
             var rig = new GameObject(Visual).transform;
             rig.SetParent(root, false);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, rig);
+            var scanner = root.Find("Scanner");
+            if (scanner != null) scanner.SetAsLastSibling();
+            if (controller != null)
+            {
+                instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                if (!instance.TryGetComponent<Animator>(out var animator)) animator = instance.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                if (!instance.TryGetComponent<RootMotionSink>(out _)) instance.AddComponent<RootMotionSink>();
+                var driver = rig.gameObject.AddComponent<TayAnimator>();
+                driver.player = player;
+                driver.animator = animator;
+                driver.runSpeed = gait.run > 0.1f ? gait.run : player.tuning.forwardSpeed;
+                driver.crouchSpeed = gait.crouch > 0.1f ? gait.crouch : player.tuning.crouchSpeed;
+                Debug.Log($"Project ECHO: Gắn rig TAY {model.name} (Humanoid {animator.avatar != null && animator.avatar.isHuman}, " +
+                          $"{instance.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length} skinned mesh).");
+                return true;
+            }
             instance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0, FacingYaw(instance), 0));
             var avatar = rig.gameObject.AddComponent<TayAvatar>();
             avatar.player = player;
             avatar.model = instance.transform;
-            var scanner = root.Find("Scanner");
-            if (scanner != null) scanner.SetAsLastSibling();
             Bounds bounds = ModelBounds(instance.transform, rig);
-            Debug.Log($"Project ECHO: Gắn model TAY {model.name} ({instance.GetComponentsInChildren<MeshFilter>(true).Length} mesh, " +
+            Debug.Log($"Project ECHO: Gắn model tĩnh TAY {model.name} ({instance.GetComponentsInChildren<MeshFilter>(true).Length} mesh, " +
                       $"cao {bounds.size.y:0.00} m, rộng {bounds.size.x:0.00} m).");
             return true;
         }
 
-        /// <summary>Prefab TAY đời trước dùng capsule: nâng cấp prefab gốc để scene và mọi Level dùng chung model.</summary>
+        /// <summary>Prefab TAY đời trước dùng capsule/mesh tĩnh: nâng cấp prefab gốc để scene và mọi Level dùng chung model.</summary>
         internal static void UpgradeTayPrefab(string path)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(TayModelPath);
-            if (asset == null || model == null) return;
+            if (asset == null) return;
+            var rigModel = AssetDatabase.LoadAssetAtPath<GameObject>(TayRigPath);
+            var tuning = asset.GetComponent<PlayerController>()?.tuning;
             var existing = asset.transform.Find(Visual);
-            if (existing != null && existing.TryGetComponent<TayAvatar>(out var current) && current.model != null &&
-                PrefabUtility.GetCorrespondingObjectFromSource(current.model.gameObject) == model) return;
+            if (rigModel != null && tuning != null && existing != null && existing.TryGetComponent<TayAnimator>(out var current) &&
+                current.animator != null && PrefabUtility.GetCorrespondingObjectFromSource(current.animator.gameObject) == rigModel &&
+                current.animator.GetComponent<RootMotionSink>() != null &&
+                ConfigureTayImport() && TayController(tuning, out var gait) == current.animator.runtimeAnimatorController &&
+                Mathf.Abs(current.runSpeed - gait.run) < 0.01f && Mathf.Abs(current.crouchSpeed - gait.crouch) < 0.01f) return;
             var contents = PrefabUtility.LoadPrefabContents(path);
             try
             {
