@@ -30,6 +30,8 @@ namespace ProjectEcho
         private AudioSource mechanicalVoice;
         private AudioSource ui;
         private AudioSource hunterVoice;
+        /// <summary>Âm lượng hiệu ứng theo Cài đặt › Âm thanh › Hiệu ứng (âm lượng tổng và tắt tiếng qua AudioListener).</summary>
+        private float Level => volume * GameSettings.Effects;
         private int lastData;
         private GameState lastState;
         private float stepTimer, beatTimer, beepTimer;
@@ -144,7 +146,7 @@ namespace ProjectEcho
             {
                 stepTimer = Mathf.Clamp(1.7f / hunterSpeed, 0.24f, 0.7f);
                 hunterVoice.pitch = Random.Range(0.9f, 1.08f);
-                hunterVoice.PlayOneShot(hunterStep, volume);
+                hunterVoice.PlayOneShot(hunterStep, Level);
             }
 
             beatTimer -= delta;
@@ -169,14 +171,14 @@ namespace ProjectEcho
         {
             if (staticVoice != null)
             {
-                staticVoice.volume = volume * staticVolume * StaticIntensity;
+                staticVoice.volume = Level * staticVolume * StaticIntensity;
                 if (playing && StaticIntensity > 0 && !staticVoice.isPlaying) staticVoice.Play();
                 else if ((!playing || StaticIntensity <= 0) && staticVoice.isPlaying) staticVoice.Stop();
             }
             if (mechanicalVoice == null) return;
             // Âm cơ khí khi Hunter hoạt động; choáng thì im. Cao độ tăng nhẹ theo cấp để nghe ra Hunter mạnh hơn.
             bool active = playing && game.level.hunter.Current != HunterState.Stunned;
-            mechanicalVoice.volume = volume * 0.5f;
+            mechanicalVoice.volume = Level * 0.5f;
             mechanicalVoice.pitch = 1 + 0.06f * (game.Mission.Threat - 1);
             if (active && !mechanicalVoice.isPlaying) mechanicalVoice.Play();
             else if (!active && mechanicalVoice.isPlaying) mechanicalVoice.Stop();
@@ -190,7 +192,7 @@ namespace ProjectEcho
 
         private void Play(AudioClip clip, float scale)
         {
-            if (clip != null) ui.PlayOneShot(clip, volume * scale);
+            if (clip != null) ui.PlayOneShot(clip, Level * scale);
         }
 
         private static AudioClip Synth(string name, float seconds, System.Func<float, float> wave)

@@ -4,13 +4,19 @@ using UnityEngine;
 
 namespace ProjectEcho
 {
-    /// <summary>Tùy chỉnh của người chơi ở bảng Hiển thị và Điều khiển (mockup UI tr. 9–10), lưu bằng PlayerPrefs.</summary>
+    /// <summary>
+    /// Tùy chỉnh của người chơi ở bảng Cài đặt (UI tr. 18–21): Âm thanh, Hiển thị, Đồ họa, Điều khiển; lưu bằng PlayerPrefs.
+    /// Phần đồ họa gắn với camera/ánh sáng của scene do <see cref="GraphicsOptions"/> áp dụng.
+    /// </summary>
     public static class GameSettings
     {
         public const float MinSensitivity = 0.3f;
         public const float MaxSensitivity = 2f;
         public static readonly float[] UiScales = { 0.8f, 0.9f, 1f, 1.1f, 1.2f };
         public static readonly FullScreenMode[] Modes = { FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen, FullScreenMode.Windowed };
+        /// <summary>Mức chung cho Chất lượng bề mặt / Bóng đổ: 0 Cao, 1 Thấp, 2 Tắt (bề mặt không có mức Tắt).</summary>
+        public static readonly string[] Levels = { "CAO", "THẤP", "TẮT" };
+        public static readonly string[] AntialiasingNames = { "TẮT", "FXAA", "SMAA" };
 
         [Serializable]
         public struct Values
@@ -24,6 +30,22 @@ namespace ProjectEcho
             public FullScreenMode mode;
             public int width;
             public int height;
+            // Âm thanh (0..1).
+            public float master;
+            public float music;
+            public float effects;
+            public float voice;
+            public bool mute;
+            // Đồ họa.
+            /// <summary>Chỉ số QualitySettings (dự án có Mobile, PC).</summary>
+            public int quality;
+            /// <summary>0 Cao (texture đầy đủ), 1 Thấp (giảm một mip).</summary>
+            public int textures;
+            /// <summary>0 Cao, 1 Thấp (chỉ đèn chính đổ bóng), 2 Tắt.</summary>
+            public int shadows;
+            /// <summary>0 Tắt, 1 FXAA, 2 SMAA.</summary>
+            public int antialiasing;
+            public bool motionBlur;
         }
 
         private static Values current;
@@ -41,11 +63,15 @@ namespace ProjectEcho
 
         public static float Sensitivity => Current.sensitivity;
         public static float UiScale => UiScales[Mathf.Clamp(Current.uiScale, 0, UiScales.Length - 1)];
+        /// <summary>Hệ số âm lượng hiệu ứng (đã nhân âm lượng tổng qua AudioListener).</summary>
+        public static float Effects => Current.effects;
 
         public static Values Defaults => new()
         {
             sensitivity = 1, brightness = 1, uiScale = Array.IndexOf(UiScales, 1f), mode = FullScreenMode.FullScreenWindow,
-            width = Screen.currentResolution.width, height = Screen.currentResolution.height
+            width = Screen.currentResolution.width, height = Screen.currentResolution.height,
+            master = 0.8f, music = 0.5f, effects = 0.7f, voice = 0.9f, mute = false,
+            quality = Mathf.Max(0, QualitySettings.names.Length - 1), textures = 0, shadows = 0, antialiasing = 1, motionBlur = false
         };
 
         private static void EnsureLoaded()
@@ -60,8 +86,19 @@ namespace ProjectEcho
                 uiScale = PlayerPrefs.GetInt("echo.uiScale", d.uiScale),
                 mode = (FullScreenMode)PlayerPrefs.GetInt("echo.screenMode", (int)Screen.fullScreenMode),
                 width = PlayerPrefs.GetInt("echo.width", Screen.width),
-                height = PlayerPrefs.GetInt("echo.height", Screen.height)
+                height = PlayerPrefs.GetInt("echo.height", Screen.height),
+                master = PlayerPrefs.GetFloat("echo.master", d.master),
+                music = PlayerPrefs.GetFloat("echo.music", d.music),
+                effects = PlayerPrefs.GetFloat("echo.effects", d.effects),
+                voice = PlayerPrefs.GetFloat("echo.voice", d.voice),
+                mute = PlayerPrefs.GetInt("echo.mute", 0) != 0,
+                quality = PlayerPrefs.GetInt("echo.quality", QualitySettings.GetQualityLevel()),
+                textures = PlayerPrefs.GetInt("echo.textures", d.textures),
+                shadows = PlayerPrefs.GetInt("echo.shadows", d.shadows),
+                antialiasing = PlayerPrefs.GetInt("echo.antialiasing", d.antialiasing),
+                motionBlur = PlayerPrefs.GetInt("echo.motionBlur", 0) != 0
             });
+            ApplyAudio(current);
         }
 
         /// <summary>Áp dụng chế độ màn hình đã lưu khi khởi động (chỉ khi người chơi từng bấm Áp dụng).</summary>
@@ -69,6 +106,7 @@ namespace ProjectEcho
         {
             EnsureLoaded();
             if (PlayerPrefs.HasKey("echo.width")) ApplyScreen(current);
+            if (PlayerPrefs.HasKey("echo.quality")) ApplyQuality(current);
         }
 
         public static void Apply(Values values)
@@ -81,10 +119,44 @@ namespace ProjectEcho
             PlayerPrefs.SetInt("echo.screenMode", (int)current.mode);
             PlayerPrefs.SetInt("echo.width", current.width);
             PlayerPrefs.SetInt("echo.height", current.height);
+            PlayerPrefs.SetFloat("echo.master", current.master);
+            PlayerPrefs.SetFloat("echo.music", current.music);
+            PlayerPrefs.SetFloat("echo.effects", current.effects);
+            PlayerPrefs.SetFloat("echo.voice", current.voice);
+            PlayerPrefs.SetInt("echo.mute", current.mute ? 1 : 0);
+            PlayerPrefs.SetInt("echo.quality", current.quality);
+            PlayerPrefs.SetInt("echo.textures", current.textures);
+            PlayerPrefs.SetInt("echo.shadows", current.shadows);
+            PlayerPrefs.SetInt("echo.antialiasing", current.antialiasing);
+            PlayerPrefs.SetInt("echo.motionBlur", current.motionBlur ? 1 : 0);
             PlayerPrefs.Save();
             ApplyScreen(current);
+            ApplyQuality(current);
+            ApplyAudio(current);
             Changed?.Invoke();
         }
+
+        /// <summary>Âm lượng tổng và Tắt tiếng đi qua AudioListener nên áp dụng cho mọi nguồn âm.</summary>
+        private static void ApplyAudio(Values values) => AudioListener.volume = values.mute ? 0 : values.master;
+
+        /// <summary>
+        /// Mức chất lượng của dự án và độ phân giải texture. Trong Editor không đổi để khỏi ghi đè thiết lập dự án khi thoát Play Mode.
+        /// </summary>
+        private static void ApplyQuality(Values values)
+        {
+#if !UNITY_EDITOR
+            if (QualitySettings.GetQualityLevel() != values.quality) QualitySettings.SetQualityLevel(values.quality, true);
+            QualitySettings.globalTextureMipmapLimit = values.textures;
+#endif
+        }
+
+        public static string QualityName(int index) =>
+            index >= 0 && index < QualitySettings.names.Length ? QualitySettings.names[index] switch
+            {
+                "PC" => "CAO (PC)",
+                "Mobile" => "THẤP (MOBILE)",
+                var name => name.ToUpperInvariant()
+            } : "?";
 
         private static void ApplyScreen(Values values)
         {
@@ -100,6 +172,14 @@ namespace ProjectEcho
             v.brightness = Mathf.Clamp01(v.brightness);
             v.uiScale = Mathf.Clamp(v.uiScale, 0, UiScales.Length - 1);
             if (Array.IndexOf(Modes, v.mode) < 0) v.mode = FullScreenMode.FullScreenWindow;
+            v.master = Mathf.Clamp01(v.master);
+            v.music = Mathf.Clamp01(v.music);
+            v.effects = Mathf.Clamp01(v.effects);
+            v.voice = Mathf.Clamp01(v.voice);
+            v.quality = Mathf.Clamp(v.quality, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
+            v.textures = Mathf.Clamp(v.textures, 0, 1);
+            v.shadows = Mathf.Clamp(v.shadows, 0, 2);
+            v.antialiasing = Mathf.Clamp(v.antialiasing, 0, 2);
             if (v.width < 640 || v.height < 360)
             {
                 v.width = Screen.currentResolution.width;

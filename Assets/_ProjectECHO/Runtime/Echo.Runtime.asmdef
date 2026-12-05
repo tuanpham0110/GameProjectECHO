@@ -1,5 +1,5 @@
 {
     "name": "Echo.Runtime",
     "rootNamespace": "ProjectEcho",
-    "references": ["Unity.InputSystem", "Unity.Cinemachine", "Unity.AI.Navigation", "UnityEngine.UI"]
+    "references": ["Unity.InputSystem", "Unity.Cinemachine", "Unity.AI.Navigation", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"]
 }

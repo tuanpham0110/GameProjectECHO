@@ -144,6 +144,7 @@ namespace ProjectEcho
             float alpha = (1 - GameSettings.Current.brightness) * 0.7f;
             brightness.color = new Color(0, 0, 0, alpha);
             brightness.enabled = alpha > 0.001f;
+            GraphicsOptions.Apply(GameSettings.Current);
         }
 
         private void Update()
