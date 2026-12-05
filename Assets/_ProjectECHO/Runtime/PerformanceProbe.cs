@@ -83,7 +83,19 @@ namespace ProjectEcho
             Apply(variants);
             report.AppendLine();
 
-            if (screenshots) yield return Capture("01_main_menu");
+            if (screenshots)
+            {
+                yield return Capture("01_main_menu");
+                var hud = FindFirstObjectByType<GameplayHud>();
+                foreach (var screen in new[] { "arc", "shop", "bag", "audio", "graphics", "account", "guide", "quit" })
+                {
+                    hud.OpenScreenForProbe(screen);
+                    yield return null;
+                    yield return Capture("01_" + screen);
+                }
+                hud.OpenScreenForProbe(null);
+                yield return null;
+            }
             game.OpenBriefing();
             yield return null;
             if (screenshots) yield return Capture("02_briefing");
