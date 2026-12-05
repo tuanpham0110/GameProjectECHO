@@ -147,6 +147,8 @@ namespace ProjectEcho
             var root = ScreenFrame("ARC");
             arcIndex = Mathf.Clamp(arcIndex, 0, Campaign.Arcs.Length - 1);
             var arc = Campaign.Arcs[arcIndex];
+            string locked = Campaign.Lock(arcIndex, game.StarsOf);
+            int playable = Campaign.PlayableLevel(arc);
             var fill = new Color(0.02f, 0.08f, 0.1f, 0.88f);
             var edge = new Color(cyan.r, cyan.g, cyan.b, 0.35f);
 
@@ -156,8 +158,8 @@ namespace ProjectEcho
             {
                 int index = i;
                 var item = Campaign.Arcs[i];
-                var button = AddButton(list, Top, new Vector2(0, -130 - i * 150), new Vector2(270, 130), $"ARC {item.number}", item.playable ? null : "lock",
-                    i == arcIndex, () =>
+                var button = AddButton(list, Top, new Vector2(0, -130 - i * 150), new Vector2(270, 130), $"ARC {item.number}",
+                    Campaign.Lock(i, game.StarsOf) != null ? "lock" : null, i == arcIndex, () =>
                     {
                         arcIndex = index;
                         menuDirty = true;
@@ -167,32 +169,38 @@ namespace ProjectEcho
             }
 
             var body = Panel(root, Center, new Vector2(-150, -60), new Vector2(880, 860), fill, edge, 2);
-            Label(body, TopLeft, new Vector2(440, -50), new Vector2(820, 44), Campaign.Title(arc), 30, ink, TextAnchor.MiddleLeft, true);
-            Label(body, TopLeft, new Vector2(440, -88), new Vector2(820, 28), $"{arc.english}  ·  Thời lượng mỗi màn {arc.duration}", 18, cyan);
-            var about = Label(body, TopLeft, new Vector2(440, -200), new Vector2(820, 170),
-                $"Bối cảnh: {arc.setting}\n\nMục tiêu chính: {arc.goal}", 20, ink, TextAnchor.UpperLeft);
+            Label(body, TopLeft, new Vector2(440, -46), new Vector2(820, 44), Campaign.Title(arc), 30, ink, TextAnchor.MiddleLeft, true);
+            Label(body, TopLeft, new Vector2(440, -82), new Vector2(820, 28), $"{arc.english}  ·  Thời lượng mỗi màn {arc.duration}", 18, cyan);
+            var about = Label(body, TopLeft, new Vector2(440, -168), new Vector2(820, 130),
+                $"Bối cảnh: {arc.setting}\nMục tiêu chính: {arc.goal}", 18, ink, TextAnchor.UpperLeft);
             about.horizontalOverflow = HorizontalWrapMode.Wrap;
-            about.lineSpacing = 1.15f;
+            about.lineSpacing = 1.1f;
 
-            var level = Panel(body, new Vector2(0.5f, 0), new Vector2(0, 170), new Vector2(820, 300), new Color(0.01f, 0.05f, 0.06f, 0.92f), edge, 2);
-            if (arc.playable)
+            // Điều kiện mở Arc (3/4 tổng sao Arc trước) và tiến độ sao của Arc này.
+            int stars = Campaign.Stars(arc, game.StarsOf);
+            string unlock = arcIndex == 0 ? "Arc đầu tiên, luôn mở." : locked ?? $"Đã mở (đạt {Campaign.StarsToAdvance(Campaign.Arcs[arcIndex - 1])} sao ở Arc {arc.number - 1}).";
+            Label(body, TopLeft, new Vector2(440, -258), new Vector2(820, 26), unlock, 18, locked != null ? orange : cyan);
+            Label(body, TopLeft, new Vector2(440, -288), new Vector2(820, 26),
+                $"Sao của Arc: {stars}/{Campaign.MaxStars(arc)}  ·  cần {Campaign.StarsToAdvance(arc)} để mở Arc kế tiếp", 18, muted);
+
+            for (int i = 0; i < arc.levels.Length; i++)
             {
-                Label(level, TopLeft, new Vector2(300, -40), new Vector2(560, 40), "LEVEL 1", 28, ink, TextAnchor.MiddleLeft, true);
-                var badge = Panel(level, Vector2.one, new Vector2(-110, -40), new Vector2(170, 44), new Color(0.01f, 0.03f, 0.04f, 1), cyan, 4);
-                Label(badge, Center, Vector2.zero, new Vector2(160, 40), "HIỆN TẠI", 18, cyan, TextAnchor.MiddleCenter, true);
-                Label(level, TopLeft, new Vector2(400, -82), new Vector2(760, 28), $"Mô tả ngắn: {Campaign.LevelOneSummary}", 18, muted);
-                Image(Rect("Line", level, Top, new Vector2(0, -110), new Vector2(760, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-                Label(level, TopLeft, new Vector2(400, -146), new Vector2(760, 28),
-                    $"{game.level.rules.displayName}  ·  {MissionGuide.Clock(game.level.rules.timeLimit)}  ·  Kỷ lục {Stars(game.BestStars)}", 19, ink);
-                AddButton(level, Vector2.right, new Vector2(-200, 60), new Vector2(330, 80), "VÀO LEVEL", "play", true, game.OpenBriefing);
+                bool here = i == playable;
+                var row = Panel(body, Top, new Vector2(0, -350 - i * 74), new Vector2(820, 64), new Color(0.01f, 0.05f, 0.06f, here ? 0.95f : 0.7f),
+                    here ? cyan : new Color(0.5f, 0.6f, 0.65f, 0.3f), 3);
+                Label(row, new Vector2(0, 0.5f), new Vector2(90, 0), new Vector2(150, 40), $"LEVEL {i + 1}", 22, here ? ink : muted, TextAnchor.MiddleLeft, true);
+                Label(row, new Vector2(0, 0.5f), new Vector2(380, 0), new Vector2(420, 40), arc.levels[i], 19, here ? ink : muted);
+                Label(row, new Vector2(1, 0.5f), new Vector2(-120, 0), new Vector2(220, 40),
+                    here ? $"{Stars(game.StarsOf(arc.levelIds[i]))}  HIỆN TẠI" : "Chưa có trong bản dựng", here ? 18 : 15, here ? cyan : muted, TextAnchor.MiddleRight, here);
             }
+            if (playable >= 0)
+                Label(body, TopLeft, new Vector2(440, -350 - arc.levels.Length * 74 + 6), new Vector2(820, 26),
+                    $"Level {playable + 1}: {Campaign.OfficeSummary}  ·  {MissionGuide.Clock(game.level.rules.timeLimit)}", 16, muted);
+            if (locked == null && playable >= 0)
+                AddButton(body, Vector2.right, new Vector2(-200, 60), new Vector2(330, 80), "VÀO LEVEL", "play", true, game.OpenBriefing);
             else
-            {
-                Sprite(Rect("Lock", level, Center, new Vector2(0, 40), Vector2.one * 64), UiArt.Icon("lock"), muted);
-                var locked = Label(level, Center, new Vector2(0, -40), new Vector2(760, 80),
-                    $"{Campaign.Lock(arc)}\nArc này mới có trong GDD; chưa có map, Hunter và dữ liệu màn.", 20, muted, TextAnchor.MiddleCenter);
-                locked.horizontalOverflow = HorizontalWrapMode.Wrap;
-            }
+                Label(body, new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(820, 50),
+                    locked ?? "Arc này chưa có Level nào trong bản dựng.", 19, muted, TextAnchor.MiddleCenter);
 
             BuildLorePanel(root, arc, fill, edge);
         }
@@ -207,7 +215,7 @@ namespace ProjectEcho
         {
             var panel = Panel(root, Center, new Vector2(645, -60), new Vector2(560, 860), fill, edge, 2);
             Label(panel, TopLeft, new Vector2(270, -44), new Vector2(500, 40), "VẬT PHẨM CỐT TRUYỆN", 26, ink, TextAnchor.MiddleLeft, true);
-            if (!arc.playable)
+            if (Campaign.PlayableLevel(arc) < 0)
             {
                 Label(panel, Top, new Vector2(0, -140), new Vector2(500, 60), "Chưa có vật phẩm cốt truyện cho Arc này.", 20, muted, TextAnchor.MiddleCenter);
                 return;

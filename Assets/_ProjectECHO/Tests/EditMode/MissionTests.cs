@@ -207,13 +207,31 @@ namespace ProjectEcho.Tests
             finally { UnityEngine.Object.DestroyImmediate(tuning); }
         }
 
-        [Test] public void CampaignHasFiveGddArcsWithOnlyArcOnePlayable()
+        [Test] public void CampaignHasFiveGddArcsWithOfficeAsArcOneLevelThree()
         {
             Assert.That(Campaign.Arcs.Length, Is.EqualTo(5));
             Assert.That(Campaign.Arcs[0].name, Is.EqualTo("Khu đô thị"));
             Assert.That(Campaign.Arcs[4].name, Is.EqualTo("Origin Facility"));
-            Assert.That(Campaign.Lock(Campaign.Arcs[0]), Is.Null);
-            for (int i = 1; i < 5; i++) Assert.That(Campaign.Lock(Campaign.Arcs[i]), Is.Not.Null);
+            Assert.That(Campaign.Arcs[0].levels.Length, Is.EqualTo(5));
+            Assert.That(Campaign.PlayableLevel(Campaign.Arcs[0]), Is.EqualTo(2), "Office là Level 3.");
+            Assert.That(Campaign.Arcs[0].levelIds[2], Is.EqualTo("office-01"));
+            for (int i = 1; i < 5; i++) Assert.That(Campaign.PlayableLevel(Campaign.Arcs[i]), Is.EqualTo(-1));
+        }
+
+        /// <summary>Mở Arc kế tiếp khi đạt ít nhất 3/4 tổng số sao của Arc trước (làm tròn lên).</summary>
+        [Test] public void NextArcNeedsThreeQuartersOfThePreviousArcStars()
+        {
+            Assert.That(Campaign.StarsToAdvance(Campaign.Arcs[0]), Is.EqualTo(12), "5 Level × 3 sao = 15, 3/4 = 11,25 → 12.");
+            Assert.That(Campaign.StarsToAdvance(Campaign.Arcs[1]), Is.EqualTo(9), "4 Level × 3 sao = 12, 3/4 = 9.");
+            Assert.That(Campaign.Lock(0, _ => 0), Is.Null, "Arc 1 luôn mở.");
+            Assert.That(Campaign.Lock(1, _ => 3), Does.Contain("12/15").And.Contain("đang có 3"), "Bản dựng chỉ có Office nên tối đa 3 sao.");
+
+            var arc = new Campaign.Arc { levels = new string[4], levelIds = new[] { "a", "b", "c", "d" } };
+            var best = new System.Collections.Generic.Dictionary<string, int> { ["a"] = 3, ["b"] = 3, ["c"] = 2, ["d"] = 0 };
+            Assert.That(Campaign.Stars(arc, id => best[id]), Is.EqualTo(8));
+            Assert.That(Campaign.Stars(arc, id => best[id]), Is.LessThan(Campaign.StarsToAdvance(arc)));
+            best["d"] = 1;
+            Assert.That(Campaign.Stars(arc, id => best[id]), Is.GreaterThanOrEqualTo(Campaign.StarsToAdvance(arc)));
         }
 
         // GDD 4.3.9 / 6.9.5: nhịp tim tăng theo cả khoảng cách và cấp Hunter; nhiễu tăng khi Hunter tiếp cận.

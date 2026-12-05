@@ -45,6 +45,8 @@ namespace ProjectEcho
         public LevelResult LastResult { get; private set; }
         /// <summary>Sao tốt nhất đã lưu của Level hiện tại (0 nếu chưa hoàn thành).</summary>
         public int BestStars => profile.completed.Find(entry => entry != null && entry.id == level.rules.levelId)?.bestStars ?? 0;
+        /// <summary>Sao tốt nhất đã lưu của một Level bất kỳ (0 nếu chưa hoàn thành).</summary>
+        public int StarsOf(string levelId) => profile.completed.Find(entry => entry != null && entry.id == levelId)?.bestStars ?? 0;
         /// <summary>Tổng xu trong hồ sơ.</summary>
         public int Coins => profile.coins;
         /// <summary>Số Level đã hoàn thành ít nhất một lần.</summary>
