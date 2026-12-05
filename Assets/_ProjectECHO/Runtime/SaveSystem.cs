@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace ProjectEcho
@@ -23,12 +24,19 @@ namespace ProjectEcho
         public Skill lastSkill;
         /// <summary>Tổng xu tích lũy (GDD 4.4.5, 2.9.1 Resources). Có từ phiên bản 2.</summary>
         public int coins;
+        /// <summary>Kỹ năng đã mua nâng cấp (GDD 4.1.7: một bậc "cơ chế nâng cấp" mỗi kỹ năng). Có từ phiên bản 3.</summary>
+        public List<Skill> upgrades = new();
+        /// <summary>
+        /// ID dữ liệu cốt truyện TAY từng nhặt (GDD 6.8.2 phần thưởng cốt truyện; màn Arc "Vật phẩm cốt truyện"). Giữ lại cả khi
+        /// lượt chơi thất bại hoặc bị bắt mất gói dữ liệu, vì thông tin đã đọc. Có từ phiên bản 3.
+        /// </summary>
+        public List<string> lore = new();
     }
 
     public sealed class SaveSystem
     {
         /// <summary>Phiên bản định dạng hồ sơ hiện tại. Hồ sơ cũ hơn vẫn đọc được; hồ sơ mới hơn (bản game sau) không bị ghi đè.</summary>
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
         private readonly string path;
         public SaveSystem(string directory) => path = Path.Combine(directory, "echo-profile.json");
 
@@ -81,6 +89,13 @@ namespace ProjectEcho
                 profile.version = CurrentVersion;
                 profile.unlocked ??= new List<Skill>();
                 profile.unlocked.RemoveAll(skill => !IsValidSkill(skill));
+                // v2 → v3: chưa có nâng cấp và dữ liệu cốt truyện. Nâng cấp chỉ hợp lệ với kỹ năng đã mở.
+                profile.upgrades ??= new List<Skill>();
+                profile.upgrades.RemoveAll(skill => !IsValidSkill(skill));
+                profile.upgrades = profile.upgrades.Distinct().ToList();
+                profile.lore ??= new List<string>();
+                profile.lore.RemoveAll(string.IsNullOrWhiteSpace);
+                profile.lore = profile.lore.Distinct().ToList();
                 if (!IsValidSkill(profile.lastSkill)) profile.lastSkill = Skill.None;
                 return profile;
             }
