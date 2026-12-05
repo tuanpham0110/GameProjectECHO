@@ -148,23 +148,27 @@ namespace ProjectEcho
 
         public bool TryDash() => TryDash(out _);
 
+        /// <summary>Kỹ năng đã mua nâng cấp (GDD 4.1.7) thì dùng thông số nâng cấp.</summary>
+        public bool Upgraded(Skill skill) => Level != null && Level.game != null && Level.game.IsUpgraded(skill);
+
         /// <summary>Lướt theo hướng camera. Trả về lý do khi không lướt được để HUD báo cho người chơi.</summary>
         public bool TryDash(out string blocked)
         {
             blocked = !Grounded || IsCrouched ? "đang cúi hoặc trên không" : dashRemaining > 0 ? "đang lướt" : null;
             if (blocked != null) return false;
             Vector3 direction = view.Heading * Vector3.forward;
+            float distance = tuning.DashDistance(Upgraded(Skill.Dash));
             float radius = motor.radius - motor.skinWidth;
             Vector3 bottom = transform.position + Vector3.up * (radius + 0.08f);
             Vector3 top = transform.position + Vector3.up * (standingHeight - radius);
-            if (Physics.CapsuleCast(bottom, top, radius, direction, out var hit, tuning.dashDistance,
+            if (Physics.CapsuleCast(bottom, top, radius, direction, out var hit, distance,
                     Level.worldMask, QueryTriggerInteraction.Ignore))
             {
                 Vector3 lift = Vector3.up * tuning.dashVaultClearance;
-                Vector3 landing = transform.position + direction * tuning.dashDistance;
+                Vector3 landing = transform.position + direction * distance;
                 blocked = hit.distance < motor.radius ? "vật cản ngay trước mặt"
                     : Physics.CapsuleCast(bottom, top, radius, Vector3.up, lift.magnitude, Level.worldMask, QueryTriggerInteraction.Ignore) ? "không đủ chỗ phía trên"
-                    : Physics.CapsuleCast(bottom + lift, top + lift, radius, direction, tuning.dashDistance, Level.worldMask, QueryTriggerInteraction.Ignore) ? "vật cản quá cao"
+                    : Physics.CapsuleCast(bottom + lift, top + lift, radius, direction, distance, Level.worldMask, QueryTriggerInteraction.Ignore) ? "vật cản quá cao"
                     : !Physics.Raycast(landing + lift, Vector3.down, lift.magnitude + 0.25f, Level.worldMask, QueryTriggerInteraction.Ignore) ? "không có chỗ đáp"
                     : null;
                 if (blocked != null) return false;
@@ -172,7 +176,7 @@ namespace ProjectEcho
                 verticalSpeed = 0;
             }
             dashRemaining = tuning.dashDuration;
-            dashVelocity = direction * (tuning.dashDistance / tuning.dashDuration);
+            dashVelocity = direction * (distance / tuning.dashDuration);
             Level.EmitNoise(transform.position, tuning.dashNoise);
             return true;
         }

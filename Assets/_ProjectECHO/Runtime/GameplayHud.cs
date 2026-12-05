@@ -295,14 +295,14 @@ namespace ProjectEcho
             hunterMarker.gameObject.SetActive(sensing && equipment.SensorLocalOffset.HasValue);
             if (sensing && equipment.SensorLocalOffset is Vector3 local)
             {
-                hunterMarker.anchoredPosition = Vector2.ClampMagnitude(new Vector2(local.x, local.z) * (MinimapRadius / player.tuning.sensorRange), MinimapRadius);
+                hunterMarker.anchoredPosition = Vector2.ClampMagnitude(new Vector2(local.x, local.z) * (MinimapRadius / player.tuning.SensorRange(player.Upgraded(Skill.HunterSensor))), MinimapRadius);
                 hunterPing.color = new Color(1, 0.28f, 0.19f, Mathf.Lerp(1, 0.35f, equipment.SensorPulseAge / player.tuning.sensorInterval));
                 minimapLabel.text = $"HUNTER {local.magnitude:0.0} m · {MissionGuide.Direction(local)}";
                 minimapLabel.color = red;
             }
             else
             {
-                minimapLabel.text = sensing ? $"Không có Hunter trong {player.tuning.sensorRange:0} m"
+                minimapLabel.text = sensing ? $"Không có Hunter trong {player.tuning.SensorRange(player.Upgraded(Skill.HunterSensor)):0} m"
                     : target != null && route != null ? $"{(stage == MissionStage.Exit ? "CỔNG" : "RELAY")} · {route}" : "";
                 minimapLabel.color = sensing ? muted : ink;
             }
@@ -332,11 +332,9 @@ namespace ProjectEcho
                 skillIcon.sprite = UiArt.Icon(SkillIcon(equipped));
                 skillName.text = equipped == Skill.None ? "KHÔNG CÓ KỸ NĂNG" : SkillLabel(equipped).ToUpperInvariant();
             }
-            float active = equipped switch { Skill.BurstSprint => tuning.burstDuration, Skill.HunterSensor => tuning.sensorDuration, _ => 0 };
-            float cooldown = equipped switch
-            {
-                Skill.BurstSprint => tuning.burstCooldown, Skill.Dash => tuning.dashCooldown, Skill.HunterSensor => tuning.sensorCooldown, _ => 0
-            };
+            bool upgraded = player.Upgraded(equipped);
+            float active = tuning.Duration(equipped, upgraded);
+            float cooldown = tuning.Cooldown(equipped, upgraded);
             if (equipped == Skill.None)
             {
                 skillRing.fillAmount = 0;

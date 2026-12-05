@@ -110,21 +110,21 @@ namespace ProjectEcho
             switch (game.Equipped)
             {
                 case Skill.BurstSprint when player.Grounded && !player.IsCrouched:
-                    active = tuning.burstDuration;
-                    game.Notify($"Burst Sprint: tăng tốc {tuning.burstDuration:0} s.", 1.5f);
+                    active = tuning.BurstDuration(player.Upgraded(Skill.BurstSprint));
+                    game.Notify($"Burst Sprint: tăng tốc {active:0} s.", 1.5f);
                     break;
                 case Skill.BurstSprint:
                     game.Notify("Không dùng Burst Sprint khi đang cúi hoặc trên không.");
                     break;
                 case Skill.Dash:
-                    if (player.TryDash(out string blocked)) cooldown = tuning.dashCooldown;
+                    if (player.TryDash(out string blocked)) cooldown = tuning.DashCooldown(player.Upgraded(Skill.Dash));
                     else game.Notify($"Không lướt được: {blocked}.");
                     break;
                 case Skill.HunterSensor:
-                    active = tuning.sensorDuration;
+                    active = tuning.SensorDuration(player.Upgraded(Skill.HunterSensor));
                     sensorNext = tuning.sensorInterval;
                     ReadSensor();
-                    game.Notify(SensorPosition.HasValue ? "Hunter Sensor: đã định vị Hunter." : $"Hunter Sensor: không có Hunter trong {tuning.sensorRange:0} m.", 2);
+                    game.Notify(SensorPosition.HasValue ? "Hunter Sensor: đã định vị Hunter." : $"Hunter Sensor: không có Hunter trong {tuning.SensorRange(player.Upgraded(Skill.HunterSensor)):0} m.", 2);
                     break;
             }
         }
@@ -150,7 +150,7 @@ namespace ProjectEcho
         {
             Vector3 position = player.Level.hunter.transform.position;
             Vector3 relative = position - player.transform.position;
-            SensorPosition = relative.sqrMagnitude <= Mathf.Pow(player.tuning.sensorRange, 2) ? position : null;
+            SensorPosition = relative.sqrMagnitude <= Mathf.Pow(player.tuning.SensorRange(player.Upgraded(Skill.HunterSensor)), 2) ? position : null;
             SensorLocalOffset = SensorPosition.HasValue ? Quaternion.Inverse(player.view.Heading) * relative : null;
             if (sensorMarker == null) return;
             sensorMarker.SetActive(SensorPosition.HasValue);
@@ -166,8 +166,8 @@ namespace ProjectEcho
             if (sensorMarker != null) sensorMarker.SetActive(false);
             cooldown = player.Level.game.Equipped switch
             {
-                Skill.BurstSprint => player.tuning.burstCooldown,
-                Skill.HunterSensor => player.tuning.sensorCooldown,
+                Skill.BurstSprint => player.tuning.BurstCooldown(player.Upgraded(Skill.BurstSprint)),
+                Skill.HunterSensor => player.tuning.SensorCooldown(player.Upgraded(Skill.HunterSensor)),
                 _ => cooldown
             };
         }
