@@ -67,13 +67,29 @@ namespace ProjectEcho
             Inventory = new InventorySystem();
             // GDD Draft 12: phản hồi âm thanh. Scene dựng trước khi có component này nên tự thêm nếu thiếu.
             if (!TryGetComponent<AudioFeedback>(out _)) gameObject.AddComponent<AudioFeedback>().game = this;
+            // Cửa, tủ và Animator nhân vật đọc Pause từ đây (GameClock) để đứng yên cùng logic gameplay.
+            GameClock.Attach(this);
             SyncCursor();
         }
+
+        private void OnDestroy() => GameClock.Detach(this);
 
         internal void LoadProfile(SaveSystem persistence)
         {
             save = persistence;
             profile = save.Load();
+            profileDirty = false;
+        }
+
+        /// <summary>
+        /// Chuyển sang hồ sơ tạm trong <paramref name="directory"/> (chụp lại hồ sơ hiện có để giao diện giữ nguyên). Từ đó mọi lần
+        /// ghi (nhặt lore, mua, thắng, thoát game) chỉ đụng thư mục tạm, không đụng hồ sơ người chơi. Dùng cho đo hiệu năng.
+        /// </summary>
+        internal void IsolateProfile(string directory)
+        {
+            var isolated = new SaveSystem(directory);
+            isolated.Save(profile);
+            LoadProfile(isolated);
         }
 
         private void Update()
@@ -98,7 +114,7 @@ namespace ProjectEcho
             {
                 LastResult = LevelResult.Evaluate(false, 0, level.rules.timeLimit, Captures);
                 State.MoveTo(GameState.Failed);
-                if (loreDirty) Persist();
+                if (profileDirty) Persist();
                 SyncCursor();
                 return;
             }
@@ -128,7 +144,8 @@ namespace ProjectEcho
                 Feedback?.Invoke(MissionCue.ExitOpened);
                 Notify($"Truyền hoàn tất. Cổng thoát ({level.rules.exitLocation}) đã mở.", 5);
             }
-            if (Mission.CanExit && level.exit.IsOpen && level.exit.HasEntered(level.player.transform.position)) TryExit();
+            // GDD 4.5.7: Extraction chỉ xảy ra khi TAY đi vào lối thoát (passage) của cổng đang Open.
+            if (Mission.CanExit && level.exit.IsOpen && level.IsAtExit) TryExit();
         }
 
         public void OpenBriefing()
@@ -145,7 +162,7 @@ namespace ProjectEcho
         public void OpenMainMenu()
         {
             if (!State.MoveTo(GameState.MainMenu)) return;
-            if (loreDirty) Persist(); // rời lượt giữa chừng vẫn giữ dữ liệu cốt truyện đã đọc
+            if (profileDirty) Persist(); // ghi lại phần chưa lưu được (ví dụ lore khi đĩa lỗi tạm thời)
             Selected = IsUnlocked(Confirmed) ? Confirmed : Skill.None;
             NeedsSkillConfirmation = false;
             SyncCursor();
@@ -164,18 +181,28 @@ namespace ProjectEcho
             : null;
 
         /// <summary>Mua bậc nâng cấp bằng xu (GDD 4.1.7) và lưu hồ sơ ngay.</summary>
-        public bool BuyUpgrade(Skill skill)
+        public bool BuyUpgrade(Skill skill) => BuyUpgrade(skill, out _);
+
+        /// <summary>
+        /// Mua bậc nâng cấp và ghi hồ sơ ngay. Không ghi được thì hoàn lại giao dịch (xu và bậc nâng cấp) để người chơi không
+        /// thấy "đã nâng cấp" mà lần sau mở game lại mất; <paramref name="error"/> nêu lý do cho UI.
+        /// </summary>
+        public bool BuyUpgrade(Skill skill, out string error)
         {
-            if (UpgradeBlocker(skill) != null) return false;
-            profile.coins -= level.player.tuning.upgradePrice;
+            error = UpgradeBlocker(skill);
+            if (error != null) return false;
+            int price = level.player.tuning.upgradePrice;
+            profile.coins -= price;
             profile.upgrades.Add(skill);
-            Persist();
-            return true;
+            if (Persist()) return true;
+            profile.coins += price;
+            profile.upgrades.Remove(skill);
+            error = "Không lưu được hồ sơ nên chưa nâng cấp. Xu được giữ nguyên, hãy thử lại.";
+            return false;
         }
 
         /// <summary>Dữ liệu cốt truyện đã từng nhặt (theo ID), giữ qua các lượt.</summary>
         public bool HasLore(string id) => !string.IsNullOrWhiteSpace(id) && profile.lore.Contains(id);
-        private bool loreDirty;
 
         public bool IsUnlocked(Skill skill) => SaveSystem.IsValidSkill(skill) &&
             (profile.unlocked.Contains(skill) || (level.rules.playtestSkills != null && System.Array.IndexOf(level.rules.playtestSkills, skill) >= 0));
@@ -225,7 +252,7 @@ namespace ProjectEcho
         public void Restart()
         {
             if (State.Current is not (GameState.Paused or GameState.Complete or GameState.Failed)) return;
-            if (loreDirty) Persist();
+            if (profileDirty) Persist();
             OpenBriefing();
             if (CanStart) StartRun();
         }
@@ -241,11 +268,8 @@ namespace ProjectEcho
         {
             int previousThreat = Mission.Threat;
             if (!CanAct || !Mission.Collect(id, category, label, snippet)) return false;
-            if (!string.IsNullOrWhiteSpace(id) && !profile.lore.Contains(id))
-            {
-                profile.lore.Add(id);
-                loreDirty = true;
-            }
+            bool newLore = !string.IsNullOrWhiteSpace(id) && !profile.lore.Contains(id);
+            if (newLore) profile.lore.Add(id);
             EvidenceReadout = $"{DataPickup.CategoryName(category)} · {label ?? DataPickup.CategoryName(category)}";
             if (!string.IsNullOrWhiteSpace(snippet)) EvidenceReadout += "\n" + snippet;
             evidenceReadoutRemaining = level.rules.evidenceReadoutSeconds;
@@ -254,6 +278,8 @@ namespace ProjectEcho
             if (Mission.ValidData >= Mission.RequiredData)
                 Notify($"Đủ dữ liệu. Hunter chuyển LOCKDOWN. Đến Data Relay ({level.rules.relayLocation}).", 5);
             else Notify($"Đã nhặt {label ?? "gói dữ liệu"} ({Mission.ValidData}/{Mission.RequiredData}).");
+            // Lore lưu bền ngay khi nhặt (thoát đột ngột vẫn giữ). Ghi lỗi thì cờ dirty giữ lại để ghi lại ở lần lưu sau.
+            if (newLore) Persist();
             return true;
         }
 
@@ -299,12 +325,17 @@ namespace ProjectEcho
             return true;
         }
 
+        /// <summary>
+        /// Hoàn thành màn (Extraction, GDD 4.5.7). Mọi đường thắng đều phải thỏa cùng điều kiện: Relay đã truyền xong, cổng
+        /// Open và TAY đã vào vùng lối thoát (<see cref="LevelManager.IsAtExit"/>). Đứng trước cổng bấm F thì chỉ được nhắc.
+        /// </summary>
         public bool TryExit()
         {
             if (!CanAct || Timer.Expired || !Mission.CanExit || !level.exit.IsOpen || !level.IsAtExit)
             {
                 if (CanAct && !Mission.CanExit) Notify("Cổng khóa. Hoàn tất truyền dữ liệu trước.");
                 else if (CanAct && level.exit.State == ExitGateState.Opening) Notify("Cổng đang mở.", 1.5f);
+                else if (CanAct && level.exit.IsOpen) Notify("Cổng đã mở. Đi qua cổng để thoát.", 2);
                 return false;
             }
             State.MoveTo(GameState.Complete);
@@ -329,12 +360,19 @@ namespace ProjectEcho
 
         /// <summary>Lần ghi hồ sơ gần nhất thất bại (đĩa đầy, không có quyền ghi…). Màn kết quả báo cho người chơi.</summary>
         public bool SaveFailed { get; private set; }
+        /// <summary>Hồ sơ trong bộ nhớ có thay đổi chưa ghi được xuống đĩa; lần lưu kế tiếp (hoặc khi thoát game) ghi lại.</summary>
+        public bool HasUnsavedChanges => profileDirty;
+        private bool profileDirty;
 
-        private void Persist()
+        /// <summary>Ghi toàn bộ hồ sơ. Chỉ xóa cờ dirty khi ghi thành công; trả về kết quả ghi thật.</summary>
+        private bool Persist()
         {
-            loreDirty = false;
-            SaveFailed = !save.Save(profile);
-            if (SaveFailed) Notify("Không lưu được hồ sơ. Tiến trình mở khóa có thể không được giữ.", 6);
+            profileDirty = true;
+            bool saved = save.Save(profile);
+            SaveFailed = !saved;
+            if (saved) profileDirty = false;
+            else Notify("Không lưu được hồ sơ. Sẽ thử ghi lại ở lần lưu sau.", 6);
+            return saved;
         }
 
         /// <summary>Phát tín hiệu phản hồi (âm thanh) từ thiết bị trong Level, ví dụ cửa khóa.</summary>
@@ -363,7 +401,7 @@ namespace ProjectEcho
 
         private void OnApplicationQuit()
         {
-            if (loreDirty) Persist();
+            if (profileDirty) Persist();
         }
 
         private void OnDisable()

@@ -23,6 +23,9 @@ namespace ProjectEcho
         private CanvasScaler scaler;
         private Image brightness;
         private RectTransform hud;
+        /// <summary>Lớp menu phủ kín canvas: nền, ảnh sảnh, lớp tối.</summary>
+        private RectTransform menuRoot;
+        /// <summary>Khung thiết kế 1920×1080 của lần dựng menu hiện tại, con của <see cref="menuRoot"/>; mọi màn dựng vào đây.</summary>
         private RectTransform menu;
         private Camera viewCamera;
         private AudioFeedback feedback;
@@ -93,7 +96,11 @@ namespace ProjectEcho
         private float routeRefresh;
         private string route;
         private NavMeshPath routePath;
+        private Vector3[] routeCorners = new Vector3[32];
         private MissionStage routeStage = (MissionStage)(-1);
+        // Giá trị đang hiển thị: chỉ dựng lại chữ khi số hiển thị đổi (tránh cấp phát chuỗi và dựng lại mesh chữ mỗi frame).
+        private int shownSeconds = -1, shownData = -1, shownRequired = -1, shownThreat = -1;
+        private bool shownAlarm;
 
         private static readonly Color ink = new(0.9f, 0.96f, 0.98f);
         private static readonly Color muted = new(0.58f, 0.71f, 0.76f);
@@ -117,7 +124,7 @@ namespace ProjectEcho
             brightness = Image(Stretched("Brightness", root), Color.clear);
             hud = Stretched("HUD", root);
             BuildHud();
-            menu = Stretched("Menu", root);
+            menuRoot = Stretched("Menu", root);
             ApplySettings();
         }
 
@@ -128,6 +135,17 @@ namespace ProjectEcho
             game.Feedback += OnFeedback;
             back ??= CloseOverlay;
             game.BackOverride = back;
+        }
+
+        /// <summary>Texture nhiễu do HUD tự tạo; hủy cùng HUD. Bản sao VolumeProfile lúc chạy do GraphicsOptions giữ, cũng trả lại.</summary>
+        private Texture2D noiseTexture;
+        internal Texture2D NoiseTextureForTests => noiseTexture;
+
+        private void OnDestroy()
+        {
+            if (noiseTexture != null) Destroy(noiseTexture);
+            noiseTexture = null;
+            GraphicsOptions.Release();
         }
 
         private void OnDisable()
@@ -160,6 +178,7 @@ namespace ProjectEcho
                 menuDirty = false;
                 RebuildMenu();
             }
+            FitMenu();
             if (visibleState == GameState.Briefing) UpdateBriefing();
             if (game.IsRunning) UpdateHud();
         }
@@ -194,17 +213,34 @@ namespace ProjectEcho
 
             // Đồng hồ: đỏ ở Lv.4 hoặc còn 30 giây.
             int seconds = Mathf.CeilToInt(game.Timer.Remaining);
-            time.text = $"{seconds / 60:00}:{seconds % 60:00}";
+            if (seconds != shownSeconds)
+            {
+                shownSeconds = seconds;
+                time.text = MissionGuide.Clock(seconds);
+            }
             bool alarm = danger || seconds <= 30;
-            time.color = alarm ? red : ink;
-            timerBoxEdge.color = timerWingEdge.color = alarm ? red : cyan;
-            timerWing.color = alarm ? new Color(0.2f, 0.02f, 0.02f, 0.85f) : dark;
+            if (alarm != shownAlarm || shownThreat < 0)
+            {
+                shownAlarm = alarm;
+                time.color = alarm ? red : ink;
+                timerBoxEdge.color = timerWingEdge.color = alarm ? red : cyan;
+                timerWing.color = alarm ? new Color(0.2f, 0.02f, 0.02f, 0.85f) : dark;
+            }
 
             // Dữ liệu và cấp Hunter.
-            dataCount.text = $"{mission.ValidData}/{mission.RequiredData}";
-            hunterLevel.text = $"HUNTER <color=#{ColorUtility.ToHtmlStringRGB(ThreatColor(mission.Threat))}>LV.{mission.Threat}</color>";
-            for (int i = 0; i < threatSegments.Length; i++)
-                threatSegments[i].color = i < mission.Threat ? ThreatColor(i + 1) : new Color(0.1f, 0.2f, 0.23f, 0.9f);
+            if (mission.ValidData != shownData || mission.RequiredData != shownRequired)
+            {
+                shownData = mission.ValidData;
+                shownRequired = mission.RequiredData;
+                dataCount.text = $"{shownData}/{shownRequired}";
+            }
+            if (mission.Threat != shownThreat)
+            {
+                shownThreat = mission.Threat;
+                hunterLevel.text = $"HUNTER <color=#{ColorUtility.ToHtmlStringRGB(ThreatColor(shownThreat))}>LV.{shownThreat}</color>";
+                for (int i = 0; i < threatSegments.Length; i++)
+                    threatSegments[i].color = i < shownThreat ? ThreatColor(i + 1) : new Color(0.1f, 0.2f, 0.23f, 0.9f);
+            }
             var stage = MissionGuide.StageOf(mission);
             RefreshRoute(stage);
             var signal = equipment.ScannerOn ? NearestData() : null;
@@ -475,17 +511,27 @@ namespace ProjectEcho
             Vector3 heading = to - from;
             float length = heading.magnitude;
             routePath ??= new NavMeshPath();
+            int count = 0;
             if (NavMesh.SamplePosition(from, out var a, 1.5f, NavMesh.AllAreas) && NavMesh.SamplePosition(to, out var b, 2, NavMesh.AllAreas) &&
-                NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, routePath) && routePath.corners.Length > 1)
+                NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, routePath))
+            {
+                // Đọc góc đường một lần vào bộ đệm có sẵn (routePath.corners cấp phát mảng mới mỗi lần đọc).
+                count = routePath.GetCornersNonAlloc(routeCorners);
+                if (count == routeCorners.Length)
+                {
+                    routeCorners = routePath.corners;
+                    count = routeCorners.Length;
+                }
+            }
+            if (count > 1)
             {
                 length = 0;
-                var corners = routePath.corners;
-                for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
-                heading = corners[^1] - from;
-                for (int i = 1; i < corners.Length; i++)
+                for (int i = 1; i < count; i++) length += Vector3.Distance(routeCorners[i - 1], routeCorners[i]);
+                heading = routeCorners[count - 1] - from;
+                for (int i = 1; i < count; i++)
                 {
-                    if ((corners[i] - from).sqrMagnitude < 1.44f) continue;
-                    heading = corners[i] - from;
+                    if ((routeCorners[i] - from).sqrMagnitude < 1.44f) continue;
+                    heading = routeCorners[i] - from;
                     break;
                 }
             }
@@ -524,7 +570,7 @@ namespace ProjectEcho
         {
             // GDD 4.3.9 / 6.9.5: nhiễu màn hình khi Hunter tiếp cận. Tạo trước lớp tối để bị lớp tối phủ khi bị bắt.
             screenNoise = Stretched("Screen noise", hud).gameObject.AddComponent<RawImage>();
-            screenNoise.texture = NoiseTexture();
+            screenNoise.texture = noiseTexture = NoiseTexture();
             screenNoise.color = Color.clear;
             screenNoise.raycastTarget = false;
             for (int i = 0; i < glitch.Length; i++)
@@ -736,19 +782,13 @@ namespace ProjectEcho
 
         private static string TierLabel(int tier) => tier switch { 4 => "LOCKDOWN", 3 => "HUNT", 2 => "SEARCH", _ => "PATROL" };
 
-        private static string SkillLabel(Skill value) => value switch
-        {
-            Skill.BurstSprint => "Burst Sprint", Skill.Dash => "Dash", Skill.HunterSensor => "Hunter Sensor", _ => "Không có kỹ năng"
-        };
+        private static string SkillLabel(Skill value) => MenuPresenter.SkillLabel(value);
 
         private static string SkillIcon(Skill value) => value switch
         {
             Skill.BurstSprint => "burst", Skill.Dash => "dash", Skill.HunterSensor => "sensor", _ => "none"
         };
 
-        private static string ItemIcon(SupportItem item) => item switch
-        {
-            SupportItem.Emp => "emp", SupportItem.Stun => "stun", SupportItem.Decoy => "decoy", SupportItem.Smoke => "smoke", _ => "armor"
-        };
+        private static string ItemIcon(SupportItem item) => MenuPresenter.ItemIcon(item);
     }
 }

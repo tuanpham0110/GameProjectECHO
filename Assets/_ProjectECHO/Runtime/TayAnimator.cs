@@ -37,6 +37,8 @@ namespace ProjectEcho
         private bool wasCrouched;
         private string baseState, action;
         private float actionTime;
+        private bool frozen;
+        private float frozenSpeed = 1;
 
         public string BaseState => baseState;
         public string Action => action;
@@ -64,6 +66,25 @@ namespace ProjectEcho
         private void OnDisable()
         {
             if (player != null) player.Gestured -= OnGesture;
+            Freeze(animator, false, ref frozen, ref frozenSpeed);
+        }
+
+        /// <summary>
+        /// Lưu <c>animator.speed</c> và đặt 0 khi bắt đầu Pause, trả lại giá trị cũ khi hết Pause. Trả về true khi đang đóng băng
+        /// (bỏ qua cập nhật trạng thái để các bộ đếm và blend không chạy tiếp).
+        /// </summary>
+        internal static bool Freeze(Animator animator, bool paused, ref bool frozen, ref float savedSpeed)
+        {
+            if (paused == frozen) return frozen;
+            frozen = paused;
+            if (animator == null) return frozen;
+            if (paused)
+            {
+                savedSpeed = animator.speed;
+                animator.speed = 0;
+            }
+            else animator.speed = savedSpeed;
+            return frozen;
         }
 
         private void OnGesture(TayGesture gesture)
@@ -80,18 +101,27 @@ namespace ProjectEcho
             if (state != null) PlayAction(state);
         }
 
+        /// <summary>
+        /// Phát cử chỉ một lần. Controller thiếu clip của cử chỉ (rig chưa đủ hoạt ảnh) thì bỏ qua, TAY giữ dáng di chuyển
+        /// thay vì treo lớp toàn thân ở một state không tồn tại.
+        /// </summary>
         private void PlayAction(string state)
         {
-            if (animator == null || !animator.isActiveAndEnabled) return;
+            if (animator == null || !animator.isActiveAndEnabled || !Has(FullLayer, state)) return;
             action = state;
             actionTime = 0;
             animator.CrossFadeInFixedTime(state, 0.12f, FullLayer, 0);
-            animator.CrossFadeInFixedTime(state, 0.12f, UpperLayer, 0);
+            if (Has(UpperLayer, state)) animator.CrossFadeInFixedTime(state, 0.12f, UpperLayer, 0);
         }
+
+        private bool Has(int layer, string state) =>
+            animator.runtimeAnimatorController != null && layer < animator.layerCount && animator.HasState(layer, Animator.StringToHash(state));
 
         private void LateUpdate()
         {
             if (player == null || animator == null) return;
+            // Pause: đóng băng Animator tại đúng tư thế hiện tại (kể cả đang bị bắt hoặc đang làm cử chỉ), không blend ra.
+            if (Freeze(animator, GameClock.Paused, ref frozen, ref frozenSpeed)) return;
             float delta = Time.deltaTime;
             if (delta <= 0) return;
             Vector3 position = player.transform.position;

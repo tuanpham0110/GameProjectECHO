@@ -1,0 +1,123 @@
+[
+  {
+    "path": "Assets\\_ProjectECHO\\Art\\Characters\\Hunter\\Hunter.fbx",
+    "version": 7400,
+    "bytes": 2678588,
+    "objects": {
+      "NodeAttribute": 82,
+      "Geometry": 6,
+      "Model": 88,
+      "Pose": 6,
+      "Deformer": 390,
+      "Material": 2,
+      "Texture": 2,
+      "Video": 2,
+      "AnimationStack": 4,
+      "AnimationLayer": 4,
+      "AnimationCurveNode": 780,
+      "AnimationCurve": 2340
+    },
+    "model_types": {
+      "Null": 1,
+      "Mesh": 6,
+      "LimbNode": 81
+    },
+    "animation_stacks": [
+      "Hunter -Walk",
+      "metarig|Hunter - Idle",
+      "metarig|Hunter - Idle.001",
+      "metarig|Hunter -Walk"
+    ],
+    "unit_scale": [
+      [
+        "UnitScaleFactor",
+        "double",
+        "Number",
+        "",
+        1.0
+      ],
+      [
+        "OriginalUnitScaleFactor",
+        "double",
+        "Number",
+        "",
+        1.0
+      ]
+    ],
+    "geometry_vertices": 5361
+  },
+  {
+    "path": "Assets\\_ProjectECHO\\Art\\Characters\\TAY\\mainChar-finalModel.fbx",
+    "version": 7400,
+    "bytes": 1080780,
+    "objects": {
+      "Geometry": 22,
+      "Model": 22,
+      "Material": 14
+    },
+    "model_types": {
+      "Mesh": 22
+    },
+    "animation_stacks": [],
+    "unit_scale": [
+      [
+        "UnitScaleFactor",
+        "double",
+        "Number",
+        "",
+        1.0
+      ],
+      [
+        "OriginalUnitScaleFactor",
+        "double",
+        "Number",
+        "",
+        1.0
+      ]
+    ],
+    "geometry_vertices": 22194
+  },
+  {
+    "path": "Assets\\_ProjectECHO\\Art\\Environments\\Office\\Map office (Tong hop).fbx",
+    "version": 7400,
+    "bytes": 44556572,
+    "objects": {
+      "NodeAttribute": 413,
+      "Geometry": 3348,
+      "Model": 6922,
+      "Material": 595,
+      "Texture": 12,
+      "Video": 10,
+      "AnimationStack": 2,
+      "AnimationLayer": 2,
+      "AnimationCurveNode": 6,
+      "AnimationCurve": 18
+    },
+    "model_types": {
+      "Mesh": 6509,
+      "Null": 384,
+      "Light": 29
+    },
+    "animation_stacks": [
+      "KEY | Front03.48 Del.003|KEY | Front03.48 Del.003Action",
+      "KEY | Front03.49 End.003|KEY | Front03.49 End.003Action"
+    ],
+    "unit_scale": [
+      [
+        "UnitScaleFactor",
+        "double",
+        "Number",
+        "",
+        100.0
+      ],
+      [
+        "OriginalUnitScaleFactor",
+        "double",
+        "Number",
+        "",
+        100.0
+      ]
+    ],
+    "geometry_vertices": 1441305
+  }
+]

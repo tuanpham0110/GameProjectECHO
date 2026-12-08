@@ -63,8 +63,8 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// GDD Draft mục 9: khói cắt đứt Line of Sight của Hunter. Spec: Hunter vẫn có đường nhìn không đi qua khói thì
-        /// khói không có tác dụng.
+        /// GDD 4.3.9, 4.4.4: Hunter mất tầm nhìn khi đường nhìn bị khói che khuất (vẫn nghe được). Đường nhìn không đi qua khói
+        /// thì khói không có tác dụng. Bán kính và thời gian mây khói chờ Design chốt (Q06).
         /// </summary>
         public static bool SmokeBlocks(Vector3 from, Vector3 to)
         {
@@ -148,7 +148,10 @@ namespace ProjectEcho
                 transform.position = ground.point + Vector3.up * transform.localScale.y * 0.5f;
         }
 
-        /// <summary>GDD Draft mục 9: Hunter bị đánh lừa hoàn toàn, bỏ hướng đi hiện tại để chạy tới phá Decoy.</summary>
+        /// <summary>
+        /// Q06: GDD chỉ nói Decoy "có thể chuyển hướng điều tra tín hiệu giả nếu công cụ được giữ trong phiên bản cuối". Hành vi bỏ
+        /// hướng đi để chạy tới phá Decoy theo tài liệu cũ, chờ Design xác nhận.
+        /// </summary>
         private void TickDecoy(HunterBrain hunter)
         {
             if (hunter.LuredBy == this) return;

@@ -140,6 +140,74 @@ namespace ProjectEcho.Tests
             float cadence = avatar.animator.GetFloat(HunterAvatar.CadenceId);
             Assert.That(cadence, Is.InRange(avatar.cadenceRange.x, avatar.cadenceRange.y));
         }
+
+        private static void SetHunterState(HunterBrain brain, HunterState state) =>
+            typeof(HunterBrain).GetProperty(nameof(HunterBrain.Current)).SetValue(brain, state);
+
+        [UnityTest] public IEnumerator HunterActionStatesUseTheirClipsAndFallBackToProceduralPoseWithoutClips()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(HunterPrefab);
+            var hunter = Object.Instantiate(prefab, holder.transform);
+            var brain = hunter.GetComponent<HunterBrain>();
+            brain.enabled = false;
+            hunter.GetComponent<NavMeshAgent>().enabled = false;
+            var avatar = hunter.GetComponentInChildren<HunterAvatar>();
+            holder.SetActive(true);
+            yield return Frames(0.3f);
+            foreach (var (state, clip) in new[]
+                     {
+                         (HunterState.Stunned, HunterAvatar.Stunned), (HunterState.Capture, HunterAvatar.Capture),
+                         (HunterState.Search, HunterAvatar.LookLow), (HunterState.Ambush, HunterAvatar.Prowl),
+                         (HunterState.Patrol, HunterAvatar.Locomotion)
+                     })
+            {
+                SetHunterState(brain, state);
+                yield return Frames(0.5f);
+                Assert.That(avatar.BaseState, Is.EqualTo(clip), state.ToString());
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(0, avatar.transform.localEulerAngles.x)), Is.LessThan(1),
+                    $"{state}: có clip thì không chồng thêm tư thế thủ tục.");
+            }
+
+            // Controller không có clip hành động: giữ Locomotion, dùng tư thế thủ tục (gục khi choáng, lao tới khi bắt).
+            avatar.animator.runtimeAnimatorController = null;
+            SetHunterState(brain, HunterState.Stunned);
+            yield return Frames(0.6f);
+            Assert.That(avatar.BaseState, Is.EqualTo(HunterAvatar.Locomotion));
+            Assert.That(Mathf.DeltaAngle(0, avatar.transform.localEulerAngles.x), Is.GreaterThan(10), "Thiếu clip choáng: gục người.");
+            SetHunterState(brain, HunterState.Capture);
+            yield return Frames(0.6f);
+            Assert.That(avatar.transform.localPosition.z, Is.GreaterThan(0.1f), "Thiếu clip bắt giữ: lao người tới.");
+        }
+
+        [UnityTest] public IEnumerator TayWithoutGestureClipsKeepsLocomotionInsteadOfHanging()
+        {
+            var player = SpawnTay();
+            var driver = player.GetComponentInChildren<TayAnimator>();
+            // Rig chỉ có dáng di chuyển, chưa có clip cử chỉ.
+            var controller = new UnityEditor.Animations.AnimatorController { name = "Locomotion only" };
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Cadence", AnimatorControllerParameterType.Float);
+            foreach (var layer in new[] { "Base", "Full body", "Upper body" }) controller.AddLayer(layer);
+            var layers = controller.layers;
+            foreach (var name in new[] { TayAnimator.Locomotion, TayAnimator.Crouch, TayAnimator.JumpAir, TayAnimator.Land, TayAnimator.StandUp })
+                layers[0].stateMachine.AddState(name);
+            layers[TayAnimator.FullLayer].stateMachine.AddState(TayAnimator.Empty);
+            layers[TayAnimator.UpperLayer].stateMachine.AddState(TayAnimator.Empty);
+            try
+            {
+                driver.animator.runtimeAnimatorController = controller;
+                yield return Frames(0.3f, d => player.ApplyMovement(Vector3.down * d));
+                player.Perform(TayGesture.PickLow);
+                Assert.That(driver.Action, Is.Null, "Không có clip PickLow thì không phát.");
+                player.SetWorking(true);
+                yield return Frames(0.4f, d => player.ApplyMovement(Vector3.down * d));
+                Assert.That(driver.Action, Is.Null, "Không có clip Unlock thì không treo lớp toàn thân.");
+                Assert.That(driver.animator.GetLayerWeight(TayAnimator.FullLayer), Is.LessThan(0.01f));
+                Assert.That(driver.BaseState, Is.EqualTo(TayAnimator.Locomotion));
+                player.SetWorking(false);
+            }
+            finally { Object.Destroy(controller); }
+        }
     }
 }
 #endif

@@ -22,7 +22,8 @@ namespace ProjectEcho
 
         public event Action<Vector3, float> Noise;
         public bool IsInRelayRange => (player.transform.position - relay.transform.position).sqrMagnitude <= rules.relayRadius * rules.relayRadius;
-        public bool IsAtExit => (player.transform.position - exit.transform.position).sqrMagnitude <= exit.activationRadius * exit.activationRadius;
+        /// <summary>TAY đã vào lối thoát của cổng (điều kiện Extraction duy nhất, dùng chung cho tự thoát và F).</summary>
+        public bool IsAtExit => exit.HasEntered(player.transform.position);
 
         private void Awake() => player.Bind(this, cameraView);
 

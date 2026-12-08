@@ -9,10 +9,16 @@ namespace ProjectEcho
     /// Áp dụng phần Đồ họa của <see cref="GameSettings"/> lên scene đang chạy (UI tr. 20): khử răng cưa trên camera chính, bóng đổ
     /// (Cao: như thiết kế ánh sáng, Thấp: chỉ đèn hướng đổ bóng, Tắt: camera không vẽ bóng) và Làm mờ chuyển động trên Volume
     /// post-processing (bản sao lúc chạy, không sửa asset). Chất lượng tổng thể và bề mặt do GameSettings đặt vào QualitySettings.
+    /// Bản sao VolumeProfile chỉ tạo khi asset gốc chưa đúng tùy chọn, được theo dõi và hủy khi HUD bị hủy (<see cref="Release"/>)
+    /// hoặc khi Volume của nó không còn; asset trên đĩa không bao giờ bị hủy.
     /// </summary>
     public static class GraphicsOptions
     {
         private static readonly Dictionary<Light, LightShadows> authored = new();
+        /// <summary>Bản sao profile do lớp này tạo (volume.profile), theo Volume.</summary>
+        private static readonly Dictionary<Volume, VolumeProfile> clones = new();
+        internal static int RuntimeProfileCount => clones.Count;
+        private const float BlurIntensity = 0.35f;
 
         public static void Apply(GameSettings.Values values)
         {
@@ -40,20 +46,70 @@ namespace ProjectEcho
 
         private static void ApplyMotionBlur(bool enabled)
         {
+            ReleaseOrphans();
             foreach (var volume in Object.FindObjectsByType<Volume>(FindObjectsSortMode.None))
             {
                 if (!volume.isGlobal || volume.sharedProfile == null) continue;
-                // volume.profile tạo bản sao riêng cho lần chạy này, asset gốc giữ nguyên.
-                var profile = volume.profile;
-                if (!profile.TryGet<MotionBlur>(out var blur))
+                bool ours = clones.TryGetValue(volume, out var owned) && volume.HasInstantiatedProfile() && volume.profile == owned;
+                var current = ours ? owned : volume.HasInstantiatedProfile() ? volume.profile : volume.sharedProfile;
+                bool has = current.TryGet<MotionBlur>(out var blur);
+                // Asset đã đúng tùy chọn thì không tạo bản sao.
+                if (enabled ? has && blur.active && Matches(blur) : !has || !blur.active) continue;
+                if (!ours)
                 {
-                    if (!enabled) continue;
-                    blur = profile.Add<MotionBlur>();
+                    if (owned != null) DestroyProfile(owned); // bản sao cũ không còn gắn với Volume
+                    // volume.profile tạo bản sao riêng cho lần chạy này, asset gốc giữ nguyên.
+                    owned = volume.profile;
+                    clones[volume] = owned;
+                    has = owned.TryGet(out blur);
                 }
+                if (!has) blur = owned.Add<MotionBlur>();
                 blur.active = enabled;
-                blur.intensity.Override(0.35f);
+                blur.intensity.Override(BlurIntensity);
                 blur.quality.Override(MotionBlurQuality.Medium);
             }
+        }
+
+        private static bool Matches(MotionBlur blur) =>
+            blur.intensity.overrideState && Mathf.Approximately(blur.intensity.value, BlurIntensity) &&
+            blur.quality.overrideState && blur.quality.value == MotionBlurQuality.Medium;
+
+        /// <summary>Trả Volume về profile gốc và hủy mọi bản sao lúc chạy (gọi khi HUD/scene bị hủy).</summary>
+        public static void Release()
+        {
+            foreach (var pair in clones)
+            {
+                if (pair.Key != null && pair.Key.HasInstantiatedProfile() && pair.Key.profile == pair.Value) pair.Key.profile = null;
+                DestroyProfile(pair.Value);
+            }
+            clones.Clear();
+        }
+
+        private static void ReleaseOrphans()
+        {
+            List<Volume> dead = null;
+            foreach (var pair in clones)
+            {
+                if (pair.Key != null) continue;
+                DestroyProfile(pair.Value);
+                (dead ??= new List<Volume>()).Add(pair.Key);
+            }
+            if (dead != null) foreach (var volume in dead) clones.Remove(volume);
+        }
+
+        /// <summary>Hủy bản sao profile cùng các component (cũng là bản sao) của nó.</summary>
+        private static void DestroyProfile(VolumeProfile profile)
+        {
+            if (profile == null) return;
+            foreach (var component in profile.components) Dispose(component);
+            Dispose(profile);
+        }
+
+        private static void Dispose(Object target)
+        {
+            if (target == null) return;
+            if (Application.isPlaying) Object.Destroy(target);
+            else Object.DestroyImmediate(target);
         }
     }
 }

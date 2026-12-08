@@ -7,7 +7,10 @@ namespace ProjectEcho
 
     public sealed class ExitGate : Interactable
     {
+        [Tooltip("Không còn là điều kiện thắng (giữ để không mất giá trị đã lưu trong prefab): thoát chỉ khi TAY vào vùng passage (HasEntered).")]
         [Min(0.1f)] public float activationRadius = 1.75f;
+        [Tooltip("Bán kính vùng lối thoát quanh passage; TAY vào vùng này khi cổng Open là Extraction.")]
+        [Min(0.1f)] public float passageRadius = 0.7f;
         public GameObject barrier;
         public GameObject openIndicator;
         public Transform passage;
@@ -28,7 +31,14 @@ namespace ProjectEcho
         private Vector3 barrierClosed;
         private bool barrierCached;
 
-        public bool HasEntered(Vector3 feet) => passage != null && (feet - passage.position).sqrMagnitude < 0.7f * 0.7f;
+        /// <summary>TAY đã vào lối thoát. Cổng chưa có passage (dựng tay, test) thì lấy tâm cổng làm lối thoát.</summary>
+        public bool HasEntered(Vector3 feet)
+        {
+            Vector3 gateway = passage != null ? passage.position : transform.position;
+            return (feet - gateway).sqrMagnitude < passageRadius * passageRadius;
+        }
+
+        /// <summary>F ở cổng: nếu đã đứng trong lối thoát thì thoát, còn lại GameManager chỉ nhắc trạng thái cổng.</summary>
         public override void Interact(PlayerController player) => player.Level.game.TryExit();
         public override TayGesture GestureFor(PlayerController player) => TayGesture.PushButton;
 

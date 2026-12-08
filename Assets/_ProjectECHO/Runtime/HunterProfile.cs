@@ -31,9 +31,9 @@ namespace ProjectEcho
         public HunterTier search = new(1, 110, 0, 0, 5);
         public HunterTier hunt = new(1.1f, 130, 15, 0, 7);
         public HunterTier lockdown = new(1.2f, 150, 15, 0, 9);
-        [Tooltip("GDD Draft 7.2 vùng đỏ: TAY trong bán kính này là bị bắt (trừ chỗ nấp tuyệt đối hoặc bị vật cản chắn).")]
+        [Tooltip("GDD 4.3.5: phạm vi bắt 1,5 m ở mọi cấp (trừ chỗ nấp tuyệt đối hoặc bị vật cản chắn).")]
         [Min(0.1f)] public float captureRange = 1.5f;
-        [Tooltip("GDD Draft 7.2 vùng xanh lá: khi đang đuổi và TAY trong bán kính này, Hunter lao thẳng vào TAY.")]
+        [Tooltip("Q04: \"vùng tấn công\" (GDD 4.3.6) chưa có số; 3 m là số tài liệu cũ. Đang đuổi và TAY trong bán kính này thì Hunter lao thẳng vào TAY.")]
         [Min(0.1f)] public float attackRange = 3;
         [Min(0.1f)] public float eyeHeight = 1.55f;
         [Min(0.1f)] public float investigateSeconds = 4;
@@ -48,10 +48,12 @@ namespace ProjectEcho
         [Min(0.1f)] public float recoverySampleRadius = 1.25f;
         [Tooltip("Final portion of stun spent recovering; does not extend the total stun duration.")]
         [Min(0)] public float recoverySeconds = 0.45f;
+        [Tooltip("Q09: độ lệch vị trí khi Hunter nhận tín hiệu; số tài liệu cũ, GDD không có.")]
         [Min(0)] public float signalUncertainty = 1.25f;
+        [Tooltip("Q09: hệ số tầm nghe khi bị tường chắn; số tài liệu cũ, GDD không có.")]
         [Range(0, 1)] public float occludedHearing = 0.55f;
         [Tooltip("Khoảng cách Hunter nhận diện và xử lý cửa đóng trên tuyến đường.")] [Min(0.5f)] public float doorSearchRadius = 2.2f;
-        [Tooltip("Gameplay Specification tr. 35: nấp tương đối quá 30 giây có nguy cơ bị kiểm tra (tr. 19 ghi 20 giây cho nằm/ngồi).")]
+        [Tooltip("Q10: GDD 4.5.5 nói nấp tương đối quá lâu có thể bị kiểm tra nhưng không ghi số; 30 giây là số tài liệu cũ.")]
         [Min(1)] public float relativeHideCheckSeconds = 30;
         public LayerMask obstructionMask = ~0;
 

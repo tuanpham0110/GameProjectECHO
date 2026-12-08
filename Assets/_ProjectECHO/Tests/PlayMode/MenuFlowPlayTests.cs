@@ -1,8 +1,15 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -128,7 +135,7 @@ namespace ProjectEcho.Tests
                 yield return null;
                 yield return Click("XÁC NHẬN");
             }
-            yield return Click("BẮT ĐẦU");
+            yield return Click("VÀO GAME");
             Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
             game.TogglePause();
             yield return null;
@@ -137,6 +144,266 @@ namespace ProjectEcho.Tests
             yield return Click("THOÁT");
             Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu));
             Assert.That(Has("BẮT ĐẦU CHƠI"), Is.True);
+        }
+    
+        // ------------------------------------------------------------------ Bàn phím thật qua Input System (P1)
+
+        private static IEnumerator Press(Keyboard keyboard, Key key)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+            yield return null;
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest] public IEnumerator KeyboardArrowsEnterAndEscapeDriveTheLobby()
+        {
+            // Batch/editor không có Game View được focus: cho mọi thiết bị đi vào Play Mode, khôi phục ở cuối.
+            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                yield return null;
+                yield return null;
+                var events = EventSystem.current;
+                Assert.That(events, Is.Not.Null);
+                var first = events.currentSelectedGameObject;
+                Assert.That(first, Is.Not.Null, "Sảnh phải focus sẵn một nút để chơi bằng bàn phím.");
+
+                GameObject moved = first;
+                foreach (var key in new[] { Key.DownArrow, Key.UpArrow, Key.RightArrow, Key.LeftArrow })
+                {
+                    yield return Press(keyboard, key);
+                    moved = events.currentSelectedGameObject;
+                    if (moved != first) break;
+                }
+                Assert.That(moved, Is.Not.Null);
+                Assert.That(moved, Is.Not.SameAs(first), "Phím mũi tên chuyển focus giữa các nút.");
+                Assert.That(moved.GetComponent<Selectable>(), Is.Not.Null);
+
+                events.SetSelectedGameObject(Find("Cài đặt").gameObject);
+                yield return Press(keyboard, Key.Enter);
+                Assert.That(HasNode("Âm Thanh"), Is.True, "Enter kích hoạt nút đang focus.");
+                var inside = events.currentSelectedGameObject;
+                Assert.That(inside, Is.Not.Null, "Mở màn mới thì focus chuyển vào màn đó.");
+                Assert.That(inside.activeInHierarchy, Is.True);
+
+                yield return Press(keyboard, Key.Escape);
+                Assert.That(Has("BẮT ĐẦU CHƠI"), Is.True, "Esc đóng Cài đặt về sảnh.");
+                Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu));
+                Assert.That(events.currentSelectedGameObject, Is.Not.Null, "Về sảnh vẫn có nút được focus.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+                InputSystem.settings.backgroundBehavior = background;
+            }
+        }
+
+        // ------------------------------------------------------------------ Reset theo tab (ECHO-04)
+
+        private static readonly FieldInfo PendingField = typeof(GameplayHud).GetField("pending", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        [UnityTest] public IEnumerator SettingsResetOnlyRestoresTheOpenTab()
+        {
+            var hud = Object.FindFirstObjectByType<GameplayHud>();
+            var stored = GameSettings.Current;
+            var d = GameSettings.Defaults;
+            yield return Click("Cài đặt");
+            var changed = (GameSettings.Values)PendingField.GetValue(hud);
+            changed.master = 0.13f;
+            changed.mute = true;
+            changed.sensitivity = 1.7f;
+            changed.uiScale = d.uiScale == 4 ? 0 : 4;
+            changed.brightness = 0.6f;
+            changed.mode = d.mode == FullScreenMode.Windowed ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed;
+            changed.quality = d.quality == 0 ? 1 : 0;
+            changed.motionBlur = !d.motionBlur;
+            PendingField.SetValue(hud, changed);
+
+            GameSettings.Values Pending() => (GameSettings.Values)PendingField.GetValue(hud);
+
+            yield return Click("HIỂN THỊ");
+            yield return Click("KHÔI PHỤC MẶC ĐỊNH");
+            var after = Pending();
+            Assert.That((after.uiScale, after.brightness, after.mode), Is.EqualTo((d.uiScale, d.brightness, d.mode)), "Hiển thị về mặc định.");
+            Assert.That((after.master, after.mute, after.sensitivity, after.quality, after.motionBlur),
+                Is.EqualTo((0.13f, true, 1.7f, changed.quality, changed.motionBlur)), "Tab khác giữ nguyên thay đổi chưa áp dụng.");
+
+            yield return Click("ÂM THANH");
+            yield return Click("KHÔI PHỤC MẶC ĐỊNH");
+            after = Pending();
+            Assert.That((after.master, after.mute), Is.EqualTo((d.master, d.mute)));
+            Assert.That((after.sensitivity, after.quality), Is.EqualTo((1.7f, changed.quality)));
+
+            yield return Click("ĐIỀU KHIỂN");
+            yield return Click("KHÔI PHỤC MẶC ĐỊNH");
+            after = Pending();
+            Assert.That(after.sensitivity, Is.EqualTo(d.sensitivity));
+            Assert.That((after.quality, after.motionBlur), Is.EqualTo((changed.quality, changed.motionBlur)));
+
+            yield return Click("ĐỒ HỌA");
+            yield return Click("KHÔI PHỤC MẶC ĐỊNH");
+            after = Pending();
+            Assert.That((after.quality, after.motionBlur), Is.EqualTo((d.quality, d.motionBlur)));
+
+            // Chưa bấm Áp dụng: cài đặt đang dùng không đổi.
+            Assert.That(game.BackOverride(), Is.True);
+            yield return null;
+            yield return null;
+            var now = GameSettings.Current;
+            Assert.That((now.uiScale, now.master, now.sensitivity, now.quality), Is.EqualTo((stored.uiScale, stored.master, stored.sensitivity, stored.quality)));
+        }
+
+        // ------------------------------------------------------------------ Không tràn khung ở UI 120% (ECHO-05)
+
+        private static readonly Vector3[] Corners = new Vector3[4];
+
+        private static Rect WorldRect(RectTransform rect)
+        {
+            rect.GetWorldCorners(Corners);
+            return Rect.MinMaxRect(Corners[0].x, Corners[0].y, Corners[2].x, Corners[2].y);
+        }
+
+        /// <summary>Mọi phần tử của màn đang mở (và chữ của nó) nằm trong khung menu, khung menu nằm trong màn hình.</summary>
+        private static void AssertInsideFrame(string screen)
+        {
+            var hud = Object.FindFirstObjectByType<GameplayHud>();
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var frame = (RectTransform)typeof(GameplayHud).GetField("menu", flags).GetValue(hud);
+            var screenRect = WorldRect((RectTransform)typeof(GameplayHud).GetField("menuRoot", flags).GetValue(hud));
+            Assert.That(frame, Is.Not.Null, screen);
+            var outer = WorldRect(frame);
+            float slack = 1.5f * Mathf.Abs(frame.lossyScale.x);
+            Assert.That(outer.xMin >= screenRect.xMin - slack && outer.xMax <= screenRect.xMax + slack &&
+                        outer.yMin >= screenRect.yMin - slack && outer.yMax <= screenRect.yMax + slack, Is.True,
+                $"{screen}: khung menu {outer} vượt màn hình {screenRect}.");
+            bool Inside(float min, float max, float lo, float hi) => min >= lo - slack && max <= hi + slack;
+            var problems = new List<string>();
+            foreach (var rect in frame.GetComponentsInChildren<RectTransform>(false))
+            {
+                var r = WorldRect(rect);
+                if (r.width > 0.01f && r.height > 0.01f && !(Inside(r.xMin, r.xMax, outer.xMin, outer.xMax) && Inside(r.yMin, r.yMax, outer.yMin, outer.yMax)))
+                    problems.Add($"{rect.name} {r}");
+                if (!rect.TryGetComponent<Text>(out var text) || !text.enabled || string.IsNullOrEmpty(text.text)) continue;
+                float scale = Mathf.Abs(rect.lossyScale.x);
+                if (text.horizontalOverflow == HorizontalWrapMode.Wrap && text.verticalOverflow == VerticalWrapMode.Overflow &&
+                    text.preferredHeight > rect.rect.height + 2)
+                    problems.Add($"{rect.name}: chữ cao {text.preferredHeight:0} > ô {rect.rect.height:0} \"{text.text}\"");
+                if (text.horizontalOverflow == HorizontalWrapMode.Overflow)
+                {
+                    // Chữ không xuống dòng: phần thừa tràn theo căn lề, vẫn phải nằm trong khung menu.
+                    float width = text.preferredWidth * scale;
+                    int column = (int)text.alignment % 3;
+                    float left = column == 0 ? r.xMin : column == 1 ? r.center.x - width / 2 : r.xMax - width;
+                    if (!Inside(left, left + width, outer.xMin, outer.xMax)) problems.Add($"{rect.name}: chữ tràn khung \"{text.text}\"");
+                }
+            }
+            Assert.That(problems, Is.Empty, $"{screen}: phần tử tràn ngoài khung 1920×1080.");
+        }
+
+        [UnityTest] public IEnumerator MenusStayInsideTheScreenAt120PercentUiScale()
+        {
+            var scaler = Object.FindFirstObjectByType<GameplayHud>().GetComponent<CanvasScaler>();
+            // Đặt thẳng tỉ lệ 120% lên CanvasScaler (không ghi PlayerPrefs của máy).
+            scaler.referenceResolution = new Vector2(1920, 1080) / GameSettings.UiScales[GameSettings.UiScales.Length - 1];
+            yield return null;
+            yield return null;
+            AssertInsideFrame("Sảnh");
+
+            yield return Click("ĐỔI ARC");
+            AssertInsideFrame("Arc 1");
+            yield return Click("ARC 3");
+            AssertInsideFrame("Arc 3");
+            yield return Click("BACK");
+
+            yield return Click("Cửa hàng");
+            AssertInsideFrame("Cửa hàng · Trang phục");
+            yield return Click("NÂNG CẤP KỸ NĂNG");
+            AssertInsideFrame("Cửa hàng · Nâng cấp");
+            yield return Click("BACK");
+
+            yield return Click("Túi đồ");
+            foreach (var tab in new[] { "TRANG PHỤC", "KỸ NĂNG", "VẬT PHẨM" })
+            {
+                yield return Click(tab);
+                AssertInsideFrame("Túi đồ · " + tab);
+            }
+            yield return Click("BACK");
+
+            yield return Click("Cài đặt");
+            foreach (var tab in new[] { "ÂM THANH", "HIỂN THỊ", "ĐỒ HỌA", "ĐIỀU KHIỂN", "TÀI KHOẢN" })
+            {
+                yield return Click(tab);
+                AssertInsideFrame("Cài đặt · " + tab);
+            }
+            Assert.That(game.BackOverride(), Is.True);
+            yield return null;
+            yield return null;
+
+            yield return Click("BẮT ĐẦU CHƠI");
+            AssertInsideFrame("Chuẩn bị nhiệm vụ");
+            yield return Click("BACK");
+            Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu));
+        }
+
+        // ------------------------------------------------------------------ Vòng đời tài nguyên tạo lúc chạy (ECHO-10, P2)
+
+        [UnityTest] public IEnumerator RuntimeTextureClipsAndProfileClonesAreReleasedWithTheScene()
+        {
+            var asset = Object.FindFirstObjectByType<Volume>().sharedProfile;
+            Assert.That(asset, Is.Not.Null);
+            bool assetHadBlur = asset.Has<MotionBlur>();
+            for (int cycle = 0; cycle < 3; cycle++)
+            {
+                if (cycle > 0)
+                {
+                    yield return SceneManager.LoadSceneAsync(Scene, LoadSceneMode.Single);
+                    yield return null;
+                    game = Object.FindFirstObjectByType<GameManager>();
+                    game.LoadProfile(new SaveSystem(saveDirectory));
+                }
+                var hud = Object.FindFirstObjectByType<GameplayHud>();
+                var noise = hud.NoiseTextureForTests;
+                Assert.That(noise, Is.Not.Null);
+                var feedback = game.GetComponent<AudioFeedback>();
+                Assert.That(feedback.SynthesizedClipCount, Is.GreaterThan(0));
+                var clips = new List<AudioClip>((List<AudioClip>)typeof(AudioFeedback)
+                    .GetField("synthesized", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(feedback));
+
+                var volume = Object.FindFirstObjectByType<Volume>();
+                var values = GameSettings.Current;
+                values.motionBlur = true;
+                GraphicsOptions.Apply(values);
+                GraphicsOptions.Apply(values);
+                Assert.That(GraphicsOptions.RuntimeProfileCount, Is.EqualTo(1), "Một bản sao cho Volume, không nhân bản lại mỗi lần áp dụng.");
+                Assert.That(volume.HasInstantiatedProfile(), Is.True);
+                var clone = volume.profile;
+                Assert.That(clone, Is.Not.SameAs(asset));
+                Assert.That(clone.TryGet<MotionBlur>(out var blur) && blur.active, Is.True);
+                Assert.That(volume.sharedProfile, Is.SameAs(asset));
+                Assert.That(asset.Has<MotionBlur>(), Is.EqualTo(assetHadBlur), "Asset gốc không bị sửa.");
+                values.motionBlur = false;
+                GraphicsOptions.Apply(values);
+                Assert.That(GraphicsOptions.RuntimeProfileCount, Is.EqualTo(1));
+
+                var empty = SceneManager.CreateScene("Lifecycle " + cycle + " " + Guid.NewGuid());
+                SceneManager.SetActiveScene(empty);
+                yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneByName(Scene));
+                yield return null;
+                yield return null;
+                Assert.That(noise == null, Is.True, "Texture nhiễu bị hủy cùng HUD.");
+                Assert.That(clone == null, Is.True, "Bản sao VolumeProfile bị hủy.");
+                Assert.That(GraphicsOptions.RuntimeProfileCount, Is.Zero);
+                foreach (var clip in clips) Assert.That(clip == null, Is.True, "AudioClip tổng hợp bị hủy cùng scene.");
+                Assert.That(asset.Has<MotionBlur>(), Is.EqualTo(assetHadBlur));
+            }
         }
     }
 }

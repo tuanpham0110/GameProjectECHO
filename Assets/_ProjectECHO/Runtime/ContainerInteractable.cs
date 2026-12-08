@@ -25,7 +25,18 @@ namespace ProjectEcho
         /// <summary>Đang mở và còn vật phẩm bên trong thì F ưu tiên nhặt vật phẩm, không đóng lại.</summary>
         public override bool Available => !IsOpen || !HoldsItem;
         public override TayGesture GestureFor(PlayerController player) => TayGesture.OpenDoor;
-        public bool HoldsItem => GetComponentsInChildren<DataPickup>(false).Length > 0;
+        /// <summary>Còn vật phẩm (đang hiện) bên trong. Dùng danh sách đệm chung để quét mỗi frame không cấp phát.</summary>
+        public bool HoldsItem
+        {
+            get
+            {
+                GetComponentsInChildren(false, Contents);
+                bool any = Contents.Count > 0;
+                Contents.Clear();
+                return any;
+            }
+        }
+        private static readonly System.Collections.Generic.List<DataPickup> Contents = new();
         private bool posed;
         private Vector3 closedPosition;
         private Quaternion closedRotation;
@@ -65,7 +76,9 @@ namespace ProjectEcho
         {
             float target = IsOpen ? 1 : 0;
             if (Mathf.Approximately(openAmount, target)) return;
-            openAmount = Mathf.MoveTowards(openAmount, target, Time.deltaTime / animationSeconds);
+            float delta = GameClock.Delta;
+            if (delta <= 0) return;
+            openAmount = Mathf.MoveTowards(openAmount, target, delta / animationSeconds);
             ApplyPose();
         }
 

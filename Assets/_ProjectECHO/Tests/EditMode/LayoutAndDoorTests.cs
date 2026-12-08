@@ -138,9 +138,13 @@ namespace ProjectEcho.Tests
         public void AuthoredScenesHaveRequiredReferencesAndReachableObjectives(string path)
         {
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            // Cô lập NavMesh: chỉ dữ liệu của scene đang kiểm tra được truy vấn, không lẫn với scene khác đang mở.
+            var others = Unity.AI.Navigation.NavMeshSurface.activeSurfaces.Where(s => s.gameObject.scene != scene).ToList();
+            foreach (var surface in others) surface.RemoveData();
             try
             {
                 var level = OfficeLevelTools.Components<LevelManager>(scene).Single();
+                if (level.navigation.isActiveAndEnabled) level.navigation.AddData();
                 Assert.That(level.game.level, Is.SameAs(level));
                 Assert.That(level.player, Is.Not.Null);
                 Assert.That(level.hunter.level, Is.SameAs(level));
@@ -170,7 +174,11 @@ namespace ProjectEcho.Tests
                     Assert.That(OfficeLevelTools.Components<MeshCollider>(scene).Count(), Is.GreaterThan(0));
                 }
             }
-            finally { EditorSceneManager.CloseScene(scene, true); }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+                foreach (var surface in others) if (surface != null && surface.isActiveAndEnabled) surface.AddData();
+            }
         }
 
         // GDD 4.4.2: 5 nhóm vật phẩm nhiệm vụ; Q13: lore tạm có cấu trúc cho tới khi có nội dung chính thức.

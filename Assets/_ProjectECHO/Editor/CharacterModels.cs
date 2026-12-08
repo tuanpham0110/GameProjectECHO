@@ -218,14 +218,20 @@ namespace ProjectEcho.Editor
                     take.heightFromFeet = false;
                     clips.Add(take);
                 }
-                string Signature(IEnumerable<ModelImporterClipAnimation> list) => string.Join(";", list.Select(c =>
-                    $"{c.name}|{c.takeName}|{c.firstFrame}|{c.lastFrame}|{c.loopTime}|{c.loopPose}|{c.lockRootHeightY}|{c.lockRootRotation}|{c.lockRootPositionXZ}|{c.keepOriginalOrientation}"));
-                if (Signature(importer.clipAnimations) == Signature(clips)) continue;
+                if (ClipSignature(importer.clipAnimations) == ClipSignature(clips)) continue;
                 importer.clipAnimations = clips.ToArray();
                 importer.SaveAndReimport();
             }
             return ok;
         }
+
+        /// <summary>
+        /// Chữ ký mọi thiết lập clip mà <see cref="ConfigureClips"/> đặt; khác chữ ký thì mới ghi và reimport (sửa tay một trường bất kỳ,
+        /// kể cả giữ vị trí gốc XZ/Y hay Height From Feet, đều được sửa lại; chạy lại khi đã đúng thì không reimport).
+        /// </summary>
+        internal static string ClipSignature(IEnumerable<ModelImporterClipAnimation> list) => string.Join(";", list.Select(c =>
+            $"{c.name}|{c.takeName}|{c.firstFrame}|{c.lastFrame}|{c.loopTime}|{c.loopPose}|{c.lockRootHeightY}|{c.lockRootRotation}|" +
+            $"{c.lockRootPositionXZ}|{c.keepOriginalOrientation}|{c.keepOriginalPositionXZ}|{c.keepOriginalPositionY}|{c.heightFromFeet}"));
 
         internal static bool ConfigureTayImport() => ConfigureClips(TayAnimationFolder, TayClips, true);
 

@@ -106,7 +106,7 @@ namespace ProjectEcho
         private void LateUpdate()
         {
             if (player == null) return;
-            float delta = Time.deltaTime;
+            float delta = GameClock.Delta; // Pause: giữ nguyên tư thế thủ tục
             if (delta <= 0) return;
             Vector3 position = player.transform.position;
             Vector3 velocity = (position - lastPosition) / delta;

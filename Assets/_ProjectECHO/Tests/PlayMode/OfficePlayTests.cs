@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 
 namespace ProjectEcho.Tests
 {
-    public sealed class OfficePlayTests
+    public sealed partial class OfficePlayTests
     {
         private GameObject root;
         private LevelManager level;
@@ -892,6 +892,8 @@ namespace ProjectEcho.Tests
             Assert.That(exit.barrier.activeSelf, Is.True, "Đang mở vẫn chặn lối đi.");
             player.Teleport(exit.transform.position, Quaternion.identity);
             Assert.That(game.TryExit(), Is.False, "Chưa Open thì chưa thoát được.");
+            // Rời lối thoát: đứng trong đó lúc cổng Open là Extraction ngay (GDD 4.5.7), bước sau cần cổng ở trạng thái Open.
+            player.Teleport(level.relay.transform.position, Quaternion.identity);
             game.Step(exit.openSeconds * 0.5f);
             Assert.That(exit.OpenProgress, Is.EqualTo(0.5f).Within(0.01f));
             Assert.That(exit.barrier.transform.localPosition.y, Is.LessThan(0));
@@ -1059,8 +1061,13 @@ namespace ProjectEcho.Tests
                 agent.isStopped = false;
                 agent.speed = 10;
                 Assert.That(agent.SetDestination(new Vector3(0, 0, 6)), Is.True);
-                for (int frame = 0; frame < 240 && !agent.isOnOffMeshLink; frame++) yield return null;
-                Assert.That(agent.isOnOffMeshLink, Is.True, "Agent must reach the authored link.");
+                // Chờ theo thời gian thực (không theo số frame): batchmode chạy frame rất nhanh nên 240 frame có thể chưa đủ.
+                float deadline = Time.realtimeSinceStartup + 10f;
+                while (!agent.isOnOffMeshLink && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(agent.isOnOffMeshLink, Is.True,
+                    $"Agent must reach the authored link. pos={agent.transform.position} pending={agent.pathPending} " +
+                    $"status={agent.pathStatus} hasPath={agent.hasPath} remaining={agent.remainingDistance:0.00} " +
+                    $"velocity={agent.velocity} stopped={agent.isStopped} onMesh={agent.isOnNavMesh}");
                 hunter.ApplyEmp(tuning.empSeconds);
                 Vector3 stopped = hunter.transform.position;
                 hunter.Step(0.1f);

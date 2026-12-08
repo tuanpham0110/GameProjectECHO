@@ -38,6 +38,8 @@ namespace ProjectEcho
         private HunterState previous;
         private bool wasEmp;
         private string baseState, upperState;
+        private bool frozen;
+        private float frozenSpeed = 1;
 
         public string BaseState => baseState;
         public string UpperState => upperState;
@@ -63,6 +65,7 @@ namespace ProjectEcho
         private void OnDisable()
         {
             if (hunter != null) hunter.HideChecked -= OnHideChecked;
+            TayAnimator.Freeze(animator, false, ref frozen, ref frozenSpeed);
         }
 
         private void OnHideChecked()
@@ -73,6 +76,8 @@ namespace ProjectEcho
         private void LateUpdate()
         {
             if (hunter == null) return;
+            // Pause: giữ nguyên tư thế (kể cả clip bắt giữ / choáng) và tư thế thủ tục cho tới khi chơi tiếp.
+            if (TayAnimator.Freeze(animator, GameClock.Paused, ref frozen, ref frozenSpeed)) return;
             float delta = Time.deltaTime;
             if (delta <= 0) return;
             Vector3 position = hunter.transform.position;

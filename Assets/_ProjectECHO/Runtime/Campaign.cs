@@ -100,6 +100,23 @@ namespace ProjectEcho
             return have >= need ? null : $"Cần {need}/{MaxStars(previous)} sao ở Arc {previous.number} (đang có {have}).";
         }
 
+        /// <summary>
+        /// Arc mở kỹ năng theo tiến trình (GDD 2.3.2, 6.6.2, 6.8.4): Burst Sprint sau Level đầu Arc 1, Dash từ Arc 2,
+        /// Hunter Sensor từ Arc 3. Nguồn duy nhất cho chữ "mở khóa" ở Chuẩn bị nhiệm vụ và Túi đồ.
+        /// </summary>
+        public static int SkillArc(Skill skill) => skill switch
+        {
+            Skill.BurstSprint => 1, Skill.Dash => 2, Skill.HunterSensor => 3, _ => 0
+        };
+
+        /// <summary>Điều kiện mở kỹ năng hiển thị cho người chơi (lấy từ <see cref="SkillArc"/>).</summary>
+        public static string UnlockCondition(Skill skill) => skill switch
+        {
+            Skill.BurstSprint => "sau Level đầu Arc 1",
+            _ when SkillArc(skill) > 0 => $"từ Arc {SkillArc(skill)}",
+            _ => "chưa xác định"
+        };
+
         /// <summary>Vị trí (0-based) của Level chơi được trong Arc, -1 nếu không có.</summary>
         public static int PlayableLevel(Arc arc) => arc.levelIds == null ? -1 : System.Array.FindIndex(arc.levelIds, id => id != null);
 

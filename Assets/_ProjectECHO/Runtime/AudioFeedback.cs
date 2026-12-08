@@ -76,6 +76,16 @@ namespace ProjectEcho
             if (game != null) game.Feedback -= OnFeedback;
         }
 
+        /// <summary>Clip placeholder do component này tự tổng hợp; clip gán từ asset không nằm ở đây nên không bị hủy.</summary>
+        private readonly System.Collections.Generic.List<AudioClip> synthesized = new();
+        internal int SynthesizedClipCount => synthesized.Count;
+
+        private void OnDestroy()
+        {
+            foreach (var clip in synthesized) if (clip != null) Destroy(clip);
+            synthesized.Clear();
+        }
+
         private void OnFeedback(MissionCue cue)
         {
             switch (cue)
@@ -195,13 +205,14 @@ namespace ProjectEcho
             if (clip != null) ui.PlayOneShot(clip, Level * scale);
         }
 
-        private static AudioClip Synth(string name, float seconds, System.Func<float, float> wave)
+        private AudioClip Synth(string name, float seconds, System.Func<float, float> wave)
         {
             int count = Mathf.CeilToInt(seconds * Rate);
             var samples = new float[count];
             for (int i = 0; i < count; i++) samples[i] = Mathf.Clamp(wave((float)i / Rate), -1, 1);
             var clip = AudioClip.Create(name + " (placeholder)", count, 1, Rate, false);
             clip.SetData(samples, 0);
+            synthesized.Add(clip);
             return clip;
         }
 

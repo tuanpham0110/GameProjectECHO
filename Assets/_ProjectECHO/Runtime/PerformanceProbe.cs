@@ -69,6 +69,10 @@ namespace ProjectEcho
             }
             yield return new WaitForSecondsRealtime(1);
             var game = level.game;
+            // Benchmark nhặt dữ liệu, bắt đầu lượt và thoát game: chỉ ghi vào hồ sơ tạm, không chạm hồ sơ thật ở persistentDataPath.
+            string scratch = Path.Combine(Application.temporaryCachePath, "echo-perf-profile");
+            if (Directory.Exists(scratch)) Directory.Delete(scratch, true);
+            game.IsolateProfile(scratch);
             report.AppendLine("# Đo hiệu năng Office_Level01");
             report.AppendLine();
             report.AppendLine($"- Thời điểm: {DateTime.Now:yyyy-MM-dd HH:mm}");

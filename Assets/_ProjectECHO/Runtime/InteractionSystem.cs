@@ -28,8 +28,8 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// Gameplay Specification tr. 20, 49 và báo cáo giữa kỳ 2.2.3: giữ F, nhân vật đứng yên (vẫn xoay camera được); nhả phím,
-        /// di chuyển hoặc đổi mục tiêu thì hủy, phải làm lại.
+        /// GDD 4.5.3: giữ F để mở khóa, có thanh tiến độ; hủy thao tác thì phải làm lại. Nhân vật đứng yên (vẫn xoay camera được);
+        /// nhả phím, di chuyển, nhảy, lướt hoặc đổi mục tiêu đều tính là hủy.
         /// </summary>
         private void TickHold(float delta)
         {
@@ -97,7 +97,7 @@ namespace ProjectEcho
             Vector3 facing = player.view.Heading * Vector3.forward;
             foreach (var target in player.Level.interactions)
             {
-                // Tủ kín dùng F như mọi tương tác (Spec cơ chế ẩn nấp); chỗ nằm/ngồi nấp dùng C (GDD 2.2.3).
+                // Tủ kín dùng F như mọi tương tác; chỗ nằm/ngồi nấp dùng C (GDD 2.2.3).
                 if (target == null || !target.isActiveAndEnabled || !target.Available || (target is HideSpot { absolute: false }) != hideOnly) continue;
                 if (target is HideSpot spot && (spot.outside == null ||
                     (player.transform.position - spot.outside.position).sqrMagnitude > player.tuning.hideInteractionRange * player.tuning.hideInteractionRange)) continue;

@@ -79,8 +79,8 @@ namespace ProjectEcho
                 scannerLight.transform.rotation = player.view.transform.rotation;
                 RefreshScanner(true);
                 scannerTime += delta;
-                // Gameplay Specification tr. 31: dùng liên tục 20 s là phát tín hiệu điện từ. Bật tiếp thì cứ mỗi 20 s phát
-                // lại, không chỉ một lần.
+                // GDD 4.4.4: dùng liên tục tới ngưỡng 20 s là phát tín hiệu điện từ. Bật tiếp thì cứ mỗi 20 s phát lại, không chỉ
+                // một lần (cách lặp lại là quyết định playtest, Q08).
                 if (scannerTime >= player.tuning.scannerExposure)
                 {
                     scannerTime %= player.tuning.scannerExposure;

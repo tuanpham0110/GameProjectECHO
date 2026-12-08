@@ -27,9 +27,9 @@ namespace ProjectEcho
         public Collider Blocker => panel != null && panel.activeInHierarchy && panel.TryGetComponent<Collider>(out var c) ? c : null;
         public bool locked;
         public bool startsOpen = true;
-        [Tooltip("Gameplay Specification tr. 20: giữ F để mở khóa, có thanh tiến độ. Tài liệu chưa quy định thời gian; giá trị khởi điểm để playtest. 0 = không mở khóa được.")]
+        [Tooltip("GDD 4.5.3: giữ F để mở khóa, có thanh tiến độ; thời gian do Level Design đặt (GDD không ghi số). 0 = không mở khóa được.")]
         [Min(0)] public float unlockSeconds = 3;
-        [Tooltip("Gameplay Specification tr. 21: đóng cửa cản Hunter 3 giây.")] [Min(0)] public float hunterOpenDelay = 3;
+        [Tooltip("GDD 4.3.9 và 4.5.2: cửa đóng cản trở Hunter truy đuổi 3 giây.")] [Min(0)] public float hunterOpenDelay = 3;
         [Tooltip("Xoay cánh cửa quanh bản lề khi mở; tắt để ẩn cánh cửa khi mở.")] public bool swingVisuals = true;
         [Range(10, 120)] public float swingAngle = 95;
         [Min(0.01f)] public float swingSeconds = 0.35f;
@@ -65,7 +65,12 @@ namespace ProjectEcho
                 player.Level.game.Raise(MissionCue.DoorUnlocked);
                 player.Level.game.Notify("Đã mở khóa cửa.", 2);
             }
-            else if (IsOpen && IsBlockedBy(player.transform.position)) return;
+            else if (IsOpen && IsOccupied(player.Level))
+            {
+                // Cánh cửa đóng lại sẽ kẹp TAY hoặc Hunter: giữ cửa mở tới khi lối cửa trống.
+                player.Level.game.Notify("Có vật cản ở lối cửa, chưa đóng được.", 1.5f);
+                return;
+            }
             SetOpen(!IsOpen, false);
             player.Level.EmitNoise(transform.position, player.tuning.doorNoise);
         }
@@ -121,20 +126,44 @@ namespace ProjectEcho
         private void Update()
         {
             if (!swingVisuals || hinges == null || Mathf.Approximately(openAmount, openTarget)) return;
-            openAmount = Mathf.MoveTowards(openAmount, openTarget, Time.deltaTime / swingSeconds);
+            float delta = GameClock.Delta;
+            if (delta <= 0) return;
+            openAmount = Mathf.MoveTowards(openAmount, openTarget, delta / swingSeconds);
             ApplySwing(Mathf.SmoothStep(0, 1, openAmount));
         }
 
-        private bool IsBlockedBy(Vector3 feet)
+        /// <summary>TAY hoặc Hunter đang đứng trong vùng cánh cửa sẽ chiếm khi đóng.</summary>
+        public bool IsOccupied(LevelManager level)
+        {
+            if (level == null) return false;
+            if (level.player != null && IsBlockedBy(level.player.transform.position, PlayerClearance)) return true;
+            var hunter = level.hunter;
+            if (hunter == null || !hunter.gameObject.activeInHierarchy) return false;
+            float radius = hunter.TryGetComponent<NavMeshAgent>(out var agent) ? agent.radius : PlayerClearance;
+            return IsBlockedBy(hunter.transform.position, Mathf.Max(PlayerClearance, radius));
+        }
+
+        private const float PlayerClearance = 0.45f;
+
+        /// <summary>
+        /// Thân (cột cao 1,8 m quanh <paramref name="feet"/>) có chạm vùng cánh cửa đóng không. Cửa mở thì panel bị tắt nên
+        /// Collider.bounds rỗng; dùng hình học BoxCollider (tâm, kích thước, xoay) vẫn đúng ở mọi góc xoay.
+        /// </summary>
+        public bool IsBlockedBy(Vector3 feet, float radius = PlayerClearance)
         {
             if (panel == null || !panel.TryGetComponent<Collider>(out var blocker)) return (feet - transform.position).sqrMagnitude < 1;
-            Vector3 body = feet + Vector3.up * 0.9f;
-            // An open door disables its panel, so Collider.bounds is empty. Box geometry remains available.
-            Vector3 closest = blocker is BoxCollider box
-                ? box.transform.TransformPoint(new Bounds(box.center, box.size).ClosestPoint(box.transform.InverseTransformPoint(body)))
-                : blocker.bounds.ClosestPoint(body);
-            return (closest - body).sqrMagnitude < 0.45f * 0.45f;
+            foreach (float height in BodySamples)
+            {
+                Vector3 body = feet + Vector3.up * height;
+                Vector3 closest = blocker is BoxCollider box
+                    ? box.transform.TransformPoint(new Bounds(box.center, box.size).ClosestPoint(box.transform.InverseTransformPoint(body)))
+                    : blocker.bounds.ClosestPoint(body);
+                if ((closest - body).sqrMagnitude < radius * radius) return true;
+            }
+            return false;
         }
+
+        private static readonly float[] BodySamples = { 0.3f, 0.9f, 1.5f };
 
         private void SetOpen(bool open, bool immediate)
         {

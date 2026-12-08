@@ -34,6 +34,8 @@ namespace ProjectEcho
         private float confused;
         private NavMeshAgent agent;
         private NavMeshPath candidatePath;
+        /// <summary>Bộ đệm góc đường dùng lại (NavMeshPath.corners cấp phát mảng mới mỗi lần đọc).</summary>
+        private Vector3[] cornerBuffer = new Vector3[32];
         private Vector3? goal;
         private Vector3 searchOrigin;
         private float reaction;
@@ -425,9 +427,10 @@ namespace ProjectEcho
                     return agent.SetPath(candidatePath);
                 }
                 // Đường bị chặn một phần: nếu điểm cuối nằm sát một cửa đóng chưa khóa, đi tới cửa rồi mở theo luật cửa.
-                if (candidatePath.status == NavMeshPathStatus.PathPartial && candidatePath.corners.Length > 0)
+                int corners = candidatePath.status == NavMeshPathStatus.PathPartial ? Corners(candidatePath) : 0;
+                if (corners > 0)
                 {
-                    Vector3 end = candidatePath.corners[^1];
+                    Vector3 end = cornerBuffer[corners - 1];
                     var door = ClosedDoorNear(end, profile.doorSearchRadius);
                     if (door != null)
                     {
@@ -515,6 +518,15 @@ namespace ProjectEcho
             return true;
         }
 
+        /// <summary>Đọc góc đường một lần vào <see cref="cornerBuffer"/> (nới bộ đệm khi đường dài hơn).</summary>
+        private int Corners(NavMeshPath path)
+        {
+            int count = path.GetCornersNonAlloc(cornerBuffer);
+            if (count < cornerBuffer.Length) return count;
+            cornerBuffer = path.corners;
+            return cornerBuffer.Length;
+        }
+
         /// <summary>Tìm cửa đóng chưa khóa mà đoạn đường sắp đi (≤ 2 m) cắt qua.</summary>
         private void DetectDoorAhead()
         {
@@ -528,12 +540,12 @@ namespace ProjectEcho
                 break;
             }
             if (near == null) return;
-            var corners = agent.path.corners;
+            int count = Corners(agent.path);
             Vector3 from = transform.position;
             float budget = 2.0f;
-            for (int i = 0; i < corners.Length && budget > 0; i++)
+            for (int i = 0; i < count && budget > 0; i++)
             {
-                Vector3 to = corners[i];
+                Vector3 to = cornerBuffer[i];
                 Vector3 step = to - from;
                 step.y = 0;
                 float length = step.magnitude;

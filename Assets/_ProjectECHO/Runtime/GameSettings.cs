@@ -66,6 +66,47 @@ namespace ProjectEcho
         /// <summary>Hệ số âm lượng hiệu ứng (đã nhân âm lượng tổng qua AudioListener).</summary>
         public static float Effects => Current.effects;
 
+        /// <summary>Các tab có nút "Khôi phục mặc định" riêng (UI tr. 18–21).</summary>
+        public enum Section { Audio, Display, Graphics, Controls }
+
+        /// <summary>
+        /// Khôi phục mặc định đúng các trường của một tab, giữ nguyên mọi trường của tab khác (kể cả thay đổi chưa áp dụng).
+        /// Hiển thị: chế độ màn hình, độ phân giải, độ sáng, kích thước giao diện. Âm thanh: 4 thanh trượt và tắt tiếng.
+        /// Đồ họa: chất lượng, bề mặt, bóng đổ, khử răng cưa, làm mờ chuyển động. Điều khiển: độ nhạy chuột.
+        /// </summary>
+        public static Values ResetSection(Values values, Section section)
+        {
+            var d = Defaults;
+            switch (section)
+            {
+                case Section.Display:
+                    values.mode = d.mode;
+                    values.width = d.width;
+                    values.height = d.height;
+                    values.brightness = d.brightness;
+                    values.uiScale = d.uiScale;
+                    break;
+                case Section.Audio:
+                    values.master = d.master;
+                    values.music = d.music;
+                    values.effects = d.effects;
+                    values.voice = d.voice;
+                    values.mute = d.mute;
+                    break;
+                case Section.Graphics:
+                    values.quality = d.quality;
+                    values.textures = d.textures;
+                    values.shadows = d.shadows;
+                    values.antialiasing = d.antialiasing;
+                    values.motionBlur = d.motionBlur;
+                    break;
+                default:
+                    values.sensitivity = d.sensitivity;
+                    break;
+            }
+            return values;
+        }
+
         public static Values Defaults => new()
         {
             sensitivity = 1, brightness = 1, uiScale = Array.IndexOf(UiScales, 1f), mode = FullScreenMode.FullScreenWindow,

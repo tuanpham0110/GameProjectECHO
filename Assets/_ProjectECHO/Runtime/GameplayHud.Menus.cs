@@ -7,7 +7,9 @@ namespace ProjectEcho
     {
         private enum Overlay { None, Display, Controls, Audio, Graphics, Account, Quit, Arc, Shop, Bag, Guide, Service }
 
-        private static readonly Skill[] Available = { Skill.BurstSprint, Skill.Dash, Skill.HunterSensor };
+        private static readonly Skill[] Available = MenuPresenter.Skills;
+        /// <summary>Kích thước thiết kế của mọi màn menu (mockup 1920×1080).</summary>
+        internal static readonly Vector2 DesignSize = new(1920, 1080);
         private static readonly Vector2 Top = new(0.5f, 1);
         private static readonly Vector2 TopLeft = new(0, 1);
         private static readonly Vector2 ButtonSize = new(360, 82);
@@ -24,18 +26,21 @@ namespace ProjectEcho
         private readonly Image[] skillIcons = new Image[3];
         private readonly Text[] skillNames = new Text[3];
         private readonly Text[] skillStatus = new Text[3];
+        private Text briefingUpgrade;
+        private Skill briefingFocus = (Skill)(-1);
 
         private void RebuildMenu()
         {
             bool playing = game.IsRunning;
             bool overHud = playing || visibleState == GameState.Paused;
             hud.gameObject.SetActive(overHud);
-            menu.gameObject.SetActive(!playing);
-            foreach (Transform child in menu)
+            menuRoot.gameObject.SetActive(!playing);
+            foreach (Transform child in menuRoot)
             {
                 child.gameObject.SetActive(false);
                 Destroy(child.gameObject);
             }
+            menu = null;
             if (playing) return;
 
             // Tạm dừng: HUD vẫn hiện mờ phía sau, nhưng ẩn banner tạm thời để không lộ qua lớp phủ.
@@ -43,10 +48,14 @@ namespace ProjectEcho
             captureBanner.gameObject.SetActive(false);
             firstButton = null;
             bool lobby = visibleState == GameState.MainMenu;
-            if (overHud) Image(Stretched("Shade", menu), new Color(0.004f, 0.02f, 0.028f, 0.62f));
+            if (overHud) Image(Stretched("Shade", menuRoot), new Color(0.004f, 0.02f, 0.028f, 0.62f));
             else if (lobby || visibleState == GameState.Briefing)
-                LobbyBackdrop(lobby && overlay == Overlay.None ? 0 : 0.72f, lobby && IsSettings(overlay));
+                LobbyBackdrop(lobby && overlay == Overlay.None ? 0 : visibleState == GameState.Briefing && overlay == Overlay.None ? 0.55f : 0.72f,
+                    lobby && IsSettings(overlay));
             else Backdrop();
+            // Nền phủ kín màn hình; nội dung dựng trong khung 1920×1080 co đều theo canvas (FitMenu).
+            menu = Rect("Menu content", menuRoot, Center, Vector2.zero, DesignSize);
+            FitMenu();
             switch (overlay)
             {
                 case Overlay.Display: BuildDisplay(); break;
@@ -74,6 +83,20 @@ namespace ProjectEcho
             if (firstButton != null) eventSystem.SetSelectedGameObject(firstButton.gameObject);
         }
 
+        /// <summary>
+        /// Hệ số co khung thiết kế để vừa canvas: UI Scale lớn (120% → canvas 1600×900 ở 16:9) hoặc màn 16:10 / 21:9 làm canvas nhỏ
+        /// hơn 1920×1080 ở một chiều, khi đó menu thu nhỏ đều để không panel/nút nào ra ngoài màn hình. Không phóng to quá 100%.
+        /// </summary>
+        internal static float MenuFit(Vector2 canvas) =>
+            canvas.x <= 0 || canvas.y <= 0 ? 1 : Mathf.Min(1, canvas.x / DesignSize.x, canvas.y / DesignSize.y);
+
+        private void FitMenu()
+        {
+            if (menu == null) return;
+            float fit = MenuFit(menuRoot.rect.size);
+            if (!Mathf.Approximately(menu.localScale.x, fit)) menu.localScale = new Vector3(fit, fit, 1);
+        }
+
         private void OpenOverlay(Overlay value)
         {
             overlay = value;
@@ -95,47 +118,88 @@ namespace ProjectEcho
 
         // ------------------------------------------------------------------------------------------------- Màn hình
 
+        /// <summary>
+        /// Chuẩn bị nhiệm vụ theo mockup (Full tr. 8/46/73): chọn kỹ năng bên trái, khu vực nhân vật ở giữa (không xoay 3D, đã chốt),
+        /// cốt truyện và nhiệm vụ màn bên phải, VÀO GAME góc dưới phải. Vẫn giữ bước XÁC NHẬN kỹ năng (Spec EC-01…EC-05).
+        /// </summary>
         private void BuildBriefing()
         {
             var rules = game.level.rules;
-            var card = Card(new Vector2(1440, 910), "CHUẨN BỊ NHIỆM VỤ", cyan, 520, 28);
-            Title(card, -104, rules.displayName.ToUpperInvariant());
-            Label(card, Top, new Vector2(0, -146), new Vector2(1200, 30),
-                $"Thời gian {MissionGuide.Clock(rules.timeLimit)}   ·   {rules.requiredData} gói dữ liệu   ·   Relay {rules.relaySeconds:0} giây", 20, cyan, TextAnchor.MiddleCenter);
-            var steps = Panel(card, Top, new Vector2(0, -282), new Vector2(1290, 190), new Color(0.025f, 0.08f, 0.1f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.4f), 1.6f);
-            Brackets(steps, 16, 26, new Color(1, 1, 1, 0.6f));
-            var text = Label(steps, Center, Vector2.zero, new Vector2(1220, 160), MissionGuide.Briefing(rules), 20, ink, TextAnchor.MiddleLeft);
-            text.lineSpacing = 1.25f;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var root = ScreenFrame(rules.displayName.ToUpperInvariant(), game.OpenMainMenu);
+            var fill = new Color(0.02f, 0.08f, 0.1f, 0.9f);
+            var edge = new Color(cyan.r, cyan.g, cyan.b, 0.55f);
 
-            Title(card, -412, "CHỌN KỸ NĂNG", 24, gold);
+            // Trái: chọn kỹ năng + thông tin nâng cấp của kỹ năng đang chọn.
+            var skills = Panel(root, Center, new Vector2(-620, -10), new Vector2(580, 760), fill, edge, 2);
+            PanelTab(skills, "CHỌN KỸ NĂNG");
+            Label(skills, TopLeft, new Vector2(290, -84), new Vector2(520, 28), "Chọn 1 trong 3 kỹ năng để trang bị cho TAY", 18, ink);
             for (int i = 0; i < Available.Length; i++)
             {
                 Skill choice = Available[i];
-                var rect = Rect(SkillLabel(choice), card, Top, new Vector2((i - 1) * 435, -540), new Vector2(420, 190));
-                var fill = Sprite(rect, UiArt.Panel, Color.white, 1.4f);
-                fill.raycastTarget = true;
+                var rect = Rect(MenuPresenter.SkillLabel(choice), skills, Top, new Vector2((i - 1) * 178, -205), new Vector2(166, 170));
+                var tile = Sprite(rect, UiArt.Panel, Color.white, 1.4f);
+                tile.raycastTarget = true;
                 skillFrames[i] = Sprite(Stretched("Edge", rect), UiArt.Frame, cyan, 1.4f);
                 var button = rect.gameObject.AddComponent<Button>();
-                button.targetGraphic = fill;
+                button.targetGraphic = tile;
                 button.colors = Colors(false);
                 button.onClick.AddListener(() => game.Select(choice));
                 skillButtons[i] = button;
-                skillIcons[i] = Sprite(Rect("Icon", rect, Top, new Vector2(0, -46), Vector2.one * 54), UiArt.Icon(SkillIcon(choice)), ink);
-                skillNames[i] = Label(rect, Top, new Vector2(0, -96), new Vector2(400, 30), SkillLabel(choice).ToUpperInvariant(), 22, ink, TextAnchor.MiddleCenter, true);
-                var info = Label(rect, Top, new Vector2(0, -132), new Vector2(390, 40), SkillDescription(choice, game.level.player.tuning, game.IsUpgraded(choice)), 15, muted, TextAnchor.MiddleCenter);
-                info.horizontalOverflow = HorizontalWrapMode.Wrap;
-                skillStatus[i] = Label(rect, Top, new Vector2(0, -170), new Vector2(400, 24), "", 15, cyan, TextAnchor.MiddleCenter, true);
+                skillIcons[i] = Sprite(Rect("Icon", rect, Top, new Vector2(0, -50), Vector2.one * 58), UiArt.Icon(SkillIcon(choice)), ink);
+                skillNames[i] = Label(rect, Top, new Vector2(0, -106), new Vector2(160, 28), MenuPresenter.SkillLabel(choice).ToUpperInvariant(), 17, ink, TextAnchor.MiddleCenter, true);
+                skillStatus[i] = Label(rect, Top, new Vector2(0, -142), new Vector2(158, 40), "", 13, cyan, TextAnchor.MiddleCenter, true);
+                skillStatus[i].horizontalOverflow = HorizontalWrapMode.Wrap;
             }
-            briefingSelection = Label(card, Top, new Vector2(0, -672), new Vector2(1200, 32), "", 20, muted, TextAnchor.MiddleCenter);
-            AddButton(card, Top, new Vector2(-405, -790), ButtonSize, "QUAY LẠI", "exit", false, game.OpenMainMenu);
-            confirmButton = AddButton(card, Top, new Vector2(0, -790), ButtonSize, "XÁC NHẬN", "check", false, game.Confirm);
-            startButton = AddButton(card, Top, new Vector2(405, -790), ButtonSize, "BẮT ĐẦU", "play", true, game.StartRun);
+            Image(Rect("Line", skills, Top, new Vector2(0, -312), new Vector2(520, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+            briefingUpgrade = Label(skills, TopLeft, new Vector2(290, -432), new Vector2(520, 220), "", 17, ink, TextAnchor.UpperLeft);
+            briefingUpgrade.horizontalOverflow = HorizontalWrapMode.Wrap;
+            briefingUpgrade.lineSpacing = 1.2f;
+            briefingFocus = (Skill)(-1);
+            briefingSelection = Label(skills, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(530, 52), "", 17, muted, TextAnchor.MiddleCenter);
+            briefingSelection.horizontalOverflow = HorizontalWrapMode.Wrap;
+            confirmButton = AddButton(skills, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(340, 76), "XÁC NHẬN", "check", false, game.Confirm);
+
+            // Giữa: khu vực nhân vật (ảnh minh họa TAY nằm ở nền sảnh; chưa có xem trước 3D theo quyết định đã chốt).
+            var stage = Rect("Character", root, Center, new Vector2(0, -40), new Vector2(520, 700));
+            Sprite(Rect("Pedestal glow", stage, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(460, 120)), UiArt.Glow, new Color(cyan.r, cyan.g, cyan.b, 0.45f));
+            Sprite(Rect("Pedestal", stage, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(380, 70)), UiArt.Disc, new Color(0.02f, 0.2f, 0.24f, 0.95f));
+            Sprite(Rect("Pedestal ring", stage, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(380, 70)), UiArt.Ring, cyan);
+            Sprite(Rect("Silhouette", stage, Center, new Vector2(0, 60), Vector2.one * 220), UiArt.Icon("hex"), new Color(cyan.r, cyan.g, cyan.b, 0.35f));
+            Shade(Label(stage, Top, new Vector2(0, -40), new Vector2(500, 44), "TAY", 36, ink, TextAnchor.MiddleCenter, true));
+            Shade(Label(stage, Top, new Vector2(0, -80), new Vector2(500, 28), "Điều tra viên", 20, cyan, TextAnchor.MiddleCenter));
+
+            // Phải: cốt truyện màn và nhiệm vụ.
+            var mission = Panel(root, Center, new Vector2(620, -10), new Vector2(580, 760), fill, edge, 2);
+            PanelTab(mission, "NHIỆM VỤ MÀN");
+            var story = Panel(mission, Top, new Vector2(0, -190), new Vector2(530, 190), new Color(0.01f, 0.05f, 0.06f, 0.92f), edge, 3);
+            Sprite(Rect("Icon", story, TopLeft, new Vector2(34, -34), Vector2.one * 30), UiArt.Icon("file"), ink);
+            Label(story, TopLeft, new Vector2(260, -34), new Vector2(420, 32), "Cốt truyện màn", 22, ink, TextAnchor.MiddleLeft, true);
+            var storyText = Label(story, TopLeft, new Vector2(265, -112), new Vector2(490, 120),
+                $"{Campaign.OfficeSummary} {Campaign.Current.goal}", 16, muted, TextAnchor.UpperLeft);
+            storyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var task = Panel(mission, Top, new Vector2(0, -470), new Vector2(530, 340), new Color(0.06f, 0.05f, 0.01f, 0.9f), gold, 3);
+            Sprite(Rect("Icon", task, TopLeft, new Vector2(34, -34), Vector2.one * 30), UiArt.Icon("diamond"), gold);
+            Label(task, TopLeft, new Vector2(260, -34), new Vector2(420, 32), "Nhiệm vụ của bạn", 22, gold, TextAnchor.MiddleLeft, true);
+            Label(task, TopLeft, new Vector2(265, -74), new Vector2(490, 26),
+                $"Thời gian {MissionGuide.Clock(rules.timeLimit)}  ·  {rules.requiredData} gói dữ liệu  ·  Relay {rules.relaySeconds:0} s", 16, cyan);
+            var steps = Label(task, TopLeft, new Vector2(265, -200), new Vector2(490, 220), MissionGuide.Briefing(rules), 15, ink, TextAnchor.UpperLeft);
+            steps.horizontalOverflow = HorizontalWrapMode.Wrap;
+            steps.lineSpacing = 1.15f;
+
+            startButton = AddButton(root, Vector2.right, new Vector2(-250, 90), new Vector2(400, 92), "VÀO GAME", "play", true, game.StartRun);
+        }
+
+        /// <summary>Nhãn tiêu đề gắn trên mép trên của panel (mockup "CHỌN KỸ NĂNG", "NHIỆM VỤ MÀN").</summary>
+        private void PanelTab(RectTransform panel, string title)
+        {
+            var tab = Panel(panel, TopLeft, new Vector2(170, 0), new Vector2(280, 54), new Color(0.03f, 0.15f, 0.18f, 1), cyan, 1.4f);
+            Label(tab, Center, Vector2.zero, new Vector2(266, 44), title, 22, ink, TextAnchor.MiddleCenter, true);
         }
 
         private void UpdateBriefing()
         {
             if (startButton == null) return;
+            var tuning = game.level.player.tuning;
             for (int i = 0; i < Available.Length; i++)
             {
                 Skill value = Available[i];
@@ -148,9 +212,16 @@ namespace ProjectEcho
                 skillIcons[i].color = unlocked ? choosing ? orange : equipped ? cyan : ink : muted;
                 skillNames[i].color = unlocked ? ink : muted;
                 skillFrames[i].color = choosing ? orange : equipped ? cyan : unlocked ? new Color(cyan.r, cyan.g, cyan.b, 0.45f) : new Color(0.5f, 0.6f, 0.65f, 0.3f);
-                skillStatus[i].text = !unlocked ? $"KHÓA · mở {UnlockCondition(value)}" : choosing ? "ĐANG CHỌN · CẦN XÁC NHẬN" : equipped ? "✓ ĐÃ TRANG BỊ" : "BẤM ĐỂ CHỌN";
-                if (unlocked && game.IsUpgraded(value)) skillStatus[i].text += "  ·  CẤP 2";
+                skillStatus[i].text = !unlocked ? $"KHÓA · mở {Campaign.UnlockCondition(value)}" : choosing ? "ĐANG CHỌN" : equipped ? "✓ ĐÃ TRANG BỊ" : "BẤM ĐỂ CHỌN";
+                if (unlocked && game.IsUpgraded(value)) skillStatus[i].text += " · CẤP 2";
                 skillStatus[i].color = !unlocked ? muted : choosing ? orange : equipped ? cyan : muted;
+            }
+            // Khung dưới: tác dụng và hướng nâng cấp của kỹ năng đang chọn (hoặc đã trang bị).
+            Skill focus = game.Selected != Skill.None ? game.Selected : game.Confirmed;
+            if (focus != briefingFocus)
+            {
+                briefingFocus = focus;
+                briefingUpgrade.text = BriefingSkillInfo(focus, tuning);
             }
             briefingSelection.text = game.Confirmed == Skill.None
                 ? game.IsUnlocked(Skill.BurstSprint) || game.IsUnlocked(Skill.Dash) || game.IsUnlocked(Skill.HunterSensor)
@@ -169,6 +240,18 @@ namespace ProjectEcho
                 Button available = System.Array.Find(skillButtons, button => button.interactable);
                 eventSystem.SetSelectedGameObject((game.CanStart ? startButton : available ?? confirmButton).gameObject);
             }
+        }
+
+        private string BriefingSkillInfo(Skill skill, PlayerTuning tuning)
+        {
+            if (skill == Skill.None) return "Chọn một kỹ năng đã mở để xem tác dụng và hướng nâng cấp.";
+            bool upgraded = game.IsUpgraded(skill);
+            var text = new System.Text.StringBuilder();
+            text.Append(upgraded ? "Nâng cấp " : "Hướng nâng cấp ").Append(SkillLabel(skill)).Append(upgraded ? " (đã mua, cấp 2)" : $" ({tuning.upgradePrice} xu ở Cửa hàng)").Append('\n');
+            text.Append(MenuPresenter.SkillDescription(skill, tuning, upgraded)).Append('\n');
+            foreach (var stat in MenuPresenter.UpgradeStats(skill, tuning))
+                text.Append(upgraded ? "● " : "○ ").Append(stat.name).Append(":  ").Append(stat.from).Append("  →  ").Append(stat.to).Append('\n');
+            return text.ToString().TrimEnd();
         }
 
         private void BuildPause()
@@ -311,12 +394,7 @@ namespace ProjectEcho
             }
             Image(Rect("Divider", panel, TopLeft, new Vector2(585, -390), new Vector2(2, 400)), new Color(cyan.r, cyan.g, cyan.b, 0.55f));
             Separator(panel, -612, 45, 1140);
-            AddButton(panel, TopLeft, new Vector2(302, -689), new Vector2(520, 82), "KHÔI PHỤC MẶC ĐỊNH", "retry", false, () =>
-            {
-                pending.sensitivity = GameSettings.Defaults.sensitivity;
-                menuDirty = true;
-            });
-            AddButton(panel, TopLeft, new Vector2(855, -689), new Vector2(520, 82), "ÁP DỤNG", "check", false, ApplyPending);
+            SettingsFooter(panel, GameSettings.Section.Controls);
         }
 
         private void BuildDisplay()
@@ -349,14 +427,8 @@ namespace ProjectEcho
             });
             AddCycler(panel, new Vector2(875, rows[3]), () => Percent(GameSettings.UiScales[pending.uiScale]), () =>
                 pending.uiScale = (pending.uiScale + 1) % GameSettings.UiScales.Length);
-            AddButton(panel, TopLeft, new Vector2(302, -689), new Vector2(520, 82), "KHÔI PHỤC MẶC ĐỊNH", "retry", false, () =>
-            {
-                var defaults = GameSettings.Defaults;
-                defaults.sensitivity = pending.sensitivity;
-                pending = defaults;
-                menuDirty = true;
-            });
-            AddButton(panel, TopLeft, new Vector2(855, -689), new Vector2(520, 82), "ÁP DỤNG", "check", false, ApplyPending);
+            // Chỉ khôi phục chế độ màn hình, độ phân giải, độ sáng, kích thước giao diện; không đụng Âm thanh/Đồ họa/Điều khiển.
+            SettingsFooter(panel, GameSettings.Section.Display);
         }
 
         private void ApplyPending()
@@ -563,16 +635,22 @@ namespace ProjectEcho
                 pressedColor = new Color(0.1f, 0.34f, 0.38f), disabledColor = new Color(0.03f, 0.07f, 0.08f), colorMultiplier = 1, fadeDuration = 0.1f
             };
 
+        private static readonly System.Collections.Generic.List<Graphic> GraphicBuffer = new();
+
+        /// <summary>Khóa/mở nút và làm mờ chữ, biểu tượng. Chỉ quét con khi trạng thái thật sự đổi (UpdateBriefing gọi mỗi frame).</summary>
         private static void SetInteractable(Button button, bool value)
         {
+            if (button.interactable == value) return;
             button.interactable = value;
-            foreach (var graphic in button.GetComponentsInChildren<Graphic>())
+            button.GetComponentsInChildren(GraphicBuffer);
+            foreach (var graphic in GraphicBuffer)
             {
                 if (graphic == button.targetGraphic) continue;
                 var c = graphic.color;
                 c.a = value ? 1 : 0.35f;
                 graphic.color = c;
             }
+            GraphicBuffer.Clear();
         }
 
         private RectTransform Panel(RectTransform parent, Vector2 anchor, Vector2 position, Vector2 size, Color fill, Color edge, float corner = 1)
@@ -654,20 +732,7 @@ namespace ProjectEcho
                 $"Bị bắt {result.Captures} lần  ·  Tốt nhất {bestStars} sao  ·  Tổng {totalCoins} xu"
             : $"0 sao  ·  Hết giờ nên không nhận sao và xu.\nBị bắt {result.Captures} lần  ·  Tổng {totalCoins} xu";
 
-        /// <summary>Tác dụng và giới hạn lấy từ PlayerTuning để chữ luôn khớp thông số thật.</summary>
-        private static string SkillDescription(Skill value, PlayerTuning tuning, bool upgraded = false) => value switch
-        {
-            Skill.BurstSprint => $"Tăng tốc ×{tuning.burstMultiplier:0.##} trong {tuning.BurstDuration(upgraded):0.#} s, hồi {tuning.BurstCooldown(upgraded):0} s",
-            Skill.Dash => $"Lướt {tuning.DashDistance(upgraded):0.#} m qua vật cản thấp, hồi {tuning.DashCooldown(upgraded):0} s",
-            _ => $"Định vị Hunter trong {tuning.SensorRange(upgraded):0} m, {tuning.SensorDuration(upgraded):0.#} s, hồi {tuning.SensorCooldown(upgraded):0} s"
-        };
-
-        /// <summary>Mốc mở khóa đề xuất (Gameplay Specification mục 2, GDD Draft 8).</summary>
-        private static string UnlockCondition(Skill value) => value switch
-        {
-            Skill.BurstSprint => "sau Level đầu Arc 1",
-            Skill.Dash => "từ đầu Arc 2",
-            _ => "từ giữa Arc 2"
-        };
+        private static string SkillDescription(Skill value, PlayerTuning tuning, bool upgraded = false) =>
+            MenuPresenter.SkillDescription(value, tuning, upgraded);
     }
 }
