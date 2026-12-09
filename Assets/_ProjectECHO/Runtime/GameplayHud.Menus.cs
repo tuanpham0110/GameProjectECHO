@@ -125,7 +125,9 @@ namespace ProjectEcho
         private void BuildBriefing()
         {
             var rules = game.level.rules;
-            var root = ScreenFrame(rules.displayName.ToUpperInvariant(), game.OpenMainMenu);
+            // Tiêu đề theo mockup ("MÀN 02"): số thứ tự Level trong Arc; Level ngoài chiến dịch thì giữ tên hiển thị.
+            var root = ScreenFrame(Campaign.Position(rules.levelId, out _, out int levelIndex)
+                ? $"MÀN {levelIndex + 1:00}" : rules.displayName.ToUpperInvariant(), game.OpenMainMenu);
             var fill = new Color(0.02f, 0.08f, 0.1f, 0.9f);
             var edge = new Color(cyan.r, cyan.g, cyan.b, 0.55f);
 
@@ -159,14 +161,7 @@ namespace ProjectEcho
             briefingSelection.horizontalOverflow = HorizontalWrapMode.Wrap;
             confirmButton = AddButton(skills, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(340, 76), "XÁC NHẬN", "check", false, game.Confirm);
 
-            // Giữa: khu vực nhân vật (ảnh minh họa TAY nằm ở nền sảnh; chưa có xem trước 3D theo quyết định đã chốt).
-            var stage = Rect("Character", root, Center, new Vector2(0, -40), new Vector2(520, 700));
-            Sprite(Rect("Pedestal glow", stage, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(460, 120)), UiArt.Glow, new Color(cyan.r, cyan.g, cyan.b, 0.45f));
-            Sprite(Rect("Pedestal", stage, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(380, 70)), UiArt.Disc, new Color(0.02f, 0.2f, 0.24f, 0.95f));
-            Sprite(Rect("Pedestal ring", stage, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(380, 70)), UiArt.Ring, cyan);
-            Sprite(Rect("Silhouette", stage, Center, new Vector2(0, 60), Vector2.one * 220), UiArt.Icon("hex"), new Color(cyan.r, cyan.g, cyan.b, 0.35f));
-            Shade(Label(stage, Top, new Vector2(0, -40), new Vector2(500, 44), "TAY", 36, ink, TextAnchor.MiddleCenter, true));
-            Shade(Label(stage, Top, new Vector2(0, -80), new Vector2(500, 28), "Điều tra viên", 20, cyan, TextAnchor.MiddleCenter));
+            // Giữa: để trống cho ảnh TAY đứng trên bệ ở nền sảnh (Full tr. 24); không vẽ thêm gì đè lên nhân vật.
 
             // Phải: cốt truyện màn và nhiệm vụ.
             var mission = Panel(root, Center, new Vector2(620, -10), new Vector2(580, 760), fill, edge, 2);
