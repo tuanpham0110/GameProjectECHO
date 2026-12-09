@@ -40,8 +40,6 @@ namespace ProjectEcho
         private Text warning;
         // Đồng hồ.
         private Image timerWing;
-        private Image timerWingEdge;
-        private Image timerBoxEdge;
         private Text time;
         private Text missionBanner;
         private MissionManager observedMission;
@@ -72,6 +70,9 @@ namespace ProjectEcho
         private readonly Image[] slotFrames = new Image[4];
         private readonly Image[] slotIcons = new Image[4];
         private readonly Text[] slotCounts = new Text[4];
+        private readonly RawImage[] slotArts = new RawImage[4];
+        private RawImage bigArt;
+        private SupportItem shownBigItem = (SupportItem)(-1);
         private RectTransform armorChip;
         private Text armorText;
         // Tương tác.
@@ -235,8 +236,7 @@ namespace ProjectEcho
             {
                 shownAlarm = alarm;
                 time.color = alarm ? red : ink;
-                timerBoxEdge.color = timerWingEdge.color = alarm ? red : cyan;
-                timerWing.color = alarm ? new Color(0.2f, 0.02f, 0.02f, 0.85f) : dark;
+                timerWing.sprite = UiKit.Get(alarm ? UiKit.Style.TimerAlarm : UiKit.Style.Timer, timerWing.rectTransform.sizeDelta);
             }
 
             // Dữ liệu và cấp Hunter.
@@ -434,16 +434,30 @@ namespace ProjectEcho
             var inventory = game.Inventory;
             var selected = game.level.player.equipment.SelectedItem;
             int selectedCount = inventory.Count(selected);
-            bigIcon.sprite = UiArt.Icon(ItemIcon(selected));
-            bigIcon.color = selectedCount > 0 ? ink : new Color(1, 1, 1, 0.3f);
+            if (selected != shownBigItem)
+            {
+                shownBigItem = selected;
+                var art = ArtTexture(ItemArt(ItemIcon(selected)));
+                bigArt.texture = art;
+                bigArt.enabled = art != null;
+                if (art != null) bigArt.GetComponent<AspectRatioFitter>().aspectRatio = (float)art.width / art.height;
+                bigIcon.enabled = art == null;
+                bigIcon.sprite = UiArt.Icon(ItemIcon(selected));
+            }
+            var tint = ItemColor(ItemIcon(selected));
+            bigIcon.color = selectedCount > 0 ? tint : new Color(tint.r, tint.g, tint.b, 0.3f);
+            bigArt.color = selectedCount > 0 ? Color.white : new Color(0.45f, 0.5f, 0.52f, 0.6f);
             bigCount.text = selectedCount.ToString();
             bigName.text = PlayerEquipment.ItemName(selected).ToUpperInvariant();
             for (int i = 0; i < Slots.Length; i++)
             {
                 int count = inventory.Count(Slots[i]);
                 slotCounts[i].text = count.ToString();
-                slotIcons[i].color = count > 0 ? ink : new Color(1, 1, 1, 0.28f);
-                slotFrames[i].color = Slots[i] == selected ? orange : new Color(cyan.r, cyan.g, cyan.b, 0.55f);
+                var color = ItemColor(ItemIcon(Slots[i]));
+                slotIcons[i].color = count > 0 ? color : new Color(color.r, color.g, color.b, 0.28f);
+                if (slotArts[i] != null) slotArts[i].color = count > 0 ? Color.white : new Color(0.45f, 0.5f, 0.52f, 0.55f);
+                var frame = UiKit.Get(Slots[i] == selected ? UiKit.Style.SlotActive : UiKit.Style.Slot, slotFrames[i].rectTransform.sizeDelta);
+                if (slotFrames[i].sprite != frame) slotFrames[i].sprite = frame;
             }
             int armor = inventory.Count(SupportItem.Armor);
             armorChip.gameObject.SetActive(armor > 0);
@@ -629,43 +643,56 @@ namespace ProjectEcho
             captureBanner.gameObject.SetActive(false);
         }
 
+        /// <summary>Cụm trên trái (Full tr. 9/10): vòng dữ liệu "6/8", nhãn HUNTER LV, thanh cấp xiên có vạch mảnh và hai mũi tên.</summary>
         private void BuildStatus()
         {
             var tl = new Vector2(0, 1);
-            var badge = Rect("Data", hud, tl, new Vector2(92, -76), Vector2.one * 94);
-            Sprite(Rect("Halo", badge, Center, Vector2.zero, Vector2.one * 114), UiArt.Ring, new Color(cyan.r, cyan.g, cyan.b, 0.35f));
+            var badge = Rect("Data", hud, tl, new Vector2(86, -78), Vector2.one * 84);
+            Sprite(Rect("Halo", badge, Center, Vector2.zero, Vector2.one * 104), UiArt.Ring, new Color(cyan.r, cyan.g, cyan.b, 0.4f));
+            for (int i = 0; i < 4; i++)
+            {
+                var tick = Rect("Tick", badge, Center, Vector2.zero, new Vector2(2, 10));
+                tick.localRotation = Quaternion.Euler(0, 0, i * 90);
+                tick.anchoredPosition = Quaternion.Euler(0, 0, i * 90) * new Vector3(0, 52, 0);
+                Image(tick, new Color(cyan.r, cyan.g, cyan.b, 0.7f));
+            }
             Sprite(Stretched("Disc", badge), UiArt.Disc, dark);
             Sprite(Stretched("Ring", badge), UiArt.ThickRing, new Color(cyan.r, cyan.g, cyan.b, 0.25f));
             Sprite(Stretched("Edge", badge), UiArt.Ring, cyan);
-            dataCount = Label(badge, Center, Vector2.zero, new Vector2(90, 40), "", 28, ink, TextAnchor.MiddleCenter, true);
+            dataCount = Mono(Label(badge, Center, Vector2.zero, new Vector2(84, 40), "", 28, ink, TextAnchor.MiddleCenter, true));
 
-            var tag = Panel(hud, tl, new Vector2(214, -44), new Vector2(136, 26), dark, new Color(cyan.r, cyan.g, cyan.b, 0.7f), 3);
-            hunterLevel = Label(tag, Center, Vector2.zero, new Vector2(132, 24), "", 16, ink, TextAnchor.MiddleCenter, true);
-            Image(Rect("Line", hud, tl, new Vector2(372, -50), new Vector2(150, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            var bar = Panel(hud, tl, new Vector2(300, -84), new Vector2(298, 36), dark, cyan, 3);
+            var tag = Rect("Hunter tag", hud, tl, new Vector2(206, -40), new Vector2(124, 26));
+            Kit(tag, UiKit.Style.Chip);
+            hunterLevel = Mono(Label(tag, Center, Vector2.zero, new Vector2(122, 24), "", 15, ink, TextAnchor.MiddleCenter, true));
+            var bar = Rect("Hunter bar", hud, tl, new Vector2(300, -78), new Vector2(300, 48));
+            Kit(bar, UiKit.Style.HunterBar);
             for (int i = 0; i < threatSegments.Length; i++)
-                threatSegments[i] = Sprite(Rect($"Lv {i + 1}", bar, new Vector2(0, 0.5f), new Vector2(46 + i * 68, 0), new Vector2(62, 16)), UiArt.Panel, Color.gray, 6);
-            Sprite(Rect("Chevron", hud, tl, new Vector2(466, -84), Vector2.one * 30), UiArt.Icon("chevron"), cyan);
-            Sprite(Rect("Chevron", hud, tl, new Vector2(486, -84), Vector2.one * 30), UiArt.Icon("chevron"), new Color(cyan.r, cyan.g, cyan.b, 0.55f));
+            {
+                var segment = Rect($"Lv {i + 1}", bar, new Vector2(0, 0.5f), new Vector2(42 + i * 62, -7), new Vector2(60, 18));
+                threatSegments[i] = Image(segment, Color.gray);
+                threatSegments[i].sprite = UiKit.Get(UiKit.Style.Segment, segment.sizeDelta);
+            }
+            Sprite(Rect("Chevron", hud, tl, new Vector2(466, -82), Vector2.one * 30), UiArt.Icon("chevron"), cyan);
+            Sprite(Rect("Chevron", hud, tl, new Vector2(486, -82), Vector2.one * 30), UiArt.Icon("chevron"), new Color(cyan.r, cyan.g, cyan.b, 0.55f));
             objective = Shade(Label(hud, tl, new Vector2(368, -136), new Vector2(640, 30), "", 18, teal));
-            warning = Shade(Label(hud, tl, new Vector2(368, -163), new Vector2(640, 28), "", 17, teal, TextAnchor.MiddleLeft, true));
+            warning = Shade(Mono(Label(hud, tl, new Vector2(368, -163), new Vector2(640, 28), "", 17, teal, TextAnchor.MiddleLeft, true)));
         }
 
+        /// <summary>Đồng hồ (Full tr. 9): khung cánh gấp vẽ bằng UiKit, giờ ở ô lục giác giữa; đổi sang bản đỏ khi báo động.</summary>
         private void BuildTimer()
         {
             var top = new Vector2(0.5f, 1);
-            var wing = Rect("Timer wing", hud, top, new Vector2(0, -78), new Vector2(620, 48));
-            timerWing = Sprite(wing, UiArt.Panel, dark, 2.5f);
-            timerWingEdge = Sprite(Stretched("Edge", wing), UiArt.Frame, cyan, 2.5f);
-            Image(Rect("Accent L", wing, Center, new Vector2(-200, -20), new Vector2(170, 3)), orange);
-            Image(Rect("Accent R", wing, Center, new Vector2(200, -20), new Vector2(170, 3)), orange);
-            var box = Panel(hud, top, new Vector2(0, -118), new Vector2(206, 70), new Color(0.02f, 0.07f, 0.085f, 0.97f), cyan, 1.6f);
-            timerBoxEdge = box.Find("Edge").GetComponent<Image>();
-            time = Label(box, Center, Vector2.zero, new Vector2(200, 64), "", 46, ink, TextAnchor.MiddleCenter, true);
+            var wing = Rect("Timer", hud, top, new Vector2(0, -70), new Vector2(641, 110));
+            timerWing = Kit(wing, UiKit.Style.Timer);
+            time = Mono(Label(wing, Center, new Vector2(0, -20), new Vector2(150, 56), "", 44, ink, TextAnchor.MiddleCenter, true));
+            var glow = time.gameObject.AddComponent<Outline>();
+            glow.effectColor = new Color(1, 1, 1, 0.18f);
+            glow.effectDistance = new Vector2(1.2f, 1.2f);
             missionBanner = Shade(Label(hud, top, new Vector2(0, -186), new Vector2(900, 40), "", 24, teal, TextAnchor.MiddleCenter, true));
 
-            relayPanel = Panel(hud, top, new Vector2(0, -246), new Vector2(600, 58), dark, new Color(cyan.r, cyan.g, cyan.b, 0.6f), 2.5f);
-            relayLabel = Label(relayPanel, Center, new Vector2(0, 10), new Vector2(580, 28), "", 18, ink, TextAnchor.MiddleCenter, true);
+            relayPanel = Rect("Relay", hud, top, new Vector2(0, -246), new Vector2(600, 58));
+            Plate(relayPanel, UiKit.Inset);
+            relayLabel = Mono(Label(relayPanel, Center, new Vector2(0, 10), new Vector2(580, 28), "", 17, ink, TextAnchor.MiddleCenter, true));
             var track = Rect("Track", relayPanel, Center, new Vector2(0, -14), new Vector2(556, 8));
             Image(track, new Color(0.15f, 0.26f, 0.29f));
             relayFill = Stretched("Fill", track);
@@ -725,29 +752,48 @@ namespace ProjectEcho
             KeyBadge(scanner, new Vector2(-112, 24), "T", 28);
         }
 
+        /// <summary>
+        /// Ô vật phẩm (Full tr. 9): ô lớn viền cam là vật phẩm đang chọn (Q dùng), hàng ô nhỏ viền cyan cho 4 vật phẩm (phím 1–4),
+        /// ô đang chọn đổi sang viền cam; số lượng ở huy hiệu vát góc trên phải. Vật phẩm có tranh (EMP, Choáng) hiện tranh màu.
+        /// </summary>
         private void BuildItems()
         {
             var br = new Vector2(1, 0);
-            var big = Rect("Selected item", hud, br, new Vector2(-104, 240), Vector2.one * 112);
-            Sprite(big, UiArt.Panel, dark, 1.4f);
-            Sprite(Stretched("Edge", big), UiArt.Frame, orange, 1.4f);
-            Sprite(Rect("Glow", big, Center, Vector2.zero, Vector2.one * 160), UiArt.Glow, new Color(orange.r, orange.g, orange.b, 0.45f), 1.4f);
+            var big = Rect("Selected item", hud, br, new Vector2(-104, 246), Vector2.one * 112);
+            Kit(big, UiKit.Style.SlotActive);
+            var holder = Rect("Art", big, Center, Vector2.zero, Vector2.one * 84);
+            bigArt = Stretched("Image", holder).gameObject.AddComponent<RawImage>();
+            bigArt.raycastTarget = false;
+            bigArt.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            bigArt.enabled = false;
             bigIcon = Sprite(Rect("Icon", big, Center, Vector2.zero, Vector2.one * 62), UiArt.Icon("emp"), ink);
             bigCount = CountBadge(big, new Vector2(50, 50), 34);
             KeyBadge(big, new Vector2(-52, -52), "Q", 34);
-            bigName = Shade(Label(hud, br, new Vector2(-104, 165), new Vector2(240, 22), "", 14, ink, TextAnchor.MiddleCenter, true));
+            bigName = Shade(Mono(Label(hud, br, new Vector2(-104, 172), new Vector2(240, 22), "", 14, ink, TextAnchor.MiddleCenter, true)));
             for (int i = 0; i < Slots.Length; i++)
             {
-                var slot = Rect(PlayerEquipment.ItemName(Slots[i]), hud, br, new Vector2(-104 - (Slots.Length - 1 - i) * 96, 100), Vector2.one * 84);
-                Sprite(slot, UiArt.Panel, dark, 2);
-                slotFrames[i] = Sprite(Stretched("Edge", slot), UiArt.Frame, cyan, 2);
-                slotIcons[i] = Sprite(Rect("Icon", slot, Center, new Vector2(0, 2), Vector2.one * 44), UiArt.Icon(ItemIcon(Slots[i])), ink);
+                var slot = Rect(PlayerEquipment.ItemName(Slots[i]), hud, br, new Vector2(-104 - (Slots.Length - 1 - i) * 100, 100), Vector2.one * 88);
+                slotFrames[i] = Kit(slot, UiKit.Style.Slot);
+                var art = ArtTexture(ItemArt(ItemIcon(Slots[i])));
+                if (art != null)
+                {
+                    var frame = Rect("Art", slot, Center, new Vector2(0, 2), Vector2.one * 62);
+                    slotArts[i] = Stretched("Image", frame).gameObject.AddComponent<RawImage>();
+                    slotArts[i].texture = art;
+                    slotArts[i].raycastTarget = false;
+                    var fit = slotArts[i].gameObject.AddComponent<AspectRatioFitter>();
+                    fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                    fit.aspectRatio = (float)art.width / art.height;
+                }
+                slotIcons[i] = Sprite(Rect("Icon", slot, Center, new Vector2(0, 2), Vector2.one * 44), UiArt.Icon(ItemIcon(Slots[i])), ItemColor(ItemIcon(Slots[i])));
+                slotIcons[i].enabled = art == null;
                 slotCounts[i] = CountBadge(slot, new Vector2(38, 38), 28);
-                Label(slot, Center, new Vector2(-30, -29), new Vector2(20, 20), (i + 1).ToString(), 15, muted, TextAnchor.MiddleCenter, true);
+                Mono(Label(slot, Center, new Vector2(-30, -30), new Vector2(20, 20), (i + 1).ToString(), 15, muted, TextAnchor.MiddleCenter, true));
             }
-            armorChip = Panel(hud, br, new Vector2(-268, 240), new Vector2(150, 42), dark, new Color(cyan.r, cyan.g, cyan.b, 0.6f), 3);
-            Sprite(Rect("Icon", armorChip, new Vector2(0, 0.5f), new Vector2(28, 0), Vector2.one * 26), UiArt.Icon("armor"), cyan);
-            armorText = Label(armorChip, Center, new Vector2(14, 0), new Vector2(110, 30), "", 17, ink, TextAnchor.MiddleCenter, true);
+            armorChip = Rect("Armor", hud, br, new Vector2(-268, 246), new Vector2(150, 42));
+            Kit(armorChip, UiKit.Style.Chip);
+            Sprite(Rect("Icon", armorChip, new Vector2(0, 0.5f), new Vector2(28, 0), Vector2.one * 26), UiArt.Icon("armor"), ItemColor("armor"));
+            armorText = Mono(Label(armorChip, Center, new Vector2(14, 0), new Vector2(110, 30), "", 17, ink, TextAnchor.MiddleCenter, true));
         }
 
         private void BuildPrompts()
@@ -786,11 +832,11 @@ namespace ProjectEcho
 
         private Text CountBadge(RectTransform parent, Vector2 position, float size)
         {
-            var badge = Panel(parent, Center, position, Vector2.one * size, new Color(0.02f, 0.06f, 0.07f, 0.97f), cyan, 4);
-            return Label(badge, Center, Vector2.zero, Vector2.one * size, "0", Mathf.RoundToInt(size * 0.5f), ink, TextAnchor.MiddleCenter, true);
+            var badge = Rect("Count", parent, Center, position, Vector2.one * size);
+            Kit(badge, UiKit.Style.Chip);
+            return Mono(Label(badge, Center, Vector2.zero, Vector2.one * size, "0", Mathf.RoundToInt(size * 0.55f), ink, TextAnchor.MiddleCenter, true));
         }
 
-        /// <summary>Độ đậm lớp nhiễu màn hình: tối đa 0,3 để không che khuất tầm nhìn.</summary>
         /// <summary>
         /// Độ đậm lớp nhiễu hình khi Hunter tới gần. GDD chỉ yêu cầu nhiễu âm thanh; lớp hình giữ nhẹ (tối đa 0.16) để vẫn đọc được
         /// địa hình khi đang bị đuổi (review: 0.3 cộng sọc glitch che gần hết khung hình khi Hunter cách khoảng 4.5 m).
