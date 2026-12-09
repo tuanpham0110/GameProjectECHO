@@ -534,17 +534,20 @@ namespace ProjectEcho
 
         // ------------------------------------------------------------------------------------------------- Khối dựng chung
 
-        /// <summary>Nền tối có lưới và góc khung như mockup màn kết quả.</summary>
+        /// <summary>
+        /// Nền tối có lưới và góc khung như mockup màn kết quả, phủ kín màn hình. Gắn vào <see cref="menuRoot"/>: lúc gọi, <see cref="menu"/> vẫn là khung của lần dựng trước
+        /// (đã chờ hủy) nên nền gắn vào đó sẽ biến mất cùng nó và cảnh 3D lộ ra sau bảng kết quả.
+        /// </summary>
         private void Backdrop()
         {
-            Image(Stretched("Backdrop", menu), new Color(0.01f, 0.032f, 0.042f, 1));
-            var grid = Sprite(Stretched("Grid", menu), UiArt.Grid, new Color(cyan.r, cyan.g, cyan.b, 0.05f));
+            Image(Stretched("Backdrop", menuRoot), new Color(0.01f, 0.032f, 0.042f, 1));
+            var grid = Sprite(Stretched("Grid", menuRoot), UiArt.Grid, new Color(cyan.r, cyan.g, cyan.b, 0.05f));
             grid.type = UnityEngine.UI.Image.Type.Tiled;
-            var frame = Stretched("Frame", menu);
+            var frame = Stretched("Frame", menuRoot);
             frame.offsetMin = new Vector2(24, 24);
             frame.offsetMax = new Vector2(-24, -24);
             Sprite(frame, UiArt.Frame, new Color(1, 1, 1, 0.2f), 3);
-            var inner = Stretched("Inner", menu);
+            var inner = Stretched("Inner", menuRoot);
             inner.offsetMin = new Vector2(60, 50);
             inner.offsetMax = new Vector2(-60, -50);
             Brackets(inner, 0, 64, new Color(1, 1, 1, 0.8f));
