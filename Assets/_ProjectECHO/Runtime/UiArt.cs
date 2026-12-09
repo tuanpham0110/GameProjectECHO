@@ -23,6 +23,8 @@ namespace ProjectEcho
         public static Sprite EdgeGlow => Get("edge", EdgeTexture, new Vector4(31, 31, 31, 31));
         public static Sprite Grid => Get("grid", GridTexture, Vector4.zero);
         public static Sprite Gradient => Get("gradient", GradientTexture, Vector4.zero);
+        /// <summary>Trắng, alpha giảm dần từ trái (1) sang phải (0): làm mờ mép ảnh minh họa vào nền thẻ.</summary>
+        public static Sprite Fade => Get("fade", FadeTexture, Vector4.zero);
         public static Sprite Disc => Icon("disc");
         public static Sprite Ring => Icon("ring");
         public static Sprite ThickRing => Icon("thick-ring");
@@ -91,6 +93,16 @@ namespace ProjectEcho
             for (int x = 0; x < 64; x++)
             for (int y = 0; y < 4; y++)
                 texture.SetPixel(x, y, Color.Lerp(from, to, x / 63f));
+            texture.Apply(false, true);
+            return texture;
+        }
+
+        private static Texture2D FadeTexture()
+        {
+            var texture = new Texture2D(64, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (int x = 0; x < 64; x++)
+            for (int y = 0; y < 4; y++)
+                texture.SetPixel(x, y, new Color(1, 1, 1, Mathf.SmoothStep(1, 0, x / 63f)));
             texture.Apply(false, true);
             return texture;
         }
@@ -353,6 +365,67 @@ namespace ProjectEcho
                 case "scanner":
                     c.Box(0.28f, 0.5f, 0.12f, 0.12f).Fill(0.4f, 0.44f, 0.4f, 0.56f, 0.9f, 0.8f, 0.9f, 0.2f);
                     c.Cut(p => Polygon(p, Points(new[] { 0.48f, 0.47f, 0.48f, 0.53f, 0.84f, 0.72f, 0.84f, 0.28f })));
+                    break;
+                case "shirt":
+                    c.Outline(w, 0.32f, 0.88f, 0.42f, 0.82f, 0.58f, 0.82f, 0.68f, 0.88f, 0.94f, 0.7f, 0.84f, 0.5f, 0.72f, 0.56f, 0.72f, 0.1f,
+                        0.28f, 0.1f, 0.28f, 0.56f, 0.16f, 0.5f, 0.06f, 0.7f);
+                    break;
+                case "volume":
+                case "mute":
+                    c.Fill(0.1f, 0.38f, 0.28f, 0.38f, 0.5f, 0.16f, 0.5f, 0.84f, 0.28f, 0.62f, 0.1f, 0.62f);
+                    if (name == "volume") c.Arc(0.52f, 0.5f, 0.17f, -50, 50, 0.06f).Arc(0.52f, 0.5f, 0.32f, -50, 50, 0.06f);
+                    else c.Line(0.62f, 0.36f, 0.9f, 0.64f, 0.07f).Line(0.62f, 0.64f, 0.9f, 0.36f, 0.07f);
+                    break;
+                case "pin":
+                    c.Disc(0.5f, 0.62f, 0.3f).Fill(0.24f, 0.52f, 0.76f, 0.52f, 0.5f, 0.06f);
+                    c.Cut(p => (p - new Vector2(0.5f, 0.63f)).magnitude - 0.12f);
+                    break;
+                case "store":
+                    c.Outline(w, 0.12f, 0.6f, 0.88f, 0.6f, 0.8f, 0.86f, 0.2f, 0.86f);
+                    c.Line(0.38f, 0.6f, 0.42f, 0.86f, w * 0.8f).Line(0.62f, 0.6f, 0.58f, 0.86f, w * 0.8f);
+                    c.Line(0.2f, 0.6f, 0.2f, 0.1f, w).Line(0.8f, 0.6f, 0.8f, 0.1f, w).Line(0.16f, 0.1f, 0.84f, 0.1f, w);
+                    c.BoxOutline(0.5f, 0.24f, 0.1f, 0.14f, w * 0.8f);
+                    break;
+                case "bag":
+                    c.Outline(w, 0.22f, 0.1f, 0.78f, 0.1f, 0.8f, 0.64f, 0.66f, 0.78f, 0.34f, 0.78f, 0.2f, 0.64f);
+                    c.Arc(0.5f, 0.78f, 0.12f, 0, 180, w);
+                    c.BoxOutline(0.5f, 0.3f, 0.17f, 0.1f, w * 0.8f).Line(0.21f, 0.52f, 0.79f, 0.52f, w * 0.8f);
+                    break;
+                case "forum":
+                    c.Outline(w, 0.1f, 0.34f, 0.1f, 0.84f, 0.9f, 0.84f, 0.9f, 0.34f, 0.42f, 0.34f, 0.24f, 0.14f, 0.26f, 0.34f);
+                    c.Disc(0.32f, 0.59f, 0.05f).Disc(0.5f, 0.59f, 0.05f).Disc(0.68f, 0.59f, 0.05f);
+                    break;
+                case "book":
+                    c.Outline(w, 0.08f, 0.2f, 0.47f, 0.13f, 0.47f, 0.84f, 0.08f, 0.88f);
+                    c.Outline(w, 0.53f, 0.13f, 0.92f, 0.2f, 0.92f, 0.88f, 0.53f, 0.84f);
+                    break;
+                case "mail":
+                    c.BoxOutline(0.5f, 0.5f, 0.4f, 0.28f, w);
+                    c.Line(0.12f, 0.76f, 0.5f, 0.46f, w).Line(0.5f, 0.46f, 0.88f, 0.76f, w);
+                    break;
+                case "gear":
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = i * Mathf.PI / 4;
+                        c.Line(0.5f + Mathf.Cos(a) * 0.3f, 0.5f + Mathf.Sin(a) * 0.3f, 0.5f + Mathf.Cos(a) * 0.43f, 0.5f + Mathf.Sin(a) * 0.43f, 0.13f);
+                    }
+                    c.Disc(0.5f, 0.5f, 0.33f).Cut(p => (p - Vector2.one * 0.5f).magnitude - 0.24f);
+                    c.Ring(0.5f, 0.5f, 0.12f, w);
+                    break;
+                case "info":
+                    c.Ring(0.5f, 0.5f, 0.42f, 0.06f).Line(0.5f, 0.24f, 0.5f, 0.52f, 0.08f).Disc(0.5f, 0.68f, 0.055f);
+                    break;
+                case "crosshair":
+                    c.Ring(0.5f, 0.5f, 0.3f, 0.07f).Disc(0.5f, 0.5f, 0.08f);
+                    c.Line(0.5f, 0.02f, 0.5f, 0.22f, 0.07f).Line(0.5f, 0.78f, 0.5f, 0.98f, 0.07f).Line(0.02f, 0.5f, 0.22f, 0.5f, 0.07f).Line(0.78f, 0.5f, 0.98f, 0.5f, 0.07f);
+                    break;
+                case "radio-on": c.Ring(0.5f, 0.5f, 0.42f, 0.07f).Disc(0.5f, 0.5f, 0.24f); break;
+                case "radio-off": c.Ring(0.5f, 0.5f, 0.42f, 0.07f); break;
+                case "run":
+                    c.Disc(0.62f, 0.84f, 0.09f);
+                    c.Line(0.56f, 0.68f, 0.44f, 0.42f, 0.09f).Line(0.44f, 0.42f, 0.62f, 0.26f, 0.08f).Line(0.62f, 0.26f, 0.6f, 0.06f, 0.08f);
+                    c.Line(0.44f, 0.42f, 0.24f, 0.24f, 0.08f).Line(0.24f, 0.24f, 0.08f, 0.26f, 0.08f);
+                    c.Line(0.54f, 0.64f, 0.76f, 0.52f, 0.07f).Line(0.52f, 0.66f, 0.3f, 0.6f, 0.07f).Line(0.3f, 0.6f, 0.22f, 0.46f, 0.07f);
                     break;
                 case "none":
                     c.Ring(0.5f, 0.5f, 0.32f, 0.07f).Line(0.28f, 0.28f, 0.72f, 0.72f, 0.07f);
