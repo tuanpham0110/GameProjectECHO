@@ -182,6 +182,11 @@ namespace ProjectEcho
             steps.lineSpacing = 1.15f;
 
             startButton = AddButton(root, Vector2.right, new Vector2(-250, 90), new Vector2(400, 92), "VÀO GAME", "play", true, game.StartRun);
+            // Enter/A ở màn này: vào game nếu đã sẵn sàng, không thì chọn kỹ năng đã mở đầu tiên (không mặc định BACK).
+            Button firstSkill = null;
+            for (int i = 0; i < Available.Length && firstSkill == null; i++)
+                if (game.IsUnlocked(Available[i])) firstSkill = skillButtons[i];
+            firstButton = game.CanStart ? startButton : firstSkill ?? startButton;
         }
 
         /// <summary>Nhãn tiêu đề gắn trên mép trên của panel (mockup "CHỌN KỸ NĂNG", "NHIỆM VỤ MÀN").</summary>

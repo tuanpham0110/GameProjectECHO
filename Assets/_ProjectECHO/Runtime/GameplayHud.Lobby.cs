@@ -143,7 +143,9 @@ namespace ProjectEcho
             Title(Label(root, TopLeft, new Vector2(230, -40), new Vector2(400, 50), "PROJECT ECHO", 30, ink, TextAnchor.MiddleLeft, true));
             var tab = Panel(root, Top, new Vector2(0, -64), new Vector2(620, 92), new Color(0.03f, 0.15f, 0.18f, 0.95f), gold, 1.4f);
             Title(Label(tab, Center, Vector2.zero, new Vector2(600, 70), title, 40, new Color(0.6f, 0.96f, 1), TextAnchor.MiddleCenter, true));
-            AddButton(root, Vector2.one, new Vector2(-150, -50), new Vector2(200, 60), "BACK", "exit", false, back ?? (() => CloseOverlay()));
+            var backButton = AddButton(root, Vector2.one, new Vector2(-150, -50), new Vector2(200, 60), "BACK", "exit", false, back ?? (() => CloseOverlay()));
+            // BACK không phải nút mặc định: Enter ở màn phụ phải đi tiếp, không quay lại (nút đầu tiên dựng sau đó được chọn).
+            if (firstButton == backButton) firstButton = null;
             return root;
         }
 
@@ -210,7 +212,7 @@ namespace ProjectEcho
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             Image(Rect("Line", detail, Top, new Vector2(0, -140), new Vector2(780, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
             if (locked == null && node.Playable)
-                AddButton(detail, new Vector2(0.5f, 0), new Vector2(150, 64), new Vector2(330, 80), "VÀO LEVEL", "play", true, game.OpenBriefing);
+                firstButton = AddButton(detail, new Vector2(0.5f, 0), new Vector2(150, 64), new Vector2(330, 80), "VÀO LEVEL", "play", true, game.OpenBriefing);
             else
                 Label(detail, new Vector2(0.5f, 0), new Vector2(0, 64), new Vector2(780, 50),
                     locked ?? (playable < 0 ? "Arc này chưa có Level nào trong bản dựng." : "Chọn Level đang có trên lộ trình để vào chơi."), 18, muted, TextAnchor.MiddleCenter);
