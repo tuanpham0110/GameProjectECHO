@@ -269,7 +269,7 @@ MonoBehaviour:
   crouchSpeed: 0.89322203
   cadenceLimit: 2
   dashLean: 12
-  cameraClearance: 0.55
+  cameraClearance: 0.35
 --- !u!1001 &5230842706426512878
 PrefabInstance:
   m_ObjectHideFlags: 0

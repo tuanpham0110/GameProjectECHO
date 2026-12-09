@@ -10530,10 +10530,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineThirdPersonFollow
   Damping: {x: 0.08, y: 0.12, z: 0.12}
-  ShoulderOffset: {x: 0.52, y: 0.14, z: 0}
-  VerticalArmLength: 0.22
-  CameraSide: 1
-  CameraDistance: 3.1
+  ShoulderOffset: {x: 0.5, y: 0.12, z: 0}
+  VerticalArmLength: 0.2
+  CameraSide: 0
+  CameraDistance: 2.2
   AvoidObstacles:
     Enabled: 1
     CollisionFilter:

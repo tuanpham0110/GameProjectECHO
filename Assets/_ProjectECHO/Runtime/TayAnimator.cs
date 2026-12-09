@@ -26,7 +26,7 @@ namespace ProjectEcho
         [Range(1, 3)] public float cadenceLimit = 2;
         [Range(0, 30)] public float dashLean = 12;
         [Tooltip("Camera gần đầu hơn khoảng này thì chỉ còn đổ bóng, model không che màn hình.")]
-        [Min(0)] public float cameraClearance = 0.55f;
+        [Min(0)] public float cameraClearance = 0.35f;
 
         private Renderer[] renderers;
         private ShadowCastingMode[] shadowModes;
@@ -199,7 +199,7 @@ namespace ProjectEcho
         {
             if (view == null) view = Camera.main;
             if (view == null) return;
-            bool close = (view.transform.position - player.Eye).sqrMagnitude < cameraClearance * cameraClearance;
+            bool close = (view.transform.position - (player.view != null ? player.view.Pivot : player.Eye)).sqrMagnitude < cameraClearance * cameraClearance;
             if (close == tucked) return;
             tucked = close;
             for (int i = 0; i < renderers.Length; i++)

@@ -181,7 +181,7 @@ namespace ProjectEcho
         {
             if (view == null) view = Camera.main;
             if (view == null) return;
-            bool close = (view.transform.position - player.Eye).sqrMagnitude < cameraClearance * cameraClearance;
+            bool close = (view.transform.position - (player.view != null ? player.view.Pivot : player.Eye)).sqrMagnitude < cameraClearance * cameraClearance;
             if (close == tucked) return;
             tucked = close;
             for (int i = 0; i < renderers.Length; i++)

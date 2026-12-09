@@ -438,10 +438,11 @@ namespace ProjectEcho.Editor
             pivot.cameraRig = rig;
             rig.Follow = pivot.transform;
             var follow = rig.gameObject.AddComponent<CinemachineThirdPersonFollow>();
-            follow.CameraDistance = 3.1f;
-            follow.ShoulderOffset = new Vector3(0.52f, 0.14f, 0);
-            follow.VerticalArmLength = 0.22f;
-            follow.CameraSide = 1;
+            // Khung hình theo mockup HUD (UI tr. 27): camera ngang đầu TAY, sau vai trái, TAY lệch phải và chiếm khoảng 1/3 khung.
+            follow.CameraDistance = 2.2f;
+            follow.ShoulderOffset = new Vector3(0.5f, 0.12f, 0);
+            follow.VerticalArmLength = 0.2f;
+            follow.CameraSide = 0;
             follow.Damping = new Vector3(0.08f, 0.12f, 0.12f);
             follow.AvoidObstacles = new CinemachineThirdPersonFollow.ObstacleSettings
             {
