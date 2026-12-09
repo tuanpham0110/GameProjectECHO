@@ -33,8 +33,10 @@ namespace ProjectEcho
         {
             // Màn phụ có bảng lớn ở giữa (Arc, Cửa hàng, Túi đồ) dùng ảnh sảnh trống (mockup Full tr. 11) để TAY ở nền không bị bảng che
             // nửa người; TAY hiện riêng ở khung nhân vật bên trái như mockup Cửa hàng/Túi đồ.
+            // Cửa hàng/Túi đồ dùng nền sảnh làm mờ như mockup (Full tr. 12, 29); Arc dùng ảnh sảnh trống.
+            string emptyArt = overlay is Overlay.Shop or Overlay.Bag && ArtTexture("shop_bg") != null ? "shop_bg" : "lobby_empty";
             var texture = settings ? Art(ref settingsArt, "UI/SettingsBackground")
-                : empty && ArtTexture("lobby_empty") != null ? ArtTexture("lobby_empty") : Art(ref lobbyArt, "UI/LobbyBackground");
+                : empty && ArtTexture(emptyArt) != null ? ArtTexture(emptyArt) : Art(ref lobbyArt, "UI/LobbyBackground");
             if (texture == null)
             {
                 Backdrop();
@@ -55,66 +57,106 @@ namespace ProjectEcho
 
         // ------------------------------------------------------------------------------------------------- Sảnh chính
 
+        /// <summary>
+        /// Sảnh chính theo Full tr. 6: nút BẮT ĐẦU CHƠI, thẻ Arc có ảnh thành phố và nút Đổi Arc, chip xu và hồ sơ khách, hai ô
+        /// Cửa hàng/Túi đồ, thanh nav liền dưới đáy. TAY đứng trên bệ là ảnh nền tĩnh (đã chốt: không kéo xoay 3D).
+        /// </summary>
         private void BuildLobby()
         {
-            var rules = game.level.rules;
             var arc = Campaign.Current;
-            // Góc trên trái: nút chính và Arc hiện tại (tr. 13).
-            AddButton(menu, TopLeft, new Vector2(260, -82), new Vector2(420, 84), "BẮT ĐẦU CHƠI", "play", true, game.OpenBriefing);
-            Shade(Label(menu, TopLeft, new Vector2(250, -186), new Vector2(400, 30), $"ARC {arc.number}", 22, cyan, TextAnchor.MiddleLeft, true));
-            Shade(Label(menu, TopLeft, new Vector2(250, -224), new Vector2(400, 44), arc.name, 34, ink, TextAnchor.MiddleLeft, true));
-            Shade(Label(menu, TopLeft, new Vector2(250, -264), new Vector2(400, 28),
-                $"{rules.displayName}   {Stars(game.BestStars)}", 18, muted));
-            AddButton(menu, TopLeft, new Vector2(180, -316), new Vector2(240, 54), "ĐỔI ARC", "chevron", false, () => OpenScreen(Overlay.Arc));
+            AddButton(menu, TopLeft, new Vector2(284, -86), new Vector2(448, 94), "BẮT ĐẦU CHƠI", "play", true, game.OpenBriefing);
 
-            // Góc trên phải: xu và hồ sơ (chưa có dịch vụ tài khoản nên là hồ sơ khách lưu trên máy).
-            var coins = Panel(menu, Vector2.one, new Vector2(-650, -64), new Vector2(230, 60), new Color(0.02f, 0.08f, 0.1f, 0.75f), new Color(cyan.r, cyan.g, cyan.b, 0.5f), 3);
-            if (ArtImage(coins, "coin", new Vector2(0, 0.5f), new Vector2(36, 0), Vector2.one * 38, Color.white) == null)
-                Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(36, 0), Vector2.one * 34), UiArt.Icon("coins"), gold);
-            Label(coins, new Vector2(0, 0.5f), new Vector2(130, 0), new Vector2(150, 44), Money(game.Coins), 28, ink, TextAnchor.MiddleLeft, true);
-            var profile = Panel(menu, Vector2.one, new Vector2(-300, -64), new Vector2(420, 60), new Color(0.02f, 0.08f, 0.1f, 0.75f), new Color(cyan.r, cyan.g, cyan.b, 0.5f), 3);
-            Label(profile, Center, Vector2.zero, new Vector2(390, 44), "Điều tra viên · khách (chưa đăng nhập)", 20, ink, TextAnchor.MiddleCenter, true);
+            var card = Rect("Arc card", menu, TopLeft, new Vector2(348, -292), new Vector2(556, 236));
+            Kit(card, UiKit.Style.Card);
+            var city = ArtImage(card, ArcArt(System.Array.IndexOf(Campaign.Arcs, arc)), new Vector2(1, 0.5f), new Vector2(-160, 0), new Vector2(312, 226), Color.white, true);
+            if (city != null)
+            {
+                city.uvRect = new Rect(0.05f, 0.06f, 0.9f, 0.88f);
+                Sprite(Rect("Fade", card, new Vector2(1, 0.5f), new Vector2(-262, 0), new Vector2(110, 226)), UiArt.Fade, new Color(0.02f, 0.12f, 0.15f, 1));
+            }
+            Shade(Mono(Label(card, TopLeft, new Vector2(190, -50), new Vector2(300, 30), $"ARC {arc.number}", 22, cyan, TextAnchor.MiddleLeft, true)));
+            Shade(Label(card, TopLeft, new Vector2(190, -92), new Vector2(300, 46), arc.name, 32, ink, TextAnchor.MiddleLeft, true));
+            AddChip(card, TopLeft, new Vector2(122, -180), new Vector2(200, 52), "Đổi Arc", "chevron", () => OpenScreen(Overlay.Arc), 21);
 
-            AddTile(menu, new Vector2(-120, -230), "coins", "Cửa hàng", () => OpenScreen(Overlay.Shop));
-            AddTile(menu, new Vector2(-120, -400), "layers", "Túi đồ", () => OpenScreen(Overlay.Bag));
+            var coins = InfoChip(menu, Vector2.one, new Vector2(-546, -84), new Vector2(214, 74));
+            if (ArtImage(coins, "coin", new Vector2(0, 0.5f), new Vector2(46, 0), new Vector2(56, 46), Color.white) == null)
+                Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(46, 0), Vector2.one * 40), UiArt.Icon("coins"), gold);
+            Label(coins, new Vector2(0, 0.5f), new Vector2(138, 0), new Vector2(120, 50), Money(game.Coins), 30, ink, TextAnchor.MiddleLeft, true);
+            var profile = InfoChip(menu, Vector2.one, new Vector2(-237, -84), new Vector2(368, 74));
+            Avatar(profile, new Vector2(0, 0.5f), new Vector2(44, 0), 56);
+            Mono(Label(profile, new Vector2(0, 0.5f), new Vector2(214, 10), new Vector2(270, 34), "@khach", 26, ink, TextAnchor.MiddleLeft, true));
+            Label(profile, new Vector2(0, 0.5f), new Vector2(214, -20), new Vector2(270, 24), "Hồ sơ trên máy", 16, muted);
+
+            AddTile(menu, new Vector2(-130, -235), "store", "Cửa hàng", () => OpenScreen(Overlay.Shop));
+            AddTile(menu, new Vector2(-130, -384), "bag", "Túi đồ", () => OpenScreen(Overlay.Bag));
 
             LobbyNav(false);
             if (game.SaveFailed) Label(menu, new Vector2(0.5f, 0), new Vector2(0, 140), new Vector2(900, 26), "Không lưu được hồ sơ.", 18, red, TextAnchor.MiddleCenter);
         }
 
-        /// <summary>Thanh điều hướng dưới (tr. 13), dùng ở sảnh và ở Cài đặt (tr. 18–23); mục đang mở có vạch sáng, bấm lại không làm gì.</summary>
+        /// <summary>Ảnh đại diện tròn có viền cyan (hồ sơ khách dùng tranh mockup Full tr. 11).</summary>
+        private void Avatar(RectTransform parent, Vector2 anchor, Vector2 position, float size)
+        {
+            var holder = Rect("Avatar", parent, anchor, position, Vector2.one * size);
+            var mask = Sprite(holder, UiArt.Disc, Color.white);
+            holder.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            mask.color = new Color(0.9f, 0.95f, 0.9f, 1);
+            if (ArtImage(holder, "avatar_guest", Center, Vector2.zero, Vector2.one * size, Color.white, true) == null)
+                Sprite(Rect("Icon", holder, Center, Vector2.zero, Vector2.one * size * 0.6f), UiArt.Icon("decoy"), muted);
+            Sprite(Rect("Ring", parent, anchor, position, Vector2.one * (size + 4)), UiArt.Ring, cyan);
+        }
+
+        /// <summary>
+        /// Thanh điều hướng dưới (Full tr. 6/13): một dải liền hai đầu vát, vạch chia dọc giữa các mục, mục đang mở có vạch sáng
+        /// dưới chữ (bấm lại không làm gì). Dùng ở sảnh và ở Cài đặt.
+        /// </summary>
         private void LobbyNav(bool settings)
         {
-            Image(Rect("Nav line", menu, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(1100, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            (string text, string icon, System.Action action, bool current)[] nav =
+            var bar = Rect("Nav", menu, new Vector2(0.5f, 0), new Vector2(0, 58), new Vector2(1880, 96));
+            Kit(bar, UiKit.Style.Nav);
+            (string text, string icon, System.Action action, bool current, float width)[] nav =
             {
-                ("Sảnh chính", "home", () => CloseOverlay(), !settings),
-                ("Diễn đàn", "signal", () => OpenService("DIỄN ĐÀN"), false),
-                ("Hướng dẫn chơi", "file", () => OpenScreen(Overlay.Guide), false),
-                ("Hòm thư", "layers", () => OpenService("HÒM THƯ"), false),
-                ("Cài đặt", "hex", () => OpenOverlay(Overlay.Audio), settings)
+                ("Sảnh chính", "home", () => CloseOverlay(), !settings, 360),
+                ("Diễn đàn", "forum", () => OpenService("DIỄN ĐÀN"), false, 360),
+                ("Hướng dẫn chơi", "book", () => OpenScreen(Overlay.Guide), false, 420),
+                ("Hòm thư", "mail", () => OpenService("HÒM THƯ"), false, 360),
+                ("Cài đặt", "gear", () => OpenOverlay(Overlay.Audio), settings, 360)
             };
+            float x = -940;
             for (int i = 0; i < nav.Length; i++)
             {
                 var entry = nav[i];
-                var button = AddButton(menu, new Vector2(0.5f, 0), new Vector2((i - 2) * 360, 74), new Vector2(330, 72), entry.text, entry.icon, false,
-                    entry.current ? () => { } : entry.action);
-                if (entry.current)
-                    Image(Rect("Current", (RectTransform)button.transform, new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(240, 4)), cyan);
+                var rect = Rect(entry.text, bar, Center, new Vector2(x + entry.width * 0.5f, 0), new Vector2(entry.width, 92));
+                x += entry.width;
+                var hit = Image(rect, Color.white);
+                hit.raycastTarget = true;
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = hit;
+                button.colors = new ColorBlock
+                {
+                    normalColor = new Color(1, 1, 1, 0), highlightedColor = new Color(0.25f, 0.88f, 0.93f, 0.16f), selectedColor = new Color(0.25f, 0.88f, 0.93f, 0.16f),
+                    pressedColor = new Color(0.25f, 0.88f, 0.93f, 0.3f), disabledColor = new Color(1, 1, 1, 0), colorMultiplier = 1, fadeDuration = 0.08f
+                };
+                var label = Mono(Label(rect, Center, new Vector2(20, 2), new Vector2(entry.width - 40, 50), entry.text, 26, ink, TextAnchor.MiddleCenter, true));
+                Sprite(Rect("Icon", rect, Center, new Vector2(20 - label.preferredWidth * 0.5f - 26, 2), Vector2.one * 32), UiArt.Icon(entry.icon), ink);
+                if (i > 0) Image(Rect("Divider", rect, new Vector2(0, 0.5f), Vector2.zero, new Vector2(2, 40)), new Color(cyan.r, cyan.g, cyan.b, 0.45f));
+                if (entry.current) Image(Rect("Current", rect, new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(label.preferredWidth + 70, 4)), cyan);
+                var action = entry.current ? () => { } : entry.action;
+                button.onClick.AddListener(() => action());
             }
         }
 
+        /// <summary>Ô Cửa hàng / Túi đồ ở mép phải sảnh (Full tr. 6): khung vát, biểu tượng nét mảnh, nhãn dưới.</summary>
         private void AddTile(RectTransform parent, Vector2 position, string icon, string text, System.Action action)
         {
-            var rect = Rect(text, parent, Vector2.one, position, new Vector2(150, 150));
-            var fill = Sprite(rect, UiArt.Panel, Color.white, 3);
+            var size = new Vector2(158, 128);
+            var rect = Rect(text, parent, Vector2.one, position, size);
+            var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
-            Sprite(Stretched("Edge", rect), UiArt.Frame, new Color(gold.r, gold.g, gold.b, 0.7f), 3);
-            Sprite(Rect("Icon", rect, Center, new Vector2(0, 18), Vector2.one * 58), UiArt.Icon(icon), ink);
-            Label(rect, Center, new Vector2(0, -46), new Vector2(150, 30), text, 20, ink, TextAnchor.MiddleCenter, true);
             var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = fill;
-            button.colors = Colors(false);
+            Skin(button, fill, UiKit.Style.Card, size);
+            Sprite(Rect("Icon", rect, Center, new Vector2(0, 16), Vector2.one * 52), UiArt.Icon(icon), cyan);
+            Label(rect, Center, new Vector2(0, -38), new Vector2(150, 30), text, 20, ink, TextAnchor.MiddleCenter, true);
             button.onClick.AddListener(() => action());
         }
 
@@ -123,7 +165,8 @@ namespace ProjectEcho
         {
             overlay = name switch
             {
-                "arc" => Overlay.Arc, "shop" => Overlay.Shop, "bag" => Overlay.Bag, "audio" => Overlay.Audio, "graphics" => Overlay.Graphics,
+                "arc" => Overlay.Arc, "shop" => Overlay.Shop, "bag" => Overlay.Bag, "audio" => Overlay.Audio, "graphics" => Overlay.Graphics, "display" => Overlay.Display,
+                "controls" => Overlay.Controls,
                 "account" => Overlay.Account, "guide" => Overlay.Guide, "quit" => Overlay.Quit, _ => Overlay.None
             };
             pending = GameSettings.Current;
@@ -144,16 +187,27 @@ namespace ProjectEcho
             OpenScreen(Overlay.Service);
         }
 
-        /// <summary>Khung màn phụ (tr. 11, 24): thanh tiêu đề giữa, BACK bên phải (mặc định đóng màn phụ).</summary>
+        /// <summary>
+        /// Khung màn phụ (Full tr. 12, 24): dải tối trên cùng có vạch cyan, tên game và vạch nghiêng bên trái, banner lục giác tiêu
+        /// đề ở giữa có hàng chấm bên dưới, chip BACK ✕ bên phải (mặc định đóng màn phụ).
+        /// </summary>
         private RectTransform ScreenFrame(string title, System.Action back = null, bool withBack = true)
         {
             var root = Stretched(title, menu);
-            Image(Rect("Bar", root, Top, new Vector2(0, -66), new Vector2(1920, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            Title(Label(root, TopLeft, new Vector2(230, -40), new Vector2(400, 50), "PROJECT ECHO", 30, ink, TextAnchor.MiddleLeft, true));
-            var tab = Panel(root, Top, new Vector2(0, -64), new Vector2(620, 92), new Color(0.03f, 0.15f, 0.18f, 0.95f), gold, 1.4f);
-            Title(Label(tab, Center, Vector2.zero, new Vector2(600, 70), title, 40, new Color(0.6f, 0.96f, 1), TextAnchor.MiddleCenter, true));
+            Image(Rect("Top band", root, Top, new Vector2(0, -46), new Vector2(1920, 92)), new Color(0.004f, 0.03f, 0.04f, 0.5f));
+            Image(Rect("Bar", root, Top, new Vector2(0, -92), new Vector2(1920, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.55f));
+            var brand = Title(Label(root, TopLeft, new Vector2(214, -48), new Vector2(320, 50), "PROJECT ECHO", 34, ink, TextAnchor.MiddleLeft, true));
+            Mono(Label(root, TopLeft, new Vector2(54 + brand.preferredWidth + 70, -48), new Vector2(120, 50), "///", 34, new Color(0.35f, 0.55f, 1f), TextAnchor.MiddleLeft, true));
+            var tab = Rect("Title", root, Top, new Vector2(0, -66), new Vector2(680, 116));
+            Kit(tab, UiKit.Style.Banner);
+            var heading = Title(Label(tab, Center, new Vector2(0, 2), new Vector2(560, 84), title, 50, new Color(0.55f, 0.94f, 1f), TextAnchor.MiddleCenter, true));
+            var glow = heading.gameObject.AddComponent<Outline>();
+            glow.effectColor = new Color(cyan.r, cyan.g, cyan.b, 0.25f);
+            glow.effectDistance = new Vector2(1.5f, 1.5f);
+            for (int i = 0; i < 24; i++)
+                Image(Rect("Dot", root, Top, new Vector2(-138 + i * 12, -134), new Vector2(6, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
             if (!withBack) return root;
-            var backButton = AddButton(root, Vector2.one, new Vector2(-150, -50), new Vector2(200, 60), "BACK", "exit", false, back ?? (() => CloseOverlay()));
+            var backButton = AddChip(root, Vector2.one, new Vector2(-128, -50), new Vector2(180, 56), "BACK", "close", back ?? (() => CloseOverlay()), 24);
             // BACK không phải nút mặc định: Enter ở màn phụ phải đi tiếp, không quay lại (nút đầu tiên dựng sau đó được chọn).
             if (firstButton == backButton) firstButton = null;
             return root;
@@ -162,8 +216,9 @@ namespace ProjectEcho
         // ------------------------------------------------------------------------------------------------- Arc
 
         /// <summary>
-        /// Màn Arc (UI tr. 11, Full tr. 20): danh sách Arc bên trái; giữa là lộ trình các mốc Level nối nhau (sao tốt nhất dưới mỗi
-        /// mốc) và khung chi tiết Level đang chọn có nút VÀO LEVEL; phải là vật phẩm cốt truyện.
+        /// Màn Arc (Full tr. 20): cột DANH SÁCH ARC (thẻ tranh, nhãn ARC n, khóa ở góc), bảng giữa có lộ trình Level trên nền thành phố
+        /// (mốc tròn, nhãn địa điểm có biểu tượng, LEVEL n và sao) cùng khung chi tiết Level có nút VÀO LEVEL, bảng phải là vật phẩm
+        /// cốt truyện. Level chưa có trong bản dựng hiện khóa rõ ràng.
         /// </summary>
         private void BuildArc()
         {
@@ -174,108 +229,125 @@ namespace ProjectEcho
             int playable = Campaign.PlayableLevel(arc);
             var nodes = MenuPresenter.ArcLevels(arc, game.StarsOf);
             if (arcLevel < 0 || arcLevel >= nodes.Count) arcLevel = Mathf.Max(0, playable);
-            var fill = new Color(0.02f, 0.08f, 0.1f, 0.88f);
-            var edge = new Color(cyan.r, cyan.g, cyan.b, 0.35f);
 
-            var list = Panel(root, Center, new Vector2(-770, -60), new Vector2(320, 860), fill, edge, 2);
-            Label(list, Top, new Vector2(0, -44), new Vector2(280, 40), "DANH SÁCH ARC", 24, cyan, TextAnchor.MiddleCenter, true);
+            var list = At("Arc list", root, 35, 184, 348, 1032);
+            Plate(list, UiKit.Plate);
+            Mono(Label(list, Top, new Vector2(0, -42), new Vector2(290, 40), "DANH SÁCH ARC", 25, cyan, TextAnchor.MiddleCenter, true));
             for (int i = 0; i < Campaign.Arcs.Length; i++)
             {
                 int index = i;
                 var item = Campaign.Arcs[i];
-                var button = AddButton(list, Top, new Vector2(0, -130 - i * 150), new Vector2(270, 130), $"ARC {item.number}",
-                    Campaign.Lock(i, game.StarsOf) != null ? "lock" : null, i == arcIndex, () =>
-                    {
-                        arcIndex = index;
-                        arcLevel = -1;
-                        menuDirty = true;
-                    });
-                var buttonRect = (RectTransform)button.transform;
-                bool arcLocked = Campaign.Lock(i, game.StarsOf) != null;
-                // Ảnh thu nhỏ của Arc theo mockup (Full tr. 20); nhãn ARC n ở góc trên trái như mockup, tên Arc ở đáy.
-                var thumb = ArtImage(buttonRect, ArcArt(i), Center, Vector2.zero, new Vector2(256, 116),
-                    arcLocked ? new Color(0.38f, 0.42f, 0.45f, 1) : Color.white, true);
-                if (thumb != null)
+                bool arcLocked = Campaign.Lock(i, game.StarsOf) != null, chosen = i == arcIndex;
+                var size = new Vector2(266, 132);
+                var rect = Rect($"ARC {item.number}", list, Top, new Vector2(0, -(84 + i * 152) - size.y * 0.5f), size);
+                Image(rect, new Color(0.02f, 0.1f, 0.13f, 1)).raycastTarget = false;
+                var thumb = ArtImage(rect, ArcArt(i), Center, Vector2.zero, size - Vector2.one * 6, arcLocked ? new Color(0.36f, 0.4f, 0.43f, 1) : Color.white, true);
+                if (thumb != null) thumb.uvRect = new Rect(0.04f, 0.05f, 0.92f, 0.9f);
+                var frame = Image(Rect("Frame", rect, Center, Vector2.zero, size), Color.white);
+                frame.raycastTarget = true;
+                var button = rect.gameObject.AddComponent<Button>();
+                Skin(button, frame, chosen ? UiKit.Style.FrameActive : UiKit.Style.Frame, size);
+                button.onClick.AddListener(() =>
                 {
-                    thumb.transform.parent.SetAsFirstSibling();
-                    var caption = buttonRect.Find("Label")?.GetComponent<Text>();
-                    if (caption != null)
-                    {
-                        var tag = (RectTransform)caption.transform;
-                        tag.anchorMin = tag.anchorMax = TopLeft;
-                        tag.sizeDelta = new Vector2(120, 30);
-                        tag.anchoredPosition = new Vector2(78, -24);
-                        caption.fontSize = 18;
-                        caption.color = ink;
-                        Shade(caption);
-                    }
+                    arcIndex = index;
+                    arcLevel = -1;
+                    menuDirty = true;
+                });
+                var tag = Rect("Tag", rect, TopLeft, new Vector2(52, -22), new Vector2(84, 28));
+                Kit(tag, UiKit.Style.Chip);
+                Mono(Label(tag, Center, Vector2.zero, new Vector2(84, 26), $"ARC {item.number}", 16, ink, TextAnchor.MiddleCenter, true));
+                if (arcLocked)
+                {
+                    var lockBadge = Rect("Lock", rect, Vector2.one, new Vector2(-22, -22), Vector2.one * 30);
+                    Sprite(lockBadge, UiArt.Disc, new Color(0.02f, 0.08f, 0.1f, 0.9f));
+                    Sprite(Stretched("Ring", lockBadge), UiArt.Ring, muted);
+                    Sprite(Rect("Icon", lockBadge, Center, Vector2.zero, Vector2.one * 16), UiArt.Icon("lock"), ink);
                 }
-                Shade(Label(buttonRect, new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(250, 26), item.name, 17,
-                    thumb != null ? ink : i == arcIndex ? new Color(0.16f, 0.07f, 0.01f) : muted, TextAnchor.MiddleCenter));
+                Image(Rect("Shade", rect, new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(size.x - 6, 30)), new Color(0, 0.02f, 0.03f, 0.55f));
+                Shade(Label(rect, new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(250, 28), item.name, 17, arcLocked ? muted : ink, TextAnchor.MiddleCenter, true));
             }
 
-            var body = Panel(root, Center, new Vector2(-150, -60), new Vector2(880, 860), fill, edge, 2);
-            Label(body, TopLeft, new Vector2(440, -40), new Vector2(820, 40), Campaign.Title(arc), 28, ink, TextAnchor.MiddleLeft, true);
-            Label(body, TopLeft, new Vector2(440, -74), new Vector2(820, 26), $"{arc.english}  ·  Thời lượng mỗi màn {arc.duration}", 17, cyan);
+            var body = At("Arc body", root, 368, 184, 1271, 1032);
+            Plate(body, UiKit.Plate);
+            Mono(Label(body, TopLeft, new Vector2(440, -40), new Vector2(820, 40), $"ARC {arc.number} - {arc.name.ToUpperInvariant()}", 27, cyan, TextAnchor.MiddleLeft, true));
+            Label(body, TopLeft, new Vector2(440, -70), new Vector2(820, 22), $"{arc.english}  ·  Thời lượng mỗi màn {arc.duration}", 16, muted);
             ArcRoute(body, nodes, playable);
 
             // Điều kiện mở Arc (3/4 tổng sao Arc trước) và tiến độ sao của Arc này.
             int stars = Campaign.Stars(arc, game.StarsOf);
             string unlock = arcIndex == 0 ? "Arc đầu tiên, luôn mở." : locked ?? $"Đã mở (đạt {Campaign.StarsToAdvance(Campaign.Arcs[arcIndex - 1])} sao ở Arc {arc.number - 1}).";
-            Label(body, TopLeft, new Vector2(440, -478), new Vector2(820, 26), unlock, 17, locked != null ? orange : cyan);
-            Label(body, TopLeft, new Vector2(440, -506), new Vector2(820, 26),
+            Label(body, TopLeft, new Vector2(451, -496), new Vector2(862, 24), unlock, 17, locked != null ? orange : cyan);
+            Label(body, TopLeft, new Vector2(451, -522), new Vector2(862, 24),
                 $"Sao của Arc: {stars}/{Campaign.MaxStars(arc)}  ·  cần {Campaign.StarsToAdvance(arc)} để mở Arc kế tiếp", 17, muted);
 
             // Khung chi tiết Level đang chọn.
             var node = nodes[arcLevel];
-            var detail = Panel(body, new Vector2(0.5f, 0), new Vector2(0, 160), new Vector2(820, 280), new Color(0.01f, 0.05f, 0.06f, 0.95f), cyan, 3);
-            Label(detail, TopLeft, new Vector2(300, -36), new Vector2(560, 40), $"LEVEL {node.index + 1} · {node.name.ToUpperInvariant()}", 24, ink, TextAnchor.MiddleLeft, true);
+            var detail = At("Level detail", body, 20, 548, 882, 828);
+            Plate(detail, UiKit.Inset);
+            Fit(Mono(Label(detail, TopLeft, new Vector2(330, -40), new Vector2(620, 40), $"LEVEL {node.index + 1} · {node.name.ToUpperInvariant()}", 24, ink, TextAnchor.MiddleLeft, true)), 14);
             if (node.Playable)
             {
-                var badge = Panel(detail, Vector2.one, new Vector2(-100, -36), new Vector2(160, 44), new Color(0.01f, 0.03f, 0.04f, 1), cyan, 4);
-                Label(badge, Center, Vector2.zero, new Vector2(150, 40), "HIỆN TẠI", 18, cyan, TextAnchor.MiddleCenter, true);
+                var badge = Rect("Current", detail, Vector2.one, new Vector2(-96, -40), new Vector2(150, 40));
+                Kit(badge, UiKit.Style.Field);
+                Mono(Label(badge, Center, Vector2.zero, new Vector2(146, 36), "HIỆN TẠI", 19, cyan, TextAnchor.MiddleCenter, true));
             }
-            string about = node.Playable
+            // Lý do không vào được chỉ ghi một lần ở đây (điều kiện mở Arc đã nằm dưới lộ trình).
+            bool canEnter = locked == null && node.Playable;
+            string about = node.Playable && locked == null
                 ? $"Mô tả ngắn: {Campaign.OfficeSummary}\nThời gian {MissionGuide.Clock(game.level.rules.timeLimit)}  ·  Sao tốt nhất {Stars(node.stars)}"
-                : "Level theo GDD 6.1.1, chưa có trong bản dựng.";
-            var text = Label(detail, TopLeft, new Vector2(410, -100), new Vector2(780, 64), about, 17, muted, TextAnchor.UpperLeft);
+                : locked != null ? $"Arc {arc.number} đang khóa: mở Arc bằng sao của Arc trước (xem điều kiện phía trên)."
+                : playable < 0 ? "Arc này chưa có Level nào trong bản demo."
+                : "Level này chưa mở trong bản demo. Chọn Level đang mở trên lộ trình để vào chơi.";
+            var text = Label(detail, TopLeft, new Vector2(431, -104), new Vector2(822, 60), about, 18, canEnter ? muted : orange, TextAnchor.UpperLeft);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Image(Rect("Line", detail, Top, new Vector2(0, -140), new Vector2(780, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
-            if (locked == null && node.Playable)
-                firstButton = AddButton(detail, new Vector2(0.5f, 0), new Vector2(150, 64), new Vector2(330, 80), "VÀO LEVEL", "play", true, game.OpenBriefing);
-            else
-                Label(detail, new Vector2(0.5f, 0), new Vector2(0, 64), new Vector2(780, 50),
-                    locked ?? (playable < 0 ? "Arc này chưa có Level nào trong bản dựng." : "Chọn Level đang có trên lộ trình để vào chơi."), 18, muted, TextAnchor.MiddleCenter);
+            Image(Rect("Line", detail, Top, new Vector2(0, -150), new Vector2(822, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+            // Nút VÀO LEVEL luôn có như mockup tr. 20; khóa (không bấm được) khi Arc/Level chưa mở.
+            var enter = AddButton(detail, new Vector2(0.5f, 0), new Vector2(150, 66), new Vector2(380, 84), "VÀO LEVEL", canEnter ? "play" : "lock", true, game.OpenBriefing);
+            enter.interactable = canEnter;
+            if (!canEnter && firstButton == enter) firstButton = null;
 
-            BuildLorePanel(root, arc, fill, edge);
+            BuildLorePanel(root, arc);
         }
 
-        /// <summary>Lộ trình Level: các mốc tròn nối bằng đường, đi lên dần như mockup; mốc chọn được để xem chi tiết.</summary>
+        /// <summary>Lộ trình Level (Full tr. 20): nền thành phố mờ, mốc tròn nối bằng đường đi lên dần, nhãn địa điểm có biểu tượng phía trên, LEVEL n và sao phía dưới.</summary>
         private void ArcRoute(RectTransform body, List<MenuPresenter.LevelNode> nodes, int playable)
         {
-            var map = Panel(body, Top, new Vector2(0, -270), new Vector2(820, 330), new Color(0.01f, 0.06f, 0.08f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.25f), 3);
+            var map = At("Route", body, 20, 92, 882, 476);
+            Plate(map, UiKit.Inset);
+            // Nền thành phố: các khối nhà mờ ở đáy (trang trí, không chứa chữ).
+            var random = new System.Random(7 + arcIndex);
+            for (float x = 10; x < 850; x += 22 + random.Next(0, 26))
+            {
+                float w = 16 + random.Next(0, 30), h = 30 + random.Next(0, 110);
+                var building = Rect("Building", map, new Vector2(0, 0), new Vector2(x + w * 0.5f, h * 0.5f + 2), new Vector2(w, h));
+                Image(building, new Color(cyan.r, cyan.g, cyan.b, 0.07f));
+                Image(Rect("Roof", building, new Vector2(0.5f, 1), Vector2.zero, new Vector2(w, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.3f));
+                for (float wy = h - 12; wy > 10; wy -= 16)
+                    if (random.Next(0, 3) == 0) Image(Rect("Window", building, new Vector2(0.5f, 0), new Vector2(0, wy), new Vector2(4, 4)), new Color(cyan.r, cyan.g, cyan.b, 0.35f));
+            }
             int count = nodes.Count;
             var points = new Vector2[count];
             for (int i = 0; i < count; i++)
-                points[i] = new Vector2(count > 1 ? -320 + 640f * i / (count - 1) : 0, -40 + (count > 1 ? 100f * i / (count - 1) : 0));
+                points[i] = new Vector2(count > 1 ? -340 + 680f * i / (count - 1) : 0, -62 + (count > 1 ? 120f * i / (count - 1) : 0));
             for (int i = 1; i < count; i++)
             {
                 Vector2 from = points[i - 1], to = points[i], mid = (from + to) * 0.5f;
                 var line = Rect("Route", map, Center, mid, new Vector2((to - from).magnitude, 4));
                 line.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(to.y - from.y, to.x - from.x) * Mathf.Rad2Deg);
-                Image(line, new Color(cyan.r, cyan.g, cyan.b, nodes[i].Playable || nodes[i - 1].Playable ? 0.9f : 0.45f));
+                Image(line, new Color(cyan.r, cyan.g, cyan.b, nodes[i].Playable || nodes[i - 1].Playable ? 0.95f : 0.45f));
             }
             for (int i = 0; i < count; i++)
             {
                 int index = i;
                 var info = nodes[i];
                 bool chosen = i == arcLevel, here = i == playable;
-                var dot = Rect($"Level {i + 1}", map, Center, points[i], Vector2.one * 74);
-                if (here) Sprite(Rect("Glow", dot, Center, Vector2.zero, Vector2.one * 120), UiArt.Glow, new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+                var dot = Rect($"Level {i + 1}", map, Center, points[i], Vector2.one * 70);
+                if (here || chosen) Sprite(Rect("Glow", dot, Center, Vector2.zero, Vector2.one * 112), UiArt.Glow, new Color(cyan.r, cyan.g, cyan.b, 0.5f));
                 var disc = Sprite(dot, UiArt.Disc, here ? new Color(0.03f, 0.25f, 0.3f, 1) : new Color(0.02f, 0.08f, 0.1f, 1));
                 disc.raycastTarget = true;
-                Sprite(Stretched("Ring", dot), UiArt.Ring, chosen ? gold : here ? cyan : new Color(0.5f, 0.6f, 0.65f, 0.6f));
-                Label(dot, Center, Vector2.zero, Vector2.one * 70, (i + 1).ToString(), 28, here ? ink : muted, TextAnchor.MiddleCenter, true);
+                Sprite(Stretched("Ring", dot), UiArt.ThickRing, chosen ? gold : here ? cyan : new Color(0.5f, 0.6f, 0.65f, 0.6f));
+                Mono(Label(dot, Center, Vector2.zero, Vector2.one * 66, info.Playable ? (i + 1).ToString() : "", 28, here ? ink : muted, TextAnchor.MiddleCenter, true));
+                if (!info.Playable) Sprite(Rect("Lock", dot, Center, Vector2.zero, Vector2.one * 26), UiArt.Icon("lock"), muted);
                 var button = dot.gameObject.AddComponent<Button>();
                 button.targetGraphic = disc;
                 button.colors = Colors(false);
@@ -284,17 +356,19 @@ namespace ProjectEcho
                     arcLevel = index;
                     menuDirty = true;
                 });
-                var tag = Panel(map, Center, points[i] + new Vector2(0, 70), new Vector2(156, 40), new Color(0.02f, 0.08f, 0.1f, 0.95f),
-                    here ? cyan : new Color(0.5f, 0.6f, 0.65f, 0.4f), 4);
-                // Inter cao dòng hơn font dựng sẵn: ô đủ cho hai dòng chữ 12–13 px.
-                var name = Label(tag, Center, Vector2.zero, new Vector2(148, 38), info.name, 13, here ? ink : muted, TextAnchor.MiddleCenter);
+                var tag = Rect("Place", map, Center, points[i] + new Vector2(0, 66), new Vector2(150, 34));
+                Kit(tag, UiKit.Style.Chip);
+                Sprite(Rect("Pin", tag, new Vector2(0, 0.5f), new Vector2(17, 0), Vector2.one * 18), UiArt.Icon("pin"), here ? cyan : muted);
+                var name = Label(tag, Center, new Vector2(10, 0), new Vector2(118, 32), info.name, 13, here ? ink : muted, TextAnchor.MiddleCenter);
                 name.horizontalOverflow = HorizontalWrapMode.Wrap;
-                name.lineSpacing = 0.9f;
+                name.lineSpacing = 0.85f;
                 name.resizeTextForBestFit = true;
                 name.resizeTextMinSize = 9;
                 name.resizeTextMaxSize = 13;
-                Label(map, Center, points[i] + new Vector2(0, -56), new Vector2(150, 24), $"LEVEL {i + 1}", 14, here ? cyan : muted, TextAnchor.MiddleCenter, true);
-                Label(map, Center, points[i] + new Vector2(0, -78), new Vector2(150, 24), info.Playable ? Stars(info.stars) : "—", 16, info.Playable ? gold : muted, TextAnchor.MiddleCenter);
+                var level = Rect("Level tag", map, Center, points[i] + new Vector2(0, -54), new Vector2(84, 22));
+                Kit(level, UiKit.Style.Field);
+                Mono(Label(level, Center, Vector2.zero, new Vector2(84, 20), $"LEVEL {i + 1}", 12, here ? cyan : muted, TextAnchor.MiddleCenter, true));
+                Label(map, Center, points[i] + new Vector2(0, -78), new Vector2(150, 24), info.Playable ? Stars(info.stars) : "", 16, gold, TextAnchor.MiddleCenter);
             }
         }
 
@@ -304,10 +378,11 @@ namespace ProjectEcho
                 if (target is DataPickup pickup) yield return pickup;
         }
 
-        private void BuildLorePanel(RectTransform root, Campaign.Arc arc, Color fill, Color edge)
+        private void BuildLorePanel(RectTransform root, Campaign.Arc arc)
         {
-            var panel = Panel(root, Center, new Vector2(645, -60), new Vector2(560, 860), fill, edge, 2);
-            Label(panel, TopLeft, new Vector2(270, -44), new Vector2(500, 40), "VẬT PHẨM CỐT TRUYỆN", 26, ink, TextAnchor.MiddleLeft, true);
+            var panel = At("Lore", root, 1291, 184, 1859, 1032);
+            Plate(panel, UiKit.Plate);
+            Mono(Label(panel, TopLeft, new Vector2(270, -42), new Vector2(500, 40), "VẬT PHẨM CỐT TRUYỆN", 25, cyan, TextAnchor.MiddleLeft, true));
             if (Campaign.PlayableLevel(arc) < 0)
             {
                 Label(panel, Top, new Vector2(0, -140), new Vector2(500, 60), "Chưa có vật phẩm cốt truyện cho Arc này.", 20, muted, TextAnchor.MiddleCenter);
@@ -321,29 +396,49 @@ namespace ProjectEcho
                 total += pair.Value.y;
                 if (pair.Value.y == 0) continue;
                 var type = pair.Key;
-                var button = AddButton(panel, Top, new Vector2(0, -110 - row++ * 66), new Vector2(500, 56), "", null, type == loreCategory, () =>
+                bool chosen = type == loreCategory;
+                var size = new Vector2(532, 64);
+                var rect = Rect(DataPickup.CategoryName(type), panel, Top, new Vector2(0, -114 - row++ * 76), size);
+                var fill = Image(rect, Color.white);
+                fill.raycastTarget = true;
+                var button = rect.gameObject.AddComponent<Button>();
+                Skin(button, fill, chosen ? UiKit.Style.OptionActive : UiKit.Style.Option, size);
+                button.onClick.AddListener(() =>
                 {
                     loreCategory = type;
                     menuDirty = true;
                 });
-                var color = type == loreCategory ? new Color(0.16f, 0.07f, 0.01f) : ink;
-                bool hasIcon = ArtImage((RectTransform)button.transform, LoreArt(type), new Vector2(0, 0.5f), new Vector2(46, 0), Vector2.one * 46, Color.white) != null;
-                Label((RectTransform)button.transform, new Vector2(0, 0.5f), new Vector2(hasIcon ? 210 : 170, 0), new Vector2(hasIcon ? 260 : 300, 40), DataPickup.CategoryName(type), 20, color);
-                Label((RectTransform)button.transform, new Vector2(1, 0.5f), new Vector2(-60, 0), new Vector2(100, 40), $"{pair.Value.x}/{pair.Value.y}", 20, color, TextAnchor.MiddleRight, true);
+                bool hasIcon = ArtImage(rect, LoreArt(type), new Vector2(0, 0.5f), new Vector2(40, 0), Vector2.one * 46, Color.white) != null;
+                Mono(Label(rect, new Vector2(0, 0.5f), new Vector2(hasIcon ? 220 : 170, 0), new Vector2(hasIcon ? 290 : 310, 40), DataPickup.CategoryName(type), 21, chosen ? gold : ink));
+                Mono(Label(rect, new Vector2(1, 0.5f), new Vector2(-60, 0), new Vector2(100, 40), $"{pair.Value.x}/{pair.Value.y}", 21, chosen ? gold : ink, TextAnchor.MiddleRight, true));
             }
-            float y = -110 - row * 66 - 10;
-            Label(panel, TopLeft, new Vector2(270, y), new Vector2(500, 30), $"Đã thu thập: {found}/{total} vật phẩm của Arc {arc.number}", 19, cyan);
-            Image(Rect("Line", panel, Top, new Vector2(0, y - 34), new Vector2(500, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            Label(panel, TopLeft, new Vector2(270, y - 70), new Vector2(500, 36), "CHI TIẾT VẬT PHẨM", 24, ink, TextAnchor.MiddleLeft, true);
+            float y = -114 - row * 76 + 10;
+            Mono(Label(panel, TopLeft, new Vector2(284, y), new Vector2(530, 30), $"Đã thu thập: {found}/{total} vật phẩm của Arc {arc.number}", 19, cyan));
+            Image(Rect("Line", panel, Top, new Vector2(0, y - 30), new Vector2(530, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
+            Mono(Label(panel, TopLeft, new Vector2(284, y - 64), new Vector2(530, 36), "CHI TIẾT VẬT PHẨM", 24, cyan, TextAnchor.MiddleLeft, true));
+            var box = Rect("Detail", panel, Top, new Vector2(0, y - 204), new Vector2(532, 230));
+            Plate(box, UiKit.Inset);
             var detail = counts[loreCategory];
-            var lines = new List<string> { $"{DataPickup.CategoryName(loreCategory)} · {DataPickup.CategoryTitle(loreCategory)}  (đã nhặt {detail.x}/{detail.y})" };
+            var lines = new List<string> { $"Đã nhặt {detail.x}/{detail.y}" };
             foreach (var pickup in LevelPickups())
                 if (pickup.category == loreCategory && game.HasLore(pickup.dataId)) lines.Add("• " + pickup.EvidenceTitle);
             if (detail.x == 0) lines.Add(detail.y == 0 ? "Màn này không có loại vật phẩm này." : "Chưa nhặt được vật phẩm nào loại này.");
             lines.Add(DataPickup.CategoryPurpose(loreCategory));
-            bool detailIcon = ArtImage(panel, LoreArt(loreCategory), TopLeft, new Vector2(470, y - 160), Vector2.one * 120, Color.white) != null;
-            var text = Label(panel, TopLeft, new Vector2(detailIcon ? 215 : 270, y - 230), new Vector2(detailIcon ? 390 : 500, 280), string.Join("\n", lines), 17, muted, TextAnchor.UpperLeft);
+            bool detailIcon = ArtImage(box, LoreArt(loreCategory), TopLeft, new Vector2(80, -80), Vector2.one * 120, Color.white) != null;
+            Fit(Mono(Label(box, TopLeft, new Vector2(detailIcon ? 340 : 266, -34), new Vector2(detailIcon ? 360 : 500, 34), DataPickup.CategoryTitle(loreCategory), 22, ink, TextAnchor.MiddleLeft, true)), 14);
+            var text = Label(box, TopLeft, new Vector2(detailIcon ? 340 : 266, -130), new Vector2(detailIcon ? 360 : 500, 150), string.Join("\n", lines), 16, muted, TextAnchor.UpperLeft);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        }
+
+        /// <summary>Chữ dài tự thu nhỏ (tối đa cỡ gốc, tối thiểu <paramref name="min"/>) để không tràn khung.</summary>
+        private static Text Fit(Text text, int min)
+        {
+            text.resizeTextForBestFit = true;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextMinSize = min;
+            text.resizeTextMaxSize = text.fontSize;
+            return text;
         }
 
         /// <summary>Ảnh Arc (cắt từ mockup Arc); Arc 5 chưa có ảnh trong tài liệu.</summary>
@@ -358,14 +453,26 @@ namespace ProjectEcho
 
         // ------------------------------------------------------------------------------------------------- Cửa hàng
 
+        /// <summary>Vị trí theo mockup 1920×1080 (gốc trên trái, y hướng xuống) → khung thiết kế.</summary>
+        private static RectTransform At(string name, RectTransform parent, float x0, float y0, float x1, float y1) =>
+            Rect(name, parent, TopLeft, MockPosition(x0, y0, x1, y1), new Vector2(x1 - x0, y1 - y0));
+
+        private static Vector2 MockPosition(float x0, float y0, float x1, float y1) => new((x0 + x1) * 0.5f, -(y0 + y1) * 0.5f);
+
+        /// <summary>
+        /// Cửa hàng · Nâng cấp kỹ năng (Full tr. 12): thẻ hồ sơ và TAY trên bệ bên trái, hai tab, bảng có ô tên kỹ năng với nhãn
+        /// CẤP 1 → CẤP 2 và nút trước/sau, các dòng chỉ số (tên | giá trị trước ▶ sau) và nút NÂNG CẤP 400 xu. Đã chốt mua cả bậc
+        /// bằng một nút nên nút mua gộp chiều cao các dòng thay vì một nút mỗi dòng.
+        /// </summary>
         private void BuildShop()
         {
             var root = ScreenFrame("CỬA HÀNG");
             var tuning = game.level.player.tuning;
             CoinChip(root);
-            TabRow(root, new[] { "TRANG PHỤC", "NÂNG CẤP KỸ NĂNG" }, shopTab, i => shopTab = i);
-            var panel = Panel(root, Center, new Vector2(120, -90), new Vector2(1300, 720), new Color(0.02f, 0.08f, 0.1f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.4f), 2);
             Investigator(root);
+            TabRow(root, new[] { "TRANG PHỤC", "NÂNG CẤP KỸ NĂNG" }, new[] { "shirt", "emp" }, shopTab, i => shopTab = i, 768, 452, 32, 152, 232);
+            var panel = At("Panel", root, 594, 254, 1846, 951);
+            Plate(panel, UiKit.Plate);
             if (shopTab == 0)
             {
                 Costumes(panel);
@@ -373,23 +480,37 @@ namespace ProjectEcho
             }
             shopSkill = (shopSkill + Available.Length) % Available.Length;
             var skill = Available[shopSkill];
-            bool upgraded = game.IsUpgraded(skill);
-            AddButton(panel, new Vector2(0, 0.5f), new Vector2(70, 120), new Vector2(80, 80), "<", null, false, () => StepSkill(-1));
-            var next = AddButton(panel, new Vector2(1, 0.5f), new Vector2(-70, 120), new Vector2(80, 80), ">", null, false, () => StepSkill(1));
-            if (ArtImage(panel, SkillArt(skill), Top, new Vector2(0, -84), new Vector2(260, 123), game.IsUnlocked(skill) ? Color.white : new Color(0.28f, 0.33f, 0.36f, 1)) == null)
-                Sprite(Rect("Icon", panel, Top, new Vector2(0, -90), Vector2.one * 90), UiArt.Icon(SkillIcon(skill)), upgraded ? gold : cyan);
-            Label(panel, Top, new Vector2(0, -170), new Vector2(800, 50), SkillLabel(skill).ToUpperInvariant(), 36, ink, TextAnchor.MiddleCenter, true);
-            Label(panel, Top, new Vector2(0, -218), new Vector2(800, 32), upgraded ? "CẤP 2 (TỐI ĐA)" : "CẤP 1  →  CẤP 2", 24, upgraded ? gold : cyan, TextAnchor.MiddleCenter, true);
+            bool upgraded = game.IsUpgraded(skill), unlocked = game.IsUnlocked(skill);
+            ArrowButton(At("<", panel, 107, 41, 204, 182), -1);
+            var next = ArrowButton(At(">", panel, 1050, 41, 1147, 182), 1);
+            var nameBox = At("Skill name", panel, 244, 34, 1012, 190);
+            Kit(nameBox, UiKit.Style.Card);
+            Mono(Label(nameBox, Top, new Vector2(0, -42), new Vector2(700, 44), SkillLabel(skill).ToUpperInvariant(), 32, unlocked ? ink : muted, TextAnchor.MiddleCenter, true));
+            var pill = Rect("Level", nameBox, Top, new Vector2(0, -105), new Vector2(372, 58));
+            Kit(pill, UiKit.Style.Field);
+            Mono(Label(pill, Center, Vector2.zero, new Vector2(360, 48), upgraded ? "CẤP 2 · TỐI ĐA" : !unlocked ? "CHƯA MỞ KHÓA" : "CẤP 1 → CẤP 2", 26,
+                upgraded ? gold : unlocked ? cyan : muted, TextAnchor.MiddleCenter, true));
+
             var stats = MenuPresenter.UpgradeStats(skill, tuning);
+            float top = 277, rowHeight = stats.Length > 2 ? 96 : 112, gap = stats.Length > 2 ? 16 : 40;
             for (int i = 0; i < stats.Length; i++)
             {
-                var row = Panel(panel, Top, new Vector2(0, -290 - i * 78), new Vector2(900, 64), new Color(0.01f, 0.05f, 0.06f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.35f), 3);
-                Label(row, new Vector2(0, 0.5f), new Vector2(230, 0), new Vector2(420, 44), stats[i].name, 22, ink);
-                Label(row, new Vector2(1, 0.5f), new Vector2(-220, 0), new Vector2(400, 44), $"{stats[i].from}  →  {stats[i].to}", 24, upgraded ? gold : cyan, TextAnchor.MiddleRight, true);
+                float y = top + i * (rowHeight + gap);
+                var nameCell = At(stats[i].name, panel, 97, y, 412, y + rowHeight);
+                Plate(nameCell, UiKit.Inset);
+                Sprite(Rect("Icon", nameCell, new Vector2(0, 0.5f), new Vector2(40, 0), Vector2.one * 32), UiArt.Icon(StatIcon(stats[i].name)), ink);
+                var statName = Mono(Label(nameCell, new Vector2(0, 0.5f), new Vector2(190, 0), new Vector2(236, rowHeight - 10), stats[i].name.ToUpperInvariant(), 21, ink, TextAnchor.MiddleLeft, true));
+                statName.horizontalOverflow = HorizontalWrapMode.Wrap;
+                var valueCell = At("Values", panel, 412, y, 859, y + rowHeight);
+                Plate(valueCell, UiKit.Inset);
+                Mono(Label(valueCell, Center, new Vector2(-112, 0), new Vector2(190, 50), stats[i].from, 27, upgraded ? muted : cyan, TextAnchor.MiddleRight, true));
+                Sprite(Rect("Arrow", valueCell, Center, Vector2.zero, Vector2.one * 20), UiArt.Icon("play"), cyan);
+                Mono(Label(valueCell, Center, new Vector2(112, 0), new Vector2(190, 50), stats[i].to, 27, upgraded ? gold : cyan, TextAnchor.MiddleLeft, true));
             }
+            float bottom = top + stats.Length * rowHeight + (stats.Length - 1) * gap;
             string blocker = game.UpgradeBlocker(skill);
-            var buy = AddButton(panel, new Vector2(0.5f, 0), new Vector2(0, 120), new Vector2(420, 84),
-                upgraded ? "ĐÃ NÂNG CẤP" : $"NÂNG CẤP · {tuning.upgradePrice} xu", upgraded ? "check" : "coins", blocker == null, () =>
+            var buy = AddButton(panel, TopLeft, MockPosition(871, top, 1158, bottom), new Vector2(287, bottom - top),
+                upgraded ? "ĐÃ NÂNG CẤP" : $"NÂNG CẤP · {tuning.upgradePrice} xu", null, !upgraded, () =>
                 {
                     // Chỉ báo "đã nâng cấp" khi hồ sơ đã ghi xuống đĩa; ghi lỗi thì giao dịch được hoàn lại và báo lỗi.
                     bool bought = game.BuyUpgrade(skill, out var error);
@@ -397,13 +518,34 @@ namespace ProjectEcho
                     shopNoticeError = !bought;
                     menuDirty = true;
                 });
+            var buyLabel = buy.GetComponentInChildren<Text>();
+            buyLabel.supportRichText = true;
+            buyLabel.text = upgraded ? "ĐÃ NÂNG CẤP\n<size=20>CẤP TỐI ĐA</size>" : $"NÂNG CẤP\n<size=22>{tuning.upgradePrice} xu</size>";
+            buyLabel.lineSpacing = 1.1f;
             SetInteractable(buy, blocker == null);
             string note = shopNotice ?? (blocker != null && !upgraded ? blocker
-                : upgraded ? "Thông số cấp 2 đang được dùng trong màn chơi." : "Mua một lần, áp dụng ngay cho các lượt sau.");
+                : upgraded ? "Thông số cấp 2 đang được dùng trong màn chơi." : "Mua một lần, nâng cả bậc và áp dụng ngay cho các lượt sau.");
             bool warn = shopNotice != null ? shopNoticeError : blocker != null && !upgraded;
-            Label(panel, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(1100, 30), note, 18, warn ? orange : shopNotice != null ? gold : muted, TextAnchor.MiddleCenter);
+            Label(panel, Top, new Vector2(0, -(bottom + 44)), new Vector2(1100, 30), note, 20, warn ? orange : shopNotice != null ? gold : muted, TextAnchor.MiddleCenter);
             eventSystem.SetSelectedGameObject((blocker == null ? buy : next).gameObject);
             firstButton = null;
+        }
+
+        private static string StatIcon(string stat) =>
+            stat.StartsWith("Hồi") ? "retry" : stat.StartsWith("Thời gian") ? "timer" : stat.StartsWith("Phạm vi") ? "sensor" : stat.StartsWith("Khoảng") ? "dash" : "run";
+
+        /// <summary>Nút trước/sau (Full tr. 12): khung vát cao, mũi tên lớn.</summary>
+        private Button ArrowButton(RectTransform rect, int step)
+        {
+            var fill = Image(rect, Color.white);
+            fill.raycastTarget = true;
+            var button = rect.gameObject.AddComponent<Button>();
+            Skin(button, fill, UiKit.Style.Card, rect.sizeDelta);
+            var icon = Rect("Icon", rect, Center, Vector2.zero, Vector2.one * 46);
+            Sprite(icon, UiArt.Icon("chevron-down"), ink);
+            icon.localRotation = Quaternion.Euler(0, 0, step < 0 ? -90 : 90);
+            button.onClick.AddListener(() => StepSkill(step));
+            return button;
         }
 
         private void StepSkill(int step)
@@ -415,65 +557,82 @@ namespace ProjectEcho
 
         private void CoinChip(RectTransform root)
         {
-            var coins = Panel(root, Vector2.one, new Vector2(-420, -50), new Vector2(230, 56), new Color(0.02f, 0.08f, 0.1f, 0.85f), new Color(cyan.r, cyan.g, cyan.b, 0.5f), 3);
-            if (ArtImage(coins, "coin", new Vector2(0, 0.5f), new Vector2(34, 0), Vector2.one * 36, Color.white) == null)
-                Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(34, 0), Vector2.one * 32), UiArt.Icon("coins"), gold);
-            Label(coins, new Vector2(0, 0.5f), new Vector2(130, 0), new Vector2(150, 44), $"{Money(game.Coins)} xu", 24, ink, TextAnchor.MiddleLeft, true);
+            var coins = InfoChip(root, TopLeft, new Vector2(1559, -54), new Vector2(194, 54));
+            if (ArtImage(coins, "coin_star", new Vector2(0, 0.5f), new Vector2(30, 0), Vector2.one * 34, Color.white) == null)
+                Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(30, 0), Vector2.one * 30), UiArt.Icon("coins"), gold);
+            Label(coins, new Vector2(0, 0.5f), new Vector2(116, 0), new Vector2(130, 40), $"{Money(game.Coins)} xu", 24, ink, TextAnchor.MiddleLeft, true);
         }
 
+        /// <summary>Thẻ hồ sơ và TAY trên bệ (ảnh tách nền, không có khung chữ nhật) ở bên trái Cửa hàng/Túi đồ (Full tr. 12, 29).</summary>
         private void Investigator(RectTransform root)
         {
-            var card = Panel(root, new Vector2(0, 0.5f), new Vector2(170, -90), new Vector2(260, 720), new Color(0.02f, 0.08f, 0.1f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.4f), 2);
-            Label(card, Top, new Vector2(0, -50), new Vector2(240, 40), "TAY", 34, ink, TextAnchor.MiddleCenter, true);
-            Label(card, Top, new Vector2(0, -90), new Vector2(240, 30), "Điều tra viên", 20, cyan, TextAnchor.MiddleCenter);
-            // TAY trang phục mặc định đứng trên bệ (cắt từ ảnh sảnh) thay cho biểu tượng; thiếu ảnh thì giữ biểu tượng cũ.
-            if (ArtImage(card, "tay_stage", Center, new Vector2(0, -10), new Vector2(236, 440), Color.white, true) == null)
-                Sprite(Rect("Icon", card, Center, new Vector2(0, 20), Vector2.one * 120), UiArt.Icon("hex"), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            var note = Label(card, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(230, 150), "Bộ trang phục mặc định.", 16, muted, TextAnchor.MiddleCenter);
-            note.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var card = At("Profile", root, 61, 121, 394, 228);
+            Kit(card, UiKit.Style.Card);
+            var picture = Rect("Picture", card, new Vector2(0, 0.5f), new Vector2(60, 0), Vector2.one * 84);
+            Image(picture, new Color(0.92f, 0.95f, 0.9f, 1));
+            if (ArtImage(picture, "avatar_guest", Center, Vector2.zero, Vector2.one * 80, Color.white, true) == null)
+                Sprite(Rect("Icon", picture, Center, Vector2.zero, Vector2.one * 50), UiArt.Icon("decoy"), muted);
+            Mono(Label(card, new Vector2(0, 0.5f), new Vector2(222, 16), new Vector2(200, 46), "Khách", 36, new Color(0.55f, 0.94f, 1f), TextAnchor.MiddleLeft, true));
+            Mono(Label(card, new Vector2(0, 0.5f), new Vector2(222, -24), new Vector2(200, 28), "Điều tra viên", 19, cyan, TextAnchor.MiddleLeft, true));
+            var stage = At("TAY", root, 72, 236, 580, 971);
+            if (ArtImage(stage, "tay_pedestal", Center, Vector2.zero, stage.sizeDelta, Color.white) == null)
+                ArtImage(stage, "tay_stage", Center, Vector2.zero, stage.sizeDelta, Color.white);
         }
 
+        /// <summary>Trang phục (Full tr. 11–12): bộ mặc định đang mặc; các bộ khác hiện khóa (đã chốt: chưa bán trang phục).</summary>
         private void Costumes(RectTransform panel)
         {
-            var owned = Panel(panel, Top, new Vector2(-300, -200), new Vector2(420, 260), new Color(0.01f, 0.05f, 0.06f, 0.92f), cyan, 3);
-            Label(owned, Top, new Vector2(0, -50), new Vector2(380, 40), "Điều tra viên", 28, ink, TextAnchor.MiddleCenter, true);
-            Label(owned, Top, new Vector2(0, -96), new Vector2(380, 30), "Bộ mặc định của TAY", 18, muted, TextAnchor.MiddleCenter);
-            var badge = Panel(owned, new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(240, 50), new Color(0.01f, 0.03f, 0.04f, 1), cyan, 4);
-            Label(badge, Center, Vector2.zero, new Vector2(230, 44), "ĐÃ SỞ HỮU · ĐANG MẶC", 18, cyan, TextAnchor.MiddleCenter, true);
-            var note = Label(panel, Top, new Vector2(240, -200), new Vector2(560, 240),
-                "TAY dùng bộ trang phục mặc định. Trang phục không ảnh hưởng gameplay và không nằm trong phạm vi bản này, " +
-                "nên cửa hàng chỉ bán nâng cấp kỹ năng.", 19, muted, TextAnchor.UpperLeft);
-            note.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Mono(Label(panel, TopLeft, new Vector2(330, -58), new Vector2(600, 40), "TRANG PHỤC", 30, cyan, TextAnchor.MiddleLeft, true));
+            Image(Rect("Line", panel, TopLeft, new Vector2(470, -103), new Vector2(870, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+            string[] names = { "Điều tra viên", "Bóng đêm", "Kỹ thuật viên" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                bool owned = i == 0;
+                var tile = At(names[i], panel, 60 + i * 390, 150, 420 + i * 390, 560);
+                Kit(tile, owned ? UiKit.Style.CardActive : UiKit.Style.Card);
+                if (owned) ArtImage(tile, "tay_pedestal", Top, new Vector2(0, -150), new Vector2(240, 250), Color.white);
+                else
+                {
+                    Sprite(Rect("Lock", tile, Top, new Vector2(0, -140), Vector2.one * 64), UiArt.Icon("lock"), muted);
+                    Mono(Label(tile, Top, new Vector2(0, -200), new Vector2(320, 30), "SẮP CÓ", 22, muted, TextAnchor.MiddleCenter, true));
+                }
+                Mono(Label(tile, new Vector2(0.5f, 0), new Vector2(0, 98), new Vector2(330, 40), names[i], 25, owned ? ink : muted, TextAnchor.MiddleCenter, true));
+                var badge = Rect("State", tile, new Vector2(0.5f, 0), new Vector2(0, 46), new Vector2(250, 46));
+                Kit(badge, UiKit.Style.Field);
+                Mono(Label(badge, Center, Vector2.zero, new Vector2(240, 40), owned ? "ĐANG MẶC" : "CHƯA MỞ", 20, owned ? gold : muted, TextAnchor.MiddleCenter, true));
+            }
+            Label(panel, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(1100, 30), "Trang phục chỉ thay đổi ngoại hình, không ảnh hưởng chỉ số.", 20, muted, TextAnchor.MiddleCenter);
         }
 
-        /// <summary>Hàng tab dưới thanh tiêu đề; tab đang chọn tô vàng.</summary>
-        private void TabRow(RectTransform root, string[] names, int selected, System.Action<int> pick)
+        /// <summary>Hàng tab (Full tr. 12/29) theo tọa độ mockup; tab đang chọn tô cam.</summary>
+        private void TabRow(RectTransform root, string[] names, string[] icons, int selected, System.Action<int> pick, float x0, float width, float gap, float y0, float y1)
         {
-            float width = 330, start = 120 - (names.Length - 1) * (width + 20) * 0.5f;
             for (int i = 0; i < names.Length; i++)
             {
                 int index = i;
-                AddButton(root, Top, new Vector2(start + i * (width + 20), -160), new Vector2(width, 64), names[i], null, i == selected, () =>
+                float left = x0 + i * (width + gap);
+                AddTab(root, TopLeft, MockPosition(left, y0, left + width, y1), new Vector2(width, y1 - y0), names[i], icons[i], i == selected, () =>
                 {
                     pick(index);
                     menuDirty = true;
-                });
+                }, 24);
             }
         }
 
         // ------------------------------------------------------------------------------------------------- Túi đồ
 
         /// <summary>
-        /// Túi đồ (UI tr. 15–16, Full tr. 29, 50): tab Kỹ năng tách vùng "Kỹ năng đã mở khóa" và cột "Thẻ nâng cấp"; tab Vật phẩm
-        /// là lưới ô vật phẩm, chọn ô để xem tác dụng. Trang phục giữ bộ mặc định (ngoài phạm vi).
+        /// Túi đồ (Full tr. 29): ba tab; tab Kỹ năng là danh sách "Kỹ năng đã mở khóa" (tranh xiên, tên, mô tả) và cột "Thẻ nâng cấp"
+        /// (tranh thẻ, chỉ số cấp 2, huy hiệu số thẻ đang có); tab Vật phẩm là lưới ô vật phẩm, chọn ô để xem tác dụng.
         /// </summary>
         private void BuildBag()
         {
             var root = ScreenFrame("TÚI ĐỒ");
             var tuning = game.level.player.tuning;
-            TabRow(root, new[] { "TRANG PHỤC", "KỸ NĂNG", "VẬT PHẨM" }, bagTab, i => bagTab = i);
-            var panel = Panel(root, Center, new Vector2(120, -90), new Vector2(1300, 720), new Color(0.02f, 0.08f, 0.1f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.4f), 2);
             Investigator(root);
+            TabRow(root, new[] { "TRANG PHỤC", "KỸ NĂNG", "VẬT PHẨM" }, new[] { "shirt", "emp", "bag" }, bagTab, i => bagTab = i, 614, 358, 36, 174, 255);
+            var panel = At("Panel", root, 614, 271, 1867, 972);
+            Plate(panel, UiKit.Plate);
             switch (bagTab)
             {
                 case 0:
@@ -490,52 +649,59 @@ namespace ProjectEcho
 
         private void BagSkills(RectTransform panel, PlayerTuning tuning)
         {
-            var dim = new Color(0.5f, 0.6f, 0.65f, 0.3f);
-            Label(panel, TopLeft, new Vector2(330, -44), new Vector2(600, 36), "KỸ NĂNG", 26, ink, TextAnchor.MiddleLeft, true);
-            Image(Rect("Line", panel, TopLeft, new Vector2(445, -76), new Vector2(810, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+            Mono(Label(panel, TopLeft, new Vector2(336, -58), new Vector2(600, 40), "KỸ NĂNG ĐÃ MỞ KHÓA", 30, cyan, TextAnchor.MiddleLeft, true));
+            Image(Rect("Line", panel, TopLeft, new Vector2(471, -103), new Vector2(870, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
             for (int i = 0; i < Available.Length; i++)
             {
                 var skill = Available[i];
                 bool unlocked = game.IsUnlocked(skill), upgraded = game.IsUpgraded(skill);
-                var row = Panel(panel, TopLeft, new Vector2(445, -170 - i * 196), new Vector2(810, 176), new Color(0.01f, 0.05f, 0.06f, 0.92f),
-                    unlocked ? new Color(cyan.r, cyan.g, cyan.b, 0.6f) : dim, 3);
-                // Tranh kỹ năng như mockup Túi đồ (UI tr. 15); kỹ năng khóa thì tranh tối kèm dấu khóa.
-                if (ArtImage(row, SkillArt(skill), new Vector2(0, 0.5f), new Vector2(84, 0), new Vector2(144, 68), unlocked ? Color.white : new Color(0.28f, 0.33f, 0.36f, 1)) == null || !unlocked)
-                    Sprite(Rect("Icon", row, new Vector2(0, 0.5f), new Vector2(84, 0), Vector2.one * (unlocked ? 84 : 40)), UiArt.Icon(unlocked ? SkillIcon(skill) : "lock"), unlocked ? cyan : ink);
-                Label(row, TopLeft, new Vector2(370, -34), new Vector2(420, 40), SkillLabel(skill).ToUpperInvariant(), 26, unlocked ? ink : muted, TextAnchor.MiddleLeft, true);
-                Label(row, Vector2.one, new Vector2(-160, -34), new Vector2(290, 34), MenuPresenter.SkillState(unlocked, upgraded, skill), 16,
-                    upgraded ? gold : unlocked ? cyan : muted, TextAnchor.MiddleRight, true);
-                Label(row, TopLeft, new Vector2(470, -76), new Vector2(620, 28), MenuPresenter.SkillBlurb(skill), 17, muted);
-                var effect = Label(row, TopLeft, new Vector2(470, -124), new Vector2(620, 56), MenuPresenter.SkillDescription(skill, tuning, upgraded), 17, ink, TextAnchor.UpperLeft);
+                var row = At(SkillLabel(skill), panel, 36, 143 + i * 188, 867, 295 + i * 188);
+                Image(row, new Color(0.01f, 0.06f, 0.08f, 0.85f));
+                var art = ArtImage(row, SkillArt(skill), new Vector2(0, 0.5f), new Vector2(158, 0), new Vector2(304, 144), unlocked ? Color.white : new Color(0.28f, 0.33f, 0.36f, 1));
+                if (art == null || !unlocked)
+                    Sprite(Rect("Icon", row, new Vector2(0, 0.5f), new Vector2(150, 0), Vector2.one * (unlocked ? 84 : 44)), UiArt.Icon(unlocked ? SkillIcon(skill) : "lock"), unlocked ? cyan : ink);
+                Image(Stretched("Frame", row), Color.white).sprite = UiKit.Get(upgraded ? UiKit.Style.FrameActive : UiKit.Style.Frame, row.sizeDelta);
+                Mono(Label(row, TopLeft, new Vector2(560, -42), new Vector2(400, 40), SkillLabel(skill).ToUpperInvariant(), 30, unlocked ? new Color(0.55f, 0.94f, 1f) : muted, TextAnchor.MiddleLeft, true));
+                Mono(Label(row, Vector2.one, new Vector2(-110, -26), new Vector2(200, 26), MenuPresenter.SkillState(unlocked, upgraded, skill), 15,
+                    upgraded ? gold : unlocked ? cyan : muted, TextAnchor.MiddleRight, true)).horizontalOverflow = HorizontalWrapMode.Wrap;
+                Mono(Label(row, TopLeft, new Vector2(600, -84), new Vector2(480, 26), MenuPresenter.SkillBlurb(skill), 17, muted));
+                var effect = Label(row, TopLeft, new Vector2(600, -122), new Vector2(480, 44), MenuPresenter.SkillDescription(skill, tuning, upgraded), 16, ink, TextAnchor.UpperLeft);
                 effect.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
 
-            // Cột thẻ nâng cấp riêng (một thẻ mỗi kỹ năng: một bậc, mua cả bậc ở Cửa hàng).
-            var cards = Panel(panel, Vector2.one, new Vector2(-210, -360), new Vector2(380, 680), new Color(0.01f, 0.05f, 0.06f, 0.95f), cyan, 3);
-            Label(cards, Top, new Vector2(0, -36), new Vector2(360, 36), "THẺ NÂNG CẤP", 22, ink, TextAnchor.MiddleCenter, true);
+            // Cột thẻ nâng cấp: một thẻ mỗi kỹ năng (mua cả bậc ở Cửa hàng); huy hiệu là số thẻ đang có.
+            var cards = At("Cards", panel, 921, 26, 1222, 672);
+            Plate(cards, UiKit.Inset);
+            Mono(Label(cards, Top, new Vector2(0, -38), new Vector2(280, 34), "THẺ NÂNG CẤP", 22, ink, TextAnchor.MiddleCenter, true));
+            Image(Rect("Line", cards, Top, new Vector2(0, -66), new Vector2(250, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
             for (int i = 0; i < Available.Length; i++)
             {
                 var skill = Available[i];
                 bool unlocked = game.IsUnlocked(skill), upgraded = game.IsUpgraded(skill);
-                var card = Panel(cards, Top, new Vector2(0, -150 - i * 196), new Vector2(340, 180), new Color(0.02f, 0.08f, 0.1f, 0.95f),
-                    upgraded ? gold : unlocked ? new Color(cyan.r, cyan.g, cyan.b, 0.6f) : dim, 3);
-                Sprite(Rect("Icon", card, TopLeft, new Vector2(40, -36), Vector2.one * 44), UiArt.Icon(SkillIcon(skill)), upgraded ? gold : unlocked ? cyan : muted);
-                Label(card, TopLeft, new Vector2(195, -36), new Vector2(240, 30), $"Thẻ {SkillLabel(skill)}", 18, unlocked ? ink : muted, TextAnchor.MiddleLeft, true);
-                var lines = new System.Text.StringBuilder();
-                foreach (var stat in MenuPresenter.UpgradeStats(skill, tuning)) lines.Append(stat.name).Append(": ").Append(stat.to).Append('\n');
-                var stats = Label(card, TopLeft, new Vector2(175, -104), new Vector2(310, 76), lines.ToString().TrimEnd(), 14, upgraded ? gold : muted, TextAnchor.UpperLeft);
-                stats.horizontalOverflow = HorizontalWrapMode.Wrap;
-                Label(card, new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(320, 26),
-                    upgraded ? "ĐÃ SỞ HỮU · ĐANG DÙNG" : !unlocked ? "Mở kỹ năng trước" : $"Mua ở Cửa hàng · {tuning.upgradePrice} xu", 14,
-                    upgraded ? gold : unlocked ? cyan : muted, TextAnchor.MiddleCenter, true);
+                var card = At("Card " + SkillLabel(skill), cards, 18, 97 + i * 125, 275, 200 + i * 125);
+                Kit(card, upgraded ? UiKit.Style.CardActive : UiKit.Style.Card);
+                var picture = ArtImage(card, "card_" + SkillArt(skill)?.Substring(6), new Vector2(0, 0.5f), new Vector2(52, 0), new Vector2(84, 90), unlocked ? Color.white : new Color(0.3f, 0.34f, 0.37f, 1));
+                if (picture == null) Sprite(Rect("Icon", card, new Vector2(0, 0.5f), new Vector2(52, 0), Vector2.one * 50), UiArt.Icon(SkillIcon(skill)), cyan);
+                Mono(Label(card, TopLeft, new Vector2(176, -30), new Vector2(150, 28), $"Thẻ {SkillLabel(skill).ToLowerInvariant()}", 16, unlocked ? ink : muted, TextAnchor.MiddleLeft, true));
+                var stat = MenuPresenter.UpgradeStats(skill, tuning)[0];
+                Sprite(Rect("Stat icon", card, TopLeft, new Vector2(116, -64), Vector2.one * 20), UiArt.Icon(StatIcon(stat.name)), ink);
+                Mono(Label(card, TopLeft, new Vector2(198, -64), new Vector2(120, 26), stat.to, 18, upgraded ? gold : cyan, TextAnchor.MiddleLeft, true));
+                var badge = Rect("Count", card, new Vector2(1, 0), new Vector2(-6, 6), Vector2.one * 34);
+                Sprite(badge, UiArt.Disc, new Color(0.02f, 0.1f, 0.13f, 1));
+                Sprite(Stretched("Ring", badge), UiArt.Ring, upgraded ? gold : new Color(cyan.r, cyan.g, cyan.b, 0.7f));
+                Mono(Label(badge, Center, Vector2.zero, Vector2.one * 34, upgraded ? "x1" : "x0", 15, upgraded ? gold : muted, TextAnchor.MiddleCenter, true));
             }
+            Label(cards, new Vector2(0.5f, 0), new Vector2(0, 34), new Vector2(270, 40), $"Mua thẻ ở Cửa hàng · {tuning.upgradePrice} xu", 15, muted, TextAnchor.MiddleCenter);
         }
+
+        /// <summary>Tranh vật phẩm (Full tr. 9) cho các vật phẩm đã có tranh; còn lại dùng biểu tượng vẽ sẵn.</summary>
+        private static string ItemArt(string icon) => icon switch { "emp" => "item_emp", "stun" => "item_stun", _ => null };
 
         private void BagItems(RectTransform panel, PlayerTuning tuning)
         {
-            Label(panel, TopLeft, new Vector2(330, -44), new Vector2(600, 36), "VẬT PHẨM TỰ THÂN", 26, ink, TextAnchor.MiddleLeft, true);
-            Label(panel, TopLeft, new Vector2(860, -46), new Vector2(560, 30), "Nhặt trong màn, mất khi kết thúc lượt (GDD 4.2).", 17, muted);
-            Image(Rect("Line", panel, Top, new Vector2(0, -76), new Vector2(1220, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+            Mono(Label(panel, TopLeft, new Vector2(336, -58), new Vector2(600, 40), "VẬT PHẨM TỰ THÂN", 30, cyan, TextAnchor.MiddleLeft, true));
+            Label(panel, TopLeft, new Vector2(920, -60), new Vector2(560, 30), "Nhặt trong màn, mất khi kết thúc lượt.", 19, muted);
+            Image(Rect("Line", panel, TopLeft, new Vector2(626, -103), new Vector2(1180, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
             var items = MenuPresenter.BagItems(tuning);
             bagItem = Mathf.Clamp(bagItem, 0, items.Count - 1);
             for (int i = 0; i < items.Count; i++)
@@ -543,16 +709,15 @@ namespace ProjectEcho
                 int index = i;
                 var entry = items[i];
                 bool chosen = i == bagItem;
-                var tile = Rect(entry.name, panel, Top, new Vector2((i % 3 - 1) * 410, -180 - i / 3 * 200), new Vector2(380, 180));
-                var fill = Sprite(tile, UiArt.Panel, Color.white, 2);
+                var size = new Vector2(380, 170);
+                var tile = Rect(entry.name, panel, Top, new Vector2((i % 3 - 1) * 400, -220 - i / 3 * 190), size);
+                var fill = Image(tile, Color.white);
                 fill.raycastTarget = true;
-                Sprite(Stretched("Edge", tile), UiArt.Frame, chosen ? gold : new Color(cyan.r, cyan.g, cyan.b, 0.7f), 2);
-                Sprite(Rect("Icon", tile, Center, new Vector2(0, 22), Vector2.one * 84), UiArt.Icon(entry.icon), ink);
-                var caption = Panel(tile, new Vector2(0.5f, 0), new Vector2(0, 26), new Vector2(300, 34), new Color(0.01f, 0.03f, 0.04f, 0.95f), cyan, 4);
-                Label(caption, Center, Vector2.zero, new Vector2(290, 30), entry.name, 17, ink, TextAnchor.MiddleCenter, true);
                 var button = tile.gameObject.AddComponent<Button>();
-                button.targetGraphic = fill;
-                button.colors = Colors(false);
+                Skin(button, fill, chosen ? UiKit.Style.CardActive : UiKit.Style.Card, size);
+                if (ArtImage(tile, ItemArt(entry.icon), Center, new Vector2(0, 20), new Vector2(150, 96), Color.white) == null)
+                    Sprite(Rect("Icon", tile, Center, new Vector2(0, 20), Vector2.one * 76), UiArt.Icon(entry.icon), ItemColor(entry.icon));
+                Mono(Label(tile, new Vector2(0.5f, 0), new Vector2(0, 26), new Vector2(360, 32), entry.name, 20, chosen ? gold : ink, TextAnchor.MiddleCenter, true));
                 button.onClick.AddListener(() =>
                 {
                     bagItem = index;
@@ -560,13 +725,21 @@ namespace ProjectEcho
                 });
                 if (chosen) firstButton = button;
             }
-            var detail = Panel(panel, new Vector2(0.5f, 0), new Vector2(0, 90), new Vector2(1220, 130), new Color(0.01f, 0.05f, 0.06f, 0.92f), gold, 3);
-            Label(detail, TopLeft, new Vector2(230, -30), new Vector2(420, 32), items[bagItem].name.ToUpperInvariant(), 20, gold, TextAnchor.MiddleLeft, true);
-            var info = Label(detail, TopLeft, new Vector2(610, -78), new Vector2(1180, 60), items[bagItem].effect, 17, ink, TextAnchor.UpperLeft);
+            var detail = Rect("Detail", panel, new Vector2(0.5f, 0), new Vector2(0, 96), new Vector2(1180, 130));
+            Plate(detail, UiKit.InsetGold);
+            Mono(Label(detail, TopLeft, new Vector2(250, -32), new Vector2(460, 32), items[bagItem].name.ToUpperInvariant(), 22, gold, TextAnchor.MiddleLeft, true));
+            var info = Label(detail, TopLeft, new Vector2(590, -84), new Vector2(1140, 60), items[bagItem].effect, 18, ink, TextAnchor.UpperLeft);
             info.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Label(panel, new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(1200, 20),
+            Label(panel, new Vector2(0.5f, 0), new Vector2(0, 17), new Vector2(1200, 20),
                 $"Vật phẩm cốt truyện đã nhặt: {game.LoreCount} — xem ở màn Arc.", 15, cyan, TextAnchor.MiddleCenter);
         }
+
+        /// <summary>Màu biểu tượng vật phẩm (Full tr. 9: vật phẩm có màu riêng thay vì trắng).</summary>
+        private static Color ItemColor(string icon) => icon switch
+        {
+            "emp" => new Color(0.35f, 0.85f, 1f), "stun" => new Color(1f, 0.85f, 0.3f), "decoy" => new Color(0.75f, 0.55f, 1f),
+            "smoke" => new Color(0.7f, 0.82f, 0.88f), "armor" => new Color(0.4f, 1f, 0.6f), "scanner" => new Color(0.3f, 0.95f, 0.95f), _ => Color.white
+        };
 
         // ------------------------------------------------------------------------------------------------- Hướng dẫn, dịch vụ, thoát
 
@@ -589,14 +762,13 @@ namespace ProjectEcho
             AddButton(card, Top, new Vector2(0, -770), ButtonSize, "ĐÃ HIỂU", "check", true, () => CloseOverlay());
         }
 
-        /// <summary>Tính năng cần máy chủ: ghi rõ là chưa cấu hình, không giả lập.</summary>
+        /// <summary>Tính năng cần máy chủ (Diễn đàn, Hòm thư): báo ngắn gọn là chưa khả dụng, không giả lập dữ liệu.</summary>
         private void BuildService()
         {
             var card = Card(new Vector2(1000, 480), serviceTitle ?? "DỊCH VỤ", orange, 420, 30);
             Sprite(Rect("Warning", card, Top, new Vector2(0, -140), Vector2.one * 80), UiArt.Icon("warning"), orange);
             var text = Label(card, Top, new Vector2(0, -260), new Vector2(880, 120),
-                "Tính năng trực tuyến (tài khoản, diễn đàn, hòm thư) không nằm trong phạm vi dự án. " +
-                "Game chơi ngoại tuyến, hồ sơ lưu trên máy.", 20, ink, TextAnchor.MiddleCenter);
+                "Tính năng này cần kết nối trực tuyến và chưa khả dụng. Bạn vẫn chơi bình thường; tiến trình được lưu trên máy này.", 22, ink, TextAnchor.MiddleCenter);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             AddButton(card, Top, new Vector2(0, -400), ButtonSize, "ĐÓNG", "close", true, () => CloseOverlay());
         }
@@ -614,7 +786,7 @@ namespace ProjectEcho
 
         private static string TabIcon(Overlay tab) => tab switch
         {
-            Overlay.Audio => "signal", Overlay.Display => "monitor", Overlay.Graphics => "layers", Overlay.Controls => "keyboard", _ => "hex"
+            Overlay.Audio => "volume", Overlay.Display => "monitor", Overlay.Graphics => "gear", Overlay.Controls => "keyboard", _ => "decoy"
         };
 
         private static string TabName(Overlay tab) => tab switch
@@ -622,106 +794,109 @@ namespace ProjectEcho
             Overlay.Audio => "ÂM THANH", Overlay.Display => "HIỂN THỊ", Overlay.Graphics => "ĐỒ HỌA", Overlay.Controls => "ĐIỀU KHIỂN", _ => "TÀI KHOẢN"
         };
 
-        /// <summary>Cột tab bên trái bảng Cài đặt ở sảnh (tr. 18): đổi tab giữ thay đổi chưa áp dụng.</summary>
+        /// <summary>Cột tab bên trái Cài đặt ở sảnh (Full tr. 13): tab vát góc có vạch nghiêng, tab đang mở tô cam; đổi tab giữ thay đổi chưa áp dụng.</summary>
         private void SettingsTabColumn()
         {
-            // Khung tiêu đề "CÀI ĐẶT" và thanh điều hướng dưới như mockup (UI tr. 18, 20).
+            // Khung tiêu đề "CÀI ĐẶT" và thanh điều hướng dưới như mockup (Full tr. 13).
             ScreenFrame("CÀI ĐẶT", withBack: false);
             LobbyNav(true);
-            var column = Panel(menu, Center, new Vector2(-735, 0), new Vector2(300, 756), new Color(0.02f, 0.085f, 0.1f, 0.95f), new Color(cyan.r, cyan.g, cyan.b, 0.6f), 4);
+            var column = Rect("Tabs", menu, Center, new Vector2(-591, 13), new Vector2(495, 756));
+            Plate(column, UiKit.Plate);
             for (int i = 0; i < SettingsTabs.Length; i++)
             {
                 var tab = SettingsTabs[i];
-                var button = AddButton(column, Top, new Vector2(0, -80 - i * 92), new Vector2(250, 76), TabName(tab), TabIcon(tab), tab == overlay, () =>
+                var button = AddTab(column, Top, new Vector2(0, -114 - i * 105), new Vector2(357, 81), TabName(tab), TabIcon(tab), tab == overlay, () =>
                 {
                     overlay = tab;
                     menuDirty = true;
-                });
+                }, 24);
                 if (tab == overlay) firstButton = button;
             }
-            AddButton(column, new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(250, 76), "THOÁT", "exit", false, () =>
+            AddTab(column, Top, new Vector2(0, -114 - SettingsTabs.Length * 105), new Vector2(357, 81), "THOÁT", "exit", false, () =>
             {
                 returnTo = overlay;
                 OpenScreen(Overlay.Quit);
-            });
+            }, 24);
         }
 
-        private void SliderRow(RectTransform panel, float y, string name, float value, System.Action<float> changed, string note = null)
+        private void SliderRow(RectTransform panel, float y, string name, float value, System.Action<float> changed)
         {
-            Label(panel, TopLeft, new Vector2(245, y), new Vector2(400, 40), name, 24, ink);
-            if (note != null) Label(panel, TopLeft, new Vector2(245, y - 30), new Vector2(400, 24), note, 15, orange);
-            var text = Label(panel, TopLeft, new Vector2(1090, y), new Vector2(90, 36), Percent(value), 22, ink);
-            AddSlider(panel, new Vector2(717, y), 614, 0, 1, value, v =>
+            Mono(Label(panel, TopLeft, new Vector2(243, y), new Vector2(400, 40), name, 26, ink));
+            var text = Mono(Label(panel, TopLeft, new Vector2(1047, y), new Vector2(90, 36), Percent(value), 22, ink));
+            AddSlider(panel, new Vector2(670, y), 616, 0, 1, value, v =>
             {
                 changed(v);
                 text.text = Percent(v);
             });
-            Separator(panel, y - 52, 45, 1140);
+            Separator(panel, y - 52, 43, 1137);
         }
 
         private void BuildAudio()
         {
-            var panel = SettingsPanel("signal", "Âm Thanh");
-            SliderRow(panel, -170, "Âm thanh tổng", pending.master, v => pending.master = v);
-            SliderRow(panel, -270, "Nhạc nền", pending.music, v => pending.music = v, "Bổ sung ở khâu hậu kỳ");
-            SliderRow(panel, -370, "Hiệu ứng", pending.effects, v => pending.effects = v);
-            SliderRow(panel, -470, "Lời thoại", pending.voice, v => pending.voice = v, "Bổ sung ở khâu hậu kỳ (ít lời thoại)");
-            Label(panel, TopLeft, new Vector2(245, -570), new Vector2(400, 40), "Tắt tiếng", 24, ink);
-            AddSwitch(panel, -570, () => pending.mute, () => pending.mute = !pending.mute);
+            var panel = SettingsPanel("volume", "Âm thanh");
+            SliderRow(panel, -140, "Âm thanh tổng", pending.master, v => pending.master = v);
+            SliderRow(panel, -243, "Nhạc nền", pending.music, v => pending.music = v);
+            SliderRow(panel, -348, "Hiệu ứng", pending.effects, v => pending.effects = v);
+            SliderRow(panel, -445, "Lời thoại", pending.voice, v => pending.voice = v);
+            Sprite(Rect("Mute icon", panel, TopLeft, new Vector2(62, -556), Vector2.one * 34), UiArt.Icon("mute"), ink);
+            Mono(Label(panel, TopLeft, new Vector2(290, -556), new Vector2(400, 40), "Tắt tiếng", 26, ink));
+            AddSwitch(panel, -556, () => pending.mute, () => pending.mute = !pending.mute);
+            Separator(panel, -612, 43, 1137);
             SettingsFooter(panel, GameSettings.Section.Audio);
         }
 
         private void BuildGraphics()
         {
-            var panel = SettingsPanel("monitor", "Đồ Họa");
-            float[] rows = { -165, -265, -365, -465, -565 };
+            var panel = SettingsPanel("gear", "Đồ họa");
+            float[] rows = { -140, -243, -348, -445, -556 };
             string[] names = { "Chất lượng tổng thể", "Chất lượng bề mặt", "Chất lượng bóng đổ", "Khử răng cưa", "Làm mờ chuyển động" };
             for (int i = 0; i < rows.Length; i++)
             {
-                Label(panel, TopLeft, new Vector2(245, rows[i]), new Vector2(400, 40), names[i], 24, ink);
-                Separator(panel, rows[i] - 52, 45, 1140);
+                Mono(Label(panel, TopLeft, new Vector2(243, rows[i]), new Vector2(400, 40), names[i], 24, ink));
+                Separator(panel, rows[i] - 52, 43, 1137);
             }
-            AddCycler(panel, new Vector2(875, rows[0]), () => GameSettings.QualityName(pending.quality), () =>
-                pending.quality = (pending.quality + 1) % Mathf.Max(1, QualitySettings.names.Length));
-            AddCycler(panel, new Vector2(875, rows[1]), () => GameSettings.Levels[pending.textures], () => pending.textures = (pending.textures + 1) % 2);
-            AddCycler(panel, new Vector2(875, rows[2]), () => GameSettings.Levels[pending.shadows], () => pending.shadows = (pending.shadows + 1) % 3);
-            AddCycler(panel, new Vector2(875, rows[3]), () => GameSettings.AntialiasingNames[pending.antialiasing], () => pending.antialiasing = (pending.antialiasing + 1) % 3);
+            var qualities = new string[Mathf.Max(1, QualitySettings.names.Length)];
+            for (int i = 0; i < qualities.Length; i++) qualities[i] = GameSettings.QualityName(i);
+            AddDropdown(panel, new Vector2(875, rows[0]), "Chất lượng tổng thể", qualities, () => pending.quality, i => pending.quality = i);
+            AddDropdown(panel, new Vector2(875, rows[1]), "Chất lượng bề mặt", new[] { GameSettings.Levels[0], GameSettings.Levels[1] }, () => pending.textures, i => pending.textures = i);
+            AddDropdown(panel, new Vector2(875, rows[2]), "Chất lượng bóng đổ", GameSettings.Levels, () => pending.shadows, i => pending.shadows = i);
+            AddDropdown(panel, new Vector2(875, rows[3]), "Khử răng cưa", GameSettings.AntialiasingNames, () => pending.antialiasing, i => pending.antialiasing = i);
             AddSwitch(panel, rows[4], () => pending.motionBlur, () => pending.motionBlur = !pending.motionBlur);
 #if UNITY_EDITOR
-            Label(panel, TopLeft, new Vector2(592, -615), new Vector2(1100, 24), "Trong Editor, Chất lượng tổng thể và bề mặt chỉ được lưu; áp dụng khi chạy bản build.", 15, muted, TextAnchor.MiddleCenter);
+            Label(panel, TopLeft, new Vector2(592, -628), new Vector2(1100, 24), "Trong Editor, Chất lượng tổng thể và bề mặt chỉ được lưu; áp dụng khi chạy bản build.", 15, muted, TextAnchor.MiddleCenter);
 #endif
             SettingsFooter(panel, GameSettings.Section.Graphics);
         }
 
         private void BuildAccount()
         {
-            var panel = SettingsPanel("hex", "Tài Khoản");
-            Label(panel, TopLeft, new Vector2(345, -170), new Vector2(600, 40), "Điều tra viên (khách)", 28, ink, TextAnchor.MiddleLeft, true);
-            Label(panel, TopLeft, new Vector2(345, -210), new Vector2(600, 30), "Hồ sơ lưu cục bộ trên máy này", 18, muted);
-            Separator(panel, -250, 45, 1140);
-            Label(panel, TopLeft, new Vector2(345, -300), new Vector2(600, 36), "Hồ sơ người chơi", 24, ink);
-            Label(panel, TopLeft, new Vector2(845, -300), new Vector2(600, 36),
-                $"{Money(game.Coins)} xu  ·  {game.CompletedLevels} màn đã qua  ·  {game.LoreCount} vật phẩm cốt truyện", 19, cyan);
-            Separator(panel, -350, 45, 1140);
-            var password = AddButton(panel, TopLeft, new Vector2(302, -420), new Vector2(520, 72), "ĐỔI MẬT KHẨU", "lock", false, () => { });
-            var logout = AddButton(panel, TopLeft, new Vector2(855, -420), new Vector2(520, 72), "ĐĂNG XUẤT", "exit", false, () => { });
+            var panel = SettingsPanel("decoy", "Tài khoản");
+            Avatar(panel, TopLeft, new Vector2(110, -190), 92);
+            Mono(Label(panel, TopLeft, new Vector2(420, -168), new Vector2(500, 40), "Khách", 30, ink, TextAnchor.MiddleLeft, true));
+            Label(panel, TopLeft, new Vector2(420, -208), new Vector2(500, 30), "Hồ sơ lưu trên máy này", 19, muted);
+            Separator(panel, -262, 43, 1137);
+            Mono(Label(panel, TopLeft, new Vector2(243, -312), new Vector2(400, 36), "Tiến trình", 24, ink));
+            Label(panel, TopLeft, new Vector2(825, -312), new Vector2(620, 36),
+                $"{Money(game.Coins)} xu  ·  {game.CompletedLevels} màn đã qua  ·  {game.LoreCount} vật phẩm cốt truyện", 20, cyan);
+            Separator(panel, -362, 43, 1137);
+            var password = AddButton(panel, TopLeft, new Vector2(300, -440), new Vector2(515, 81), "ĐỔI MẬT KHẨU", "lock", false, () => { });
+            var logout = AddButton(panel, TopLeft, new Vector2(852, -440), new Vector2(517, 81), "ĐĂNG XUẤT", "exit", false, () => { });
             SetInteractable(password, false);
             SetInteractable(logout, false);
-            var note = Label(panel, TopLeft, new Vector2(592, -540), new Vector2(1060, 90),
-                "Tài khoản trực tuyến không nằm trong phạm vi dự án nên các nút này bị khóa. " +
-                "Tiến trình (xu, sao, nâng cấp, vật phẩm cốt truyện) được lưu trên máy.", 18, orange, TextAnchor.MiddleCenter);
+            var note = Label(panel, TopLeft, new Vector2(590, -548), new Vector2(1060, 60),
+                "Đăng nhập trực tuyến chưa khả dụng. Xu, sao, nâng cấp và vật phẩm cốt truyện được lưu trên máy này.", 19, muted, TextAnchor.MiddleCenter);
             note.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
         /// <summary>Khôi phục mặc định riêng tab này (<see cref="GameSettings.ResetSection"/>) và Áp dụng.</summary>
         private void SettingsFooter(RectTransform panel, GameSettings.Section section)
         {
-            AddButton(panel, TopLeft, new Vector2(302, -689), new Vector2(520, 82), "KHÔI PHỤC MẶC ĐỊNH", "retry", false, () =>
+            AddButton(panel, TopLeft, new Vector2(300, -688), new Vector2(515, 81), "KHÔI PHỤC MẶC ĐỊNH", "retry", false, () =>
             {
                 pending = GameSettings.ResetSection(pending, section);
                 menuDirty = true;
             });
-            AddButton(panel, TopLeft, new Vector2(855, -689), new Vector2(520, 82), "ÁP DỤNG", "check", false, ApplyPending);
+            AddButton(panel, TopLeft, new Vector2(852, -688), new Vector2(517, 81), "ÁP DỤNG", "check", false, ApplyPending);
         }
     }
 }

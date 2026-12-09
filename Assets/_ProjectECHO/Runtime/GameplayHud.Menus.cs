@@ -28,6 +28,9 @@ namespace ProjectEcho
         private readonly Text[] skillNames = new Text[3];
         private readonly Text[] skillStatus = new Text[3];
         private Text briefingUpgrade;
+        private RectTransform briefingRows;
+        private readonly GameObject[] skillBadges = new GameObject[3];
+        private readonly Text[] skillLevels = new Text[3];
         private Skill briefingFocus = (Skill)(-1);
 
         private void RebuildMenu()
@@ -113,6 +116,8 @@ namespace ProjectEcho
         /// <summary>ESC hoặc nút đóng/BACK: hộp thoại (Thoát, dịch vụ) về màn đã mở nó; các màn khác về menu gốc.</summary>
         private bool CloseOverlay()
         {
+            // Esc khi đang mở danh sách dropdown chỉ đóng danh sách, không đóng màn Cài đặt.
+            if (CloseDropdown()) return true;
             if (overlay == Overlay.None) return false;
             overlay = overlay is Overlay.Quit or Overlay.Service ? returnTo : Overlay.None;
             returnTo = Overlay.None;
@@ -123,8 +128,9 @@ namespace ProjectEcho
         // ------------------------------------------------------------------------------------------------- Màn hình
 
         /// <summary>
-        /// Chuẩn bị nhiệm vụ theo mockup (Full tr. 8/46/73): chọn kỹ năng bên trái, khu vực nhân vật ở giữa (không xoay 3D, đã chốt),
-        /// cốt truyện và nhiệm vụ màn bên phải, VÀO GAME góc dưới phải. Vẫn giữ bước XÁC NHẬN kỹ năng (Spec EC-01…EC-05).
+        /// Chuẩn bị nhiệm vụ theo Full tr. 24: bảng CHỌN KỸ NĂNG bên trái (3 thẻ tranh, dòng nâng cấp có radio và giá trị trước → sau),
+        /// TAY trên bệ ở giữa (ảnh nền tĩnh), bảng NHIỆM VỤ MÀN thấp và lệch xuống bên phải, VÀO GAME góc dưới phải. Bước XÁC NHẬN
+        /// kỹ năng (Spec EC-01…EC-05) nằm ngay dưới bảng trái.
         /// </summary>
         private void BuildBriefing()
         {
@@ -132,67 +138,101 @@ namespace ProjectEcho
             // Tiêu đề theo mockup ("MÀN 02"): số thứ tự Level trong Arc; Level ngoài chiến dịch thì giữ tên hiển thị.
             var root = ScreenFrame(Campaign.Position(rules.levelId, out _, out int levelIndex)
                 ? $"MÀN {levelIndex + 1:00}" : rules.displayName.ToUpperInvariant(), game.OpenMainMenu);
-            var fill = new Color(0.02f, 0.08f, 0.1f, 0.9f);
-            var edge = new Color(cyan.r, cyan.g, cyan.b, 0.55f);
 
-            // Trái: chọn kỹ năng + thông tin nâng cấp của kỹ năng đang chọn.
-            var skills = Panel(root, Center, new Vector2(-620, -10), new Vector2(580, 760), fill, edge, 2);
-            PanelTab(skills, "CHỌN KỸ NĂNG");
-            Label(skills, TopLeft, new Vector2(290, -84), new Vector2(520, 28), "Chọn 1 trong 3 kỹ năng để trang bị cho TAY", 18, ink);
+            var skills = Rect("Skills", root, Center, new Vector2(-559, 21), new Vector2(660, 602));
+            Plate(skills, UiKit.Plate);
+            PanelTab(skills, "CHỌN KỸ NĂNG", 324);
+            Label(skills, TopLeft, new Vector2(300, -78), new Vector2(520, 30), "Chọn 1 trong 3 kỹ năng để trang bị cho TAY", 21, ink);
+            Sprite(Rect("Info", skills, Vector2.one, new Vector2(-42, -78), Vector2.one * 24), UiArt.Icon("info"), ink);
             for (int i = 0; i < Available.Length; i++)
             {
                 Skill choice = Available[i];
-                var rect = Rect(MenuPresenter.SkillLabel(choice), skills, Top, new Vector2((i - 1) * 178, -205), new Vector2(166, 170));
-                var tile = Sprite(rect, UiArt.Panel, Color.white, 1.4f);
-                tile.raycastTarget = true;
-                skillFrames[i] = Sprite(Stretched("Edge", rect), UiArt.Frame, cyan, 1.4f);
+                var size = new Vector2(186, 152);
+                var rect = Rect(MenuPresenter.SkillLabel(choice), skills, Top, new Vector2((i - 1) * 196, -199), size);
+                var fill = Image(rect, new Color(0.02f, 0.1f, 0.13f, 1));
+                fill.raycastTarget = true;
+                skillArts[i] = ArtImage(rect, SkillArt(choice), Center, Vector2.zero, size - Vector2.one * 6, Color.white, true);
+                Image(Rect("Shade", rect, new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(size.x - 6, 40)), new Color(0, 0.02f, 0.03f, 0.55f));
+                skillNames[i] = Shade(Label(rect, new Vector2(0.5f, 0), new Vector2(0, 22), new Vector2(180, 34), MenuPresenter.SkillLabel(choice), 21, ink, TextAnchor.MiddleCenter, true));
+                skillIcons[i] = Sprite(Rect("Lock", rect, Center, new Vector2(0, 26), Vector2.one * 40), UiArt.Icon("lock"), ink);
+                skillStatus[i] = Shade(Label(rect, Center, new Vector2(0, -12), new Vector2(178, 26), "", 15, ink, TextAnchor.MiddleCenter, true));
+                var frame = Image(Rect("Frame", rect, Center, Vector2.zero, size), Color.white);
+                frame.raycastTarget = true;
+                skillFrames[i] = frame;
                 var button = rect.gameObject.AddComponent<Button>();
-                button.targetGraphic = tile;
-                button.colors = Colors(false);
+                Skin(button, frame, UiKit.Style.Frame, size);
                 button.onClick.AddListener(() => game.Select(choice));
                 skillButtons[i] = button;
-                // Tranh kỹ năng theo mockup (Full tr. 24); không có tranh thì dùng icon vẽ sẵn. Icon còn lại làm dấu khóa đè lên tranh.
-                skillArts[i] = ArtImage(rect, SkillArt(choice), Top, new Vector2(0, -50), new Vector2(156, 78), Color.white);
-                skillIcons[i] = Sprite(Rect("Icon", rect, Top, new Vector2(0, -50), Vector2.one * (skillArts[i] != null ? 40 : 58)), UiArt.Icon(SkillIcon(choice)), ink);
-                skillNames[i] = Label(rect, Top, new Vector2(0, -106), new Vector2(160, 28), MenuPresenter.SkillLabel(choice).ToUpperInvariant(), 17, ink, TextAnchor.MiddleCenter, true);
-                skillStatus[i] = Label(rect, Top, new Vector2(0, -142), new Vector2(158, 40), "", 13, cyan, TextAnchor.MiddleCenter, true);
-                skillStatus[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                var badge = Rect("Badge", rect, Vector2.one, new Vector2(-18, -18), Vector2.one * 30);
+                Sprite(badge, UiArt.Disc, orange);
+                Sprite(Rect("Check", badge, Center, Vector2.zero, Vector2.one * 20), UiArt.Icon("check"), UiKit.OrangeInk);
+                skillBadges[i] = badge.gameObject;
+                skillLevels[i] = Mono(Label(rect, TopLeft, new Vector2(46, -16), new Vector2(80, 22), "CẤP 2", 14, gold, TextAnchor.MiddleLeft, true));
             }
-            Image(Rect("Line", skills, Top, new Vector2(0, -312), new Vector2(520, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
-            briefingUpgrade = Label(skills, TopLeft, new Vector2(290, -432), new Vector2(520, 220), "", 17, ink, TextAnchor.UpperLeft);
-            briefingUpgrade.horizontalOverflow = HorizontalWrapMode.Wrap;
-            briefingUpgrade.lineSpacing = 1.2f;
-            briefingFocus = (Skill)(-1);
-            briefingSelection = Label(skills, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(530, 52), "", 17, muted, TextAnchor.MiddleCenter);
+            Image(Rect("Line", skills, Top, new Vector2(0, -312), new Vector2(560, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+            briefingUpgrade = Label(skills, TopLeft, new Vector2(300, -366), new Vector2(560, 32), "", 22, ink);
+            briefingRows = Rect("Upgrade rows", skills, Top, new Vector2(0, -512), new Vector2(560, 200));
+            briefingFocus = (Skill)(-2);
+
+            confirmButton = AddButton(root, Center, new Vector2(-735, -334), new Vector2(308, 66), "XÁC NHẬN", "check", false, game.Confirm);
+            briefingSelection = Label(root, Center, new Vector2(-404, -334), new Vector2(330, 66), "", 17, muted, TextAnchor.MiddleLeft);
             briefingSelection.horizontalOverflow = HorizontalWrapMode.Wrap;
-            confirmButton = AddButton(skills, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(340, 76), "XÁC NHẬN", "check", false, game.Confirm);
 
             // Giữa: để trống cho ảnh TAY đứng trên bệ ở nền sảnh (Full tr. 24); không vẽ thêm gì đè lên nhân vật.
 
-            // Phải: cốt truyện màn và nhiệm vụ.
-            var mission = Panel(root, Center, new Vector2(620, -10), new Vector2(580, 760), fill, edge, 2);
-            PanelTab(mission, "NHIỆM VỤ MÀN");
-            var story = Panel(mission, Top, new Vector2(0, -190), new Vector2(530, 190), new Color(0.01f, 0.05f, 0.06f, 0.92f), edge, 3);
-            Sprite(Rect("Icon", story, TopLeft, new Vector2(34, -34), Vector2.one * 30), UiArt.Icon("file"), ink);
-            Label(story, TopLeft, new Vector2(260, -34), new Vector2(420, 32), "Cốt truyện màn", 22, ink, TextAnchor.MiddleLeft, true);
-            var storyText = Label(story, TopLeft, new Vector2(265, -112), new Vector2(490, 120),
-                $"{Campaign.OfficeSummary} {Campaign.Current.goal}", 16, muted, TextAnchor.UpperLeft);
+            var mission = Rect("Mission", root, Center, new Vector2(642, -99), new Vector2(530, 518));
+            Plate(mission, UiKit.Plate);
+            PanelTab(mission, "NHIỆM VỤ MÀN", 320);
+            var story = Rect("Story", mission, Top, new Vector2(0, -170), new Vector2(446, 212));
+            Plate(story, UiKit.Inset);
+            Sprite(Rect("Icon", story, TopLeft, new Vector2(34, -38), Vector2.one * 30), UiArt.Icon("book"), ink);
+            Mono(Label(story, TopLeft, new Vector2(244, -38), new Vector2(360, 34), "Cốt truyện màn", 25, cyan, TextAnchor.MiddleLeft, true));
+            var storyText = Label(story, TopLeft, new Vector2(239, -122), new Vector2(370, 130), $"{Campaign.OfficeSummary} {Campaign.Current.goal}", 19, ink, TextAnchor.UpperLeft);
             storyText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var task = Panel(mission, Top, new Vector2(0, -470), new Vector2(530, 340), new Color(0.06f, 0.05f, 0.01f, 0.9f), gold, 3);
-            Sprite(Rect("Icon", task, TopLeft, new Vector2(34, -34), Vector2.one * 30), UiArt.Icon("diamond"), gold);
-            Label(task, TopLeft, new Vector2(260, -34), new Vector2(420, 32), "Nhiệm vụ của bạn", 22, gold, TextAnchor.MiddleLeft, true);
-            Label(task, TopLeft, new Vector2(265, -74), new Vector2(490, 26),
-                $"Thời gian {MissionGuide.Clock(rules.timeLimit)}  ·  {rules.requiredData} gói dữ liệu  ·  Relay {rules.relaySeconds:0} s", 16, cyan);
-            var steps = Label(task, TopLeft, new Vector2(265, -200), new Vector2(490, 220), MissionGuide.Briefing(rules), 15, ink, TextAnchor.UpperLeft);
-            steps.horizontalOverflow = HorizontalWrapMode.Wrap;
-            steps.lineSpacing = 1.15f;
+            storyText.lineSpacing = 1.05f;
+            var task = Rect("Task", mission, Top, new Vector2(0, -378), new Vector2(446, 172));
+            Plate(task, UiKit.InsetGold);
+            Sprite(Rect("Icon disc", task, TopLeft, new Vector2(36, -38), Vector2.one * 34), UiArt.Disc, orange);
+            Sprite(Rect("Icon", task, TopLeft, new Vector2(36, -38), Vector2.one * 24), UiArt.Icon("crosshair"), UiKit.OrangeInk);
+            Mono(Label(task, TopLeft, new Vector2(248, -38), new Vector2(360, 34), "Nhiệm vụ của bạn", 25, gold, TextAnchor.MiddleLeft, true));
+            var goal = Label(task, TopLeft, new Vector2(239, -88), new Vector2(370, 56),
+                $"Thu thập {rules.requiredData} gói dữ liệu, kích hoạt Data Relay rồi thoát ra trước khi hết giờ.", 19, ink, TextAnchor.UpperLeft);
+            goal.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Mono(Label(task, TopLeft, new Vector2(239, -144), new Vector2(370, 24),
+                $"{MissionGuide.Clock(rules.timeLimit)} · Relay {rules.relaySeconds:0}s · bị bắt -{rules.captureLoss} gói", 16, cyan));
 
-            startButton = AddButton(root, Vector2.right, new Vector2(-250, 90), new Vector2(400, 92), "VÀO GAME", "play", true, game.StartRun);
+            startButton = AddButton(root, Center, new Vector2(683, -450), new Vector2(447, 91), "VÀO GAME", "play", true, game.StartRun);
             // Enter/A ở màn này: vào game nếu đã sẵn sàng, không thì chọn kỹ năng đã mở đầu tiên (không mặc định BACK).
             Button firstSkill = null;
             for (int i = 0; i < Available.Length && firstSkill == null; i++)
                 if (game.IsUnlocked(Available[i])) firstSkill = skillButtons[i];
             firstButton = game.CanStart ? startButton : firstSkill ?? startButton;
+        }
+
+        /// <summary>Dòng nâng cấp của kỹ năng đang chọn (Full tr. 24): radio (đặc = đã mua cấp 2), tên chỉ số, giá trị trước → sau.</summary>
+        private void BuildUpgradeRows(Skill skill, PlayerTuning tuning)
+        {
+            foreach (Transform child in briefingRows) Destroy(child.gameObject);
+            if (skill == Skill.None)
+            {
+                briefingUpgrade.text = "Nâng cấp kỹ năng";
+                Label(briefingRows, Top, new Vector2(0, -30), new Vector2(540, 60), "Chọn một kỹ năng đã mở để xem chỉ số nâng cấp.", 19, muted, TextAnchor.MiddleLeft)
+                    .horizontalOverflow = HorizontalWrapMode.Wrap;
+                return;
+            }
+            bool upgraded = game.IsUpgraded(skill);
+            briefingUpgrade.text = $"Nâng cấp {SkillLabel(skill)}" + (upgraded ? "  ·  đã mua" : $"  ·  {tuning.upgradePrice} xu ở Cửa hàng");
+            var stats = MenuPresenter.UpgradeStats(skill, tuning);
+            for (int i = 0; i < stats.Length; i++)
+            {
+                float spacing = stats.Length > 2 ? 62 : 72;
+                var row = Rect(stats[i].name, briefingRows, Top, new Vector2(0, -26 - i * spacing), new Vector2(552, stats.Length > 2 ? 50 : 52));
+                Kit(row, UiKit.Style.Field);
+                Sprite(Rect("Radio", row, new Vector2(0, 0.5f), new Vector2(30, 0), Vector2.one * 24), UiArt.Icon(upgraded ? "radio-on" : "radio-off"), upgraded ? orange : ink);
+                Label(row, new Vector2(0, 0.5f), new Vector2(214, 0), new Vector2(320, 40), stats[i].name, 20, ink);
+                var value = Label(row, new Vector2(1, 0.5f), new Vector2(-110, 0), new Vector2(200, 40), $"{stats[i].from} → <color=#4FE3F2>{stats[i].to}</color>", 20, ink, TextAnchor.MiddleRight, true);
+                value.supportRichText = true;
+            }
         }
 
         /// <summary>Tên tranh kỹ năng trong Resources/UI/Art (cắt từ mockup).</summary>
@@ -231,11 +271,12 @@ namespace ProjectEcho
             return image;
         }
 
-        /// <summary>Nhãn tiêu đề gắn trên mép trên của panel (mockup "CHỌN KỸ NĂNG", "NHIỆM VỤ MÀN").</summary>
-        private void PanelTab(RectTransform panel, string title)
+        /// <summary>Nhãn tiêu đề dạng banner lục giác gắn trên mép trên trái của bảng (Full tr. 24 "CHỌN KỸ NĂNG", "NHIỆM VỤ MÀN").</summary>
+        private void PanelTab(RectTransform panel, string title, float width = 300)
         {
-            var tab = Panel(panel, TopLeft, new Vector2(170, 0), new Vector2(280, 54), new Color(0.03f, 0.15f, 0.18f, 1), cyan, 1.4f);
-            Title(Label(tab, Center, Vector2.zero, new Vector2(266, 44), title, 22, ink, TextAnchor.MiddleCenter, true));
+            var tab = Rect("Tab", panel, TopLeft, new Vector2(width * 0.5f + 28, 0), new Vector2(width, 64));
+            Kit(tab, UiKit.Style.Banner);
+            Mono(Label(tab, Center, new Vector2(0, 1), new Vector2(width - 40, 44), title, 25, new Color(0.55f, 0.94f, 1f), TextAnchor.MiddleCenter, true));
         }
 
         private void UpdateBriefing()
@@ -249,37 +290,42 @@ namespace ProjectEcho
                 bool choosing = unlocked && game.Selected == value && game.NeedsSkillConfirmation;
                 bool equipped = unlocked && game.Confirmed == value;
                 skillButtons[i].interactable = unlocked;
-                // Spec mục 6: kỹ năng khóa vẫn hiện tác dụng kèm biểu tượng khóa và điều kiện mở; đang chọn có dấu, đã xác nhận có ✓.
-                skillIcons[i].sprite = UiArt.Icon(unlocked ? SkillIcon(value) : "lock");
-                skillIcons[i].color = unlocked ? choosing ? orange : equipped ? cyan : ink : muted;
-                if (skillArts[i] != null)
-                {
-                    skillArts[i].color = unlocked ? Color.white : new Color(0.28f, 0.33f, 0.36f, 1);
-                    skillIcons[i].enabled = !unlocked;
-                    skillIcons[i].color = ink;
-                }
+                // Spec mục 6: kỹ năng khóa vẫn hiện tranh mờ kèm khóa và điều kiện mở; đang chọn viền cam, đã trang bị viền vàng có dấu ✓.
+                if (skillArts[i] != null) skillArts[i].color = unlocked ? Color.white : new Color(0.3f, 0.34f, 0.37f, 1);
+                skillIcons[i].enabled = !unlocked;
+                skillStatus[i].enabled = !unlocked;
+                if (!unlocked) skillStatus[i].text = $"Mở {Campaign.UnlockCondition(value)}";
                 skillNames[i].color = unlocked ? ink : muted;
-                skillFrames[i].color = choosing ? orange : equipped ? cyan : unlocked ? new Color(cyan.r, cyan.g, cyan.b, 0.45f) : new Color(0.5f, 0.6f, 0.65f, 0.3f);
-                skillStatus[i].text = !unlocked ? $"KHÓA · mở {Campaign.UnlockCondition(value)}" : choosing ? "ĐANG CHỌN" : equipped ? "✓ ĐÃ TRANG BỊ" : "BẤM ĐỂ CHỌN";
-                if (unlocked && game.IsUpgraded(value)) skillStatus[i].text += " · CẤP 2";
-                skillStatus[i].color = !unlocked ? muted : choosing ? orange : equipped ? cyan : muted;
+                var style = choosing || equipped ? UiKit.Style.FrameActive : UiKit.Style.Frame;
+                var sprite = UiKit.Get(style, skillFrames[i].rectTransform.sizeDelta);
+                if (skillFrames[i].sprite != sprite)
+                {
+                    skillFrames[i].sprite = sprite;
+                    var swap = skillButtons[i].spriteState;
+                    swap.highlightedSprite = swap.selectedSprite = choosing || equipped ? sprite : UiKit.Get(style, skillFrames[i].rectTransform.sizeDelta, UiKit.State.Hover);
+                    skillButtons[i].spriteState = swap;
+                }
+                skillFrames[i].color = choosing ? new Color(1, 0.72f, 0.4f) : Color.white;
+                skillBadges[i].SetActive(equipped);
+                skillLevels[i].enabled = unlocked && game.IsUpgraded(value);
             }
-            // Khung dưới: tác dụng và hướng nâng cấp của kỹ năng đang chọn (hoặc đã trang bị).
+            // Dòng nâng cấp: kỹ năng đang chọn (hoặc đã trang bị); chỉ dựng lại khi đổi kỹ năng.
             Skill focus = game.Selected != Skill.None ? game.Selected : game.Confirmed;
             if (focus != briefingFocus)
             {
                 briefingFocus = focus;
-                briefingUpgrade.text = BriefingSkillInfo(focus, tuning);
+                BuildUpgradeRows(game.IsUnlocked(focus) ? focus : Skill.None, tuning);
             }
             briefingSelection.text = game.Confirmed == Skill.None
                 ? game.IsUnlocked(Skill.BurstSprint) || game.IsUnlocked(Skill.Dash) || game.IsUnlocked(Skill.HunterSensor)
                     ? "Chưa trang bị kỹ năng. Chọn một kỹ năng rồi xác nhận."
-                    : "Chưa mở kỹ năng nào. Có thể bắt đầu với các thao tác cơ bản."
-                : $"Trang bị kỹ năng thành công: {SkillLabel(game.Confirmed)}.";
+                    : "Chưa mở kỹ năng nào. Có thể vào game với thao tác cơ bản."
+                : $"Đã trang bị {SkillLabel(game.Confirmed)}.";
             if (game.NeedsSkillConfirmation && game.IsUnlocked(game.Selected))
-                briefingSelection.text = $"Đang chọn {SkillLabel(game.Selected)}. Xác nhận để trang bị.";
+                briefingSelection.text = $"Đang chọn {SkillLabel(game.Selected)}. Bấm XÁC NHẬN để trang bị.";
             if (game.Confirmed != Skill.None && !game.IsUnlocked(game.Confirmed))
                 briefingSelection.text = "Kỹ năng đã xác nhận không còn hợp lệ. Chọn và xác nhận lại.";
+            briefingSelection.color = game.NeedsSkillConfirmation && game.IsUnlocked(game.Selected) ? orange : game.Confirmed != Skill.None ? cyan : muted;
             SetInteractable(confirmButton, game.IsUnlocked(game.Selected) && game.NeedsSkillConfirmation);
             SetInteractable(startButton, game.CanStart);
             var current = eventSystem.currentSelectedGameObject;
@@ -321,11 +367,13 @@ namespace ProjectEcho
             Title(card, -106, "TRÍCH XUẤT DỮ LIỆU THÀNH CÔNG");
 
             // GDD 6.8.7: 1 sao hoàn thành; 2 sao còn ≥30% thời gian và bị bắt ≤2; 3 sao còn ≥50% và không bị bắt.
-            var rating = Panel(card, Top, new Vector2(0, -292), new Vector2(1290, 220), new Color(0.04f, 0.1f, 0.1f, 0.92f), gold, 1.5f);
+            var rating = Rect("Rating", card, Top, new Vector2(0, -292), new Vector2(1290, 220));
+            Plate(rating, UiKit.InsetGold);
             Sprite(Rect("Glow", rating, Center, Vector2.zero, new Vector2(1338, 268)), UiArt.Glow, new Color(gold.r, gold.g, gold.b, 0.35f));
             Brackets(rating, 20, 30, new Color(1, 1, 1, 0.75f));
-            var tab = Panel(rating, Top, Vector2.zero, new Vector2(380, 54), new Color(0.07f, 0.09f, 0.06f, 1), gold, 1.4f);
-            Label(tab, Center, Vector2.zero, new Vector2(360, 44), "ĐÁNH GIÁ", 24, gold, TextAnchor.MiddleCenter, true);
+            var tab = Rect("Tab", rating, Top, Vector2.zero, new Vector2(380, 60));
+            Kit(tab, UiKit.Style.BannerGold);
+            Mono(Label(tab, Center, Vector2.zero, new Vector2(340, 44), "ĐÁNH GIÁ", 25, gold, TextAnchor.MiddleCenter, true));
             string[] criteria =
             {
                 "Hoàn thành màn chơi",
@@ -336,8 +384,9 @@ namespace ProjectEcho
             {
                 bool lit = result.Stars > i;
                 var position = new Vector2((i - 1) * 380, 20);
-                if (lit) Sprite(Rect("Star glow", rating, Center, position, Vector2.one * 150), UiArt.Disc, new Color(gold.r, gold.g, gold.b, 0.12f));
-                Sprite(Rect("Star", rating, Center, position, Vector2.one * 108), UiArt.Icon(lit ? "star" : "star-outline"), lit ? gold : new Color(1, 1, 1, 0.85f));
+                // Sao theo mockup (Full tr. 27): sao vàng có quầng sáng khi đạt, sao viền trắng khi chưa đạt.
+                if (lit) ArtImage(rating, "star_glow", Center, position, Vector2.one * 170, new Color(1, 1, 1, 0.75f));
+                Sprite(Rect("Star", rating, Center, position, Vector2.one * 112), UiArt.Icon(lit ? "star" : "star-outline"), lit ? new Color(1f, 0.8f, 0.2f) : new Color(1, 1, 1, 0.85f));
                 Label(rating, Center, new Vector2((i - 1) * 380, -76), new Vector2(380, 52), criteria[i], 19, lit ? cyan : muted, TextAnchor.MiddleCenter);
             }
 
@@ -345,13 +394,15 @@ namespace ProjectEcho
             StatCard(card, new Vector2(0, -486), "layers", "DỮ LIỆU THU THẬP", $"{mission.ValidData}/{mission.RequiredData}");
             StatCard(card, new Vector2(435, -486), "skull", "SỐ LẦN BỊ BẮT", result.Captures.ToString());
 
-            var rewards = Panel(card, Top, new Vector2(0, -652), new Vector2(1290, 166), new Color(0.03f, 0.1f, 0.12f, 0.9f), cyan, 1.6f);
+            var rewards = Rect("Rewards", card, Top, new Vector2(0, -652), new Vector2(1290, 166));
+            Kit(rewards, UiKit.Style.Card);
             Image(Rect("Divider", rewards, Center, Vector2.zero, new Vector2(2, 120)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
-            Sprite(Rect("File", rewards, new Vector2(0, 0.5f), new Vector2(110, 0), Vector2.one * 112), UiArt.Icon("file"), cyan);
             var evidence = mission.Evidence;
+            if (evidence.Count == 0 || ArtImage(rewards, LoreArt(evidence[evidence.Count - 1].Category), new Vector2(0, 0.5f), new Vector2(110, 0), Vector2.one * 120, Color.white) == null)
+                Sprite(Rect("File", rewards, new Vector2(0, 0.5f), new Vector2(110, 0), Vector2.one * 112), UiArt.Icon("file"), cyan);
             string file = evidence.Count > 0 ? DataPickup.CategoryTitle(evidence[evidence.Count - 1].Category).ToUpperInvariant() : "KHÔNG CÓ";
             Label(rewards, new Vector2(0, 0.5f), new Vector2(390, 34), new Vector2(380, 24), "TỆP ĐÃ GIẢI MÃ", 16, ink, TextAnchor.MiddleLeft, true);
-            var fileName = Label(rewards, new Vector2(0, 0.5f), new Vector2(390, -4), new Vector2(380, 48), file, 32, cyan, TextAnchor.MiddleLeft, true);
+            var fileName = Mono(Label(rewards, new Vector2(0, 0.5f), new Vector2(390, -4), new Vector2(380, 48), file, 32, cyan, TextAnchor.MiddleLeft, true));
             fileName.resizeTextForBestFit = true;
             fileName.resizeTextMinSize = 18;
             fileName.resizeTextMaxSize = 32;
@@ -359,7 +410,7 @@ namespace ProjectEcho
             if (ArtImage(rewards, "coin", Center, new Vector2(100, 0), Vector2.one * 104, Color.white) == null)
                 Sprite(Rect("Coins", rewards, Center, new Vector2(100, 0), Vector2.one * 112), UiArt.Icon("coins"), gold);
             Label(rewards, Center, new Vector2(290, 30), new Vector2(200, 24), "XU NHẬN ĐƯỢC", 16, ink, TextAnchor.MiddleLeft, true);
-            Label(rewards, Center, new Vector2(290, -14), new Vector2(200, 60), $"+{result.Coins}", 48, ink, TextAnchor.MiddleLeft, true);
+            Mono(Label(rewards, Center, new Vector2(290, -14), new Vector2(200, 60), $"+{result.Coins}", 48, ink, TextAnchor.MiddleLeft, true));
             Label(rewards, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(260, 60),
                 $"Thưởng hoàn thành: +{LevelResult.BaseCoins}\nThưởng thời gian: +{result.Coins - LevelResult.BaseCoins}", 17, cyan, TextAnchor.MiddleRight);
 
@@ -380,10 +431,11 @@ namespace ProjectEcho
             Title(card, -132, "HẾT THỜI GIAN");
             Label(card, Top, new Vector2(0, -174), new Vector2(800, 30), "Nhiệm vụ thất bại", 21, cyan, TextAnchor.MiddleCenter);
 
-            var warn = Panel(card, Top, new Vector2(0, -358), new Vector2(1290, 224), new Color(0.03f, 0.09f, 0.11f, 0.9f), cyan, 1.6f);
+            var warn = Rect("Warning", card, Top, new Vector2(0, -358), new Vector2(1290, 224));
+            Kit(warn, UiKit.Style.Card);
             Brackets(warn, 20, 30, new Color(1, 1, 1, 0.75f));
             Sprite(Rect("Warning", warn, Center, new Vector2(0, 36), Vector2.one * 100), UiArt.Icon("warning"), red);
-            Label(warn, Center, new Vector2(0, -38), new Vector2(1200, 40), "HÃY CẨN THẬN VỚI CÁC MỐI NGUY HIỂM", 30, red, TextAnchor.MiddleCenter, true);
+            Mono(Label(warn, Center, new Vector2(0, -38), new Vector2(1200, 40), "HÃY CẨN THẬN VỚI CÁC MỐI NGUY HIỂM", 30, red, TextAnchor.MiddleCenter, true));
             Label(warn, Center, new Vector2(0, -80), new Vector2(1200, 28), FailureDetail(mission), 17, muted, TextAnchor.MiddleCenter);
 
             int progress = mission.Relay == RelayState.Complete ? 100
@@ -410,9 +462,9 @@ namespace ProjectEcho
 
         private void BuildControls()
         {
-            var panel = SettingsPanel("keyboard", "Điều Khiển");
-            Label(panel, TopLeft, new Vector2(215, -129), new Vector2(340, 40), "Độ nhạy chuột", 24, ink);
-            var value = Label(panel, TopLeft, new Vector2(1070, -129), new Vector2(110, 36), Percent(pending.sensitivity), 22, ink);
+            var panel = SettingsPanel("keyboard", "Điều khiển");
+            Mono(Label(panel, TopLeft, new Vector2(215, -129), new Vector2(340, 40), "Độ nhạy chuột", 24, ink));
+            var value = Mono(Label(panel, TopLeft, new Vector2(1070, -129), new Vector2(110, 36), Percent(pending.sensitivity), 22, ink));
             AddSlider(panel, new Vector2(668, -129), 612, GameSettings.MinSensitivity, GameSettings.MaxSensitivity, pending.sensitivity, v =>
             {
                 pending.sensitivity = v;
@@ -448,34 +500,32 @@ namespace ProjectEcho
 
         private void BuildDisplay()
         {
-            var panel = SettingsPanel("monitor", "Hiển Thị");
-            float[] rows = { -185, -306, -426, -545 };
+            var panel = SettingsPanel("monitor", "Hiển thị");
+            float[] rows = { -150, -262, -374, -486 };
             string[] names = { "Chế độ màn hình", "Độ phân giải", "Độ sáng", "Kích thước giao diện" };
             for (int i = 0; i < rows.Length; i++)
             {
-                Label(panel, TopLeft, new Vector2(245, rows[i]), new Vector2(400, 40), names[i], 24, ink);
-                Separator(panel, rows[i] - 56, 45, 1140);
+                Mono(Label(panel, TopLeft, new Vector2(243, rows[i]), new Vector2(400, 40), names[i], 24, ink));
+                Separator(panel, rows[i] - 56, 43, 1137);
             }
-            AddCycler(panel, new Vector2(875, rows[0]), () => GameSettings.ModeName(pending.mode), () =>
-            {
-                int index = System.Array.IndexOf(GameSettings.Modes, pending.mode);
-                pending.mode = GameSettings.Modes[(index + 1) % GameSettings.Modes.Length];
-            });
-            AddCycler(panel, new Vector2(875, rows[1]), () => $"{pending.width} × {pending.height}", () =>
-            {
-                var sizes = GameSettings.Resolutions(new Vector2Int(pending.width, pending.height));
-                var next = sizes[(sizes.IndexOf(new Vector2Int(pending.width, pending.height)) + 1) % sizes.Count];
-                pending.width = next.x;
-                pending.height = next.y;
-            });
-            var value = Label(panel, TopLeft, new Vector2(1090, rows[2]), new Vector2(90, 36), Percent(pending.brightness), 22, ink);
-            AddSlider(panel, new Vector2(717, rows[2]), 614, 0, 1, pending.brightness, v =>
+            var modes = System.Array.ConvertAll(GameSettings.Modes, GameSettings.ModeName);
+            AddDropdown(panel, new Vector2(875, rows[0]), "Chế độ màn hình", modes, () => System.Array.IndexOf(GameSettings.Modes, pending.mode),
+                i => pending.mode = GameSettings.Modes[i]);
+            var sizes = GameSettings.Resolutions(new Vector2Int(pending.width, pending.height));
+            AddDropdown(panel, new Vector2(875, rows[1]), "Độ phân giải", sizes.ConvertAll(size => $"{size.x} × {size.y}").ToArray(),
+                () => sizes.IndexOf(new Vector2Int(pending.width, pending.height)), i =>
+                {
+                    pending.width = sizes[i].x;
+                    pending.height = sizes[i].y;
+                });
+            var value = Mono(Label(panel, TopLeft, new Vector2(1047, rows[2]), new Vector2(90, 36), Percent(pending.brightness), 22, ink));
+            AddSlider(panel, new Vector2(670, rows[2]), 616, 0, 1, pending.brightness, v =>
             {
                 pending.brightness = v;
                 value.text = Percent(v);
             });
-            AddCycler(panel, new Vector2(875, rows[3]), () => Percent(GameSettings.UiScales[pending.uiScale]), () =>
-                pending.uiScale = (pending.uiScale + 1) % GameSettings.UiScales.Length);
+            AddDropdown(panel, new Vector2(875, rows[3]), "Kích thước giao diện", System.Array.ConvertAll(GameSettings.UiScales, Percent),
+                () => pending.uiScale, i => pending.uiScale = i);
             // Chỉ khôi phục chế độ màn hình, độ phân giải, độ sáng, kích thước giao diện; không đụng Âm thanh/Đồ họa/Điều khiển.
             SettingsFooter(panel, GameSettings.Section.Display);
         }
@@ -488,36 +538,42 @@ namespace ProjectEcho
 
         private static string Percent(float value) => $"{Mathf.RoundToInt(value * 100)}%";
 
+        /// <summary>
+        /// Bảng nội dung Cài đặt (Full tr. 13, 31): khung góc vuông viền cyan, biểu tượng và tên tab ở đầu. Ở sảnh có cột tab bên
+        /// trái và thanh nav dưới (đóng bằng nav/Esc như mockup); mở từ Tạm dừng thì không có cột tab nên có nút ✕ để đóng.
+        /// </summary>
         private RectTransform SettingsPanel(string icon, string title)
         {
             bool tabs = visibleState == GameState.MainMenu;
             if (tabs) SettingsTabColumn();
-            var panel = Rect(title, menu, Center, new Vector2(tabs ? 150 : 0, 0), new Vector2(1184, 756));
-            Sprite(panel, UiArt.Panel, new Color(0.02f, 0.085f, 0.1f, 1), 4);
-            Sprite(Stretched("Edge", panel), UiArt.Frame, new Color(cyan.r, cyan.g, cyan.b, 0.85f), 4);
-            Sprite(Rect("Icon", panel, TopLeft, new Vector2(72, -62), Vector2.one * 48), UiArt.Icon(icon), ink);
-            Label(panel, TopLeft, new Vector2(320, -62), new Vector2(400, 40), title, 26, ink, TextAnchor.MiddleLeft, true);
-            var close = Rect("Close", panel, Vector2.one, new Vector2(-48, -48), Vector2.one * 44);
-            var fill = Sprite(close, UiArt.Panel, Color.white, 4);
-            fill.raycastTarget = true;
-            Sprite(Stretched("Edge", close), UiArt.Frame, new Color(cyan.r, cyan.g, cyan.b, 0.7f), 4);
-            Sprite(Rect("Icon", close, Center, Vector2.zero, Vector2.one * 26), UiArt.Icon("close"), ink);
-            var button = close.gameObject.AddComponent<Button>();
-            button.targetGraphic = fill;
-            button.colors = Colors(false);
-            button.onClick.AddListener(() => CloseOverlay());
+            var panel = Rect(title, menu, Center, new Vector2(tabs ? 268 : 0, tabs ? 13 : 0), new Vector2(1180, 756));
+            if (!tabs) Image(Rect("Backing", panel, Center, Vector2.zero, new Vector2(1180, 756)), new Color(0.01f, 0.05f, 0.07f, 0.6f));
+            Plate(panel, UiKit.Plate);
+            Sprite(Rect("Icon", panel, TopLeft, new Vector2(68, -63), Vector2.one * 46), UiArt.Icon(icon), ink);
+            Mono(Label(panel, TopLeft, new Vector2(320, -63), new Vector2(400, 44), title, 28, ink, TextAnchor.MiddleLeft, true));
+            if (!tabs)
+            {
+                var close = Rect("Close", panel, Vector2.one, new Vector2(-48, -48), Vector2.one * 48);
+                var fill = Image(close, Color.white);
+                fill.raycastTarget = true;
+                var button = close.gameObject.AddComponent<Button>();
+                Skin(button, fill, UiKit.Style.Chip, close.sizeDelta);
+                Sprite(Rect("Icon", close, Center, Vector2.zero, Vector2.one * 24), UiArt.Icon("close"), ink);
+                button.onClick.AddListener(() => CloseOverlay());
+            }
             return panel;
         }
 
         private void KeyRow(RectTransform panel, float left, float right, float y, string name, string[] keys)
         {
-            Label(panel, TopLeft, new Vector2(left + 160, y), new Vector2(320, 40), name, 23, ink);
+            Mono(Label(panel, TopLeft, new Vector2(left + 160, y), new Vector2(320, 40), name, 22, ink));
             float x = right;
             for (int i = keys.Length - 1; i >= 0; i--)
             {
                 float width = Mathf.Max(46, 22 + keys[i].Length * 19);
-                var cap = Panel(panel, TopLeft, new Vector2(x - width * 0.5f, y), new Vector2(width, 48), new Color(0.02f, 0.06f, 0.07f, 0.9f), cyan, 4);
-                Label(cap, Center, Vector2.zero, new Vector2(width, 44), keys[i], 26, cyan, TextAnchor.MiddleCenter, true);
+                var cap = Rect("Key", panel, TopLeft, new Vector2(x - width * 0.5f, y), new Vector2(width, 48));
+                Kit(cap, UiKit.Style.Chip);
+                Mono(Label(cap, Center, Vector2.zero, new Vector2(width, 44), keys[i], 24, cyan, TextAnchor.MiddleCenter, true));
                 x -= width + 12;
             }
         }
@@ -525,43 +581,30 @@ namespace ProjectEcho
         private void Separator(RectTransform parent, float y, float from, float to) =>
             Image(Rect("Separator", parent, TopLeft, new Vector2((from + to) * 0.5f, y), new Vector2(to - from, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
 
-        private void AddCycler(RectTransform parent, Vector2 position, System.Func<string> label, System.Action next)
-        {
-            var rect = Rect("Option", parent, TopLeft, position, new Vector2(503, 50));
-            var fill = Sprite(rect, UiArt.Panel, Color.white, 4);
-            fill.raycastTarget = true;
-            Sprite(Stretched("Edge", rect), UiArt.Frame, cyan, 4);
-            var text = Label(rect, new Vector2(0, 0.5f), new Vector2(226, 0), new Vector2(420, 46), label(), 23, ink, TextAnchor.MiddleLeft, true);
-            Sprite(Rect("Chevron", rect, new Vector2(1, 0.5f), new Vector2(-30, 0), Vector2.one * 30), UiArt.Icon("chevron-down"), ink);
-            var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = fill;
-            button.colors = Colors(false);
-            button.onClick.AddListener(() =>
-            {
-                next();
-                text.text = label();
-            });
-        }
-
         /// <summary>Công tắc bật/tắt (mockup Cài đặt tr. 18, 20): nút gạt căn phải hàng, chữ TẮT/BẬT bên phải; Enter/Space hoặc bấm chuột để đổi.</summary>
         private void AddSwitch(RectTransform parent, float y, System.Func<bool> get, System.Action flip)
         {
             var rect = Rect("Switch", parent, TopLeft, new Vector2(1010, y), new Vector2(84, 40));
-            var track = Sprite(rect, UiArt.Panel, Color.white, 6);
+            var track = Sprite(rect, UiArt.Disc, Color.white);
+            track.sprite = UiKit.Get(UiKit.Style.Option, rect.sizeDelta);
             track.raycastTarget = true;
-            var edge = Sprite(Stretched("Edge", rect), UiArt.Frame, cyan, 6);
+            var edge = Image(Stretched("Edge", rect), Color.clear);
             var knob = Rect("Knob", rect, new Vector2(0, 0.5f), Vector2.zero, Vector2.one * 30);
             var knobImage = Sprite(knob, UiArt.Disc, ink);
-            var text = Label(parent, TopLeft, new Vector2(1105, y), new Vector2(80, 36), "", 22, ink, TextAnchor.MiddleLeft, true);
+            var text = Mono(Label(parent, TopLeft, new Vector2(1105, y), new Vector2(80, 36), "", 22, ink, TextAnchor.MiddleLeft, true));
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = track;
-            button.colors = Colors(false);
+            button.colors = new ColorBlock
+            {
+                normalColor = Color.white, highlightedColor = new Color(1.25f, 1.25f, 1.25f), selectedColor = new Color(1.25f, 1.25f, 1.25f),
+                pressedColor = new Color(0.85f, 0.85f, 0.85f), disabledColor = new Color(0.5f, 0.5f, 0.5f), colorMultiplier = 1.25f, fadeDuration = 0.08f
+            };
             void Show()
             {
                 bool on = get();
                 knob.anchoredPosition = new Vector2(on ? 63 : 21, 0);
-                knobImage.color = on ? gold : ink;
-                edge.color = on ? gold : cyan;
+                knobImage.color = on ? gold : new Color(0.75f, 0.85f, 0.88f);
+                track.color = on ? new Color(1f, 0.85f, 0.5f) : Color.white;
                 text.text = on ? "BẬT" : "TẮT";
                 text.color = on ? gold : ink;
             }
@@ -587,13 +630,16 @@ namespace ProjectEcho
             var fill = Stretched("Fill", fillArea);
             fill.offsetMin = new Vector2(-16, 0);
             Sprite(fill, UiArt.Gradient, Color.white);
+            var glow = fill.gameObject.AddComponent<Shadow>();
+            glow.effectColor = new Color(1, 0.6f, 0.1f, 0.35f);
+            glow.effectDistance = new Vector2(0, -2);
             var handleArea = Stretched("Handle Area", rect);
             handleArea.offsetMin = new Vector2(16, 0);
             handleArea.offsetMax = new Vector2(-16, 0);
             var handle = Rect("Handle", handleArea, Center, Vector2.zero, new Vector2(34, -6));
             var knob = Sprite(handle, UiArt.Disc, Color.white);
             knob.raycastTarget = true;
-            Sprite(Stretched("Edge", handle), UiArt.Ring, ink);
+            Sprite(Stretched("Edge", handle), UiArt.ThickRing, new Color(0.75f, 0.97f, 1f));
             var slider = rect.gameObject.AddComponent<Slider>();
             slider.fillRect = fill;
             slider.handleRect = handle;
@@ -604,8 +650,8 @@ namespace ProjectEcho
             slider.value = value;
             slider.colors = new ColorBlock
             {
-                normalColor = new Color(0.3f, 0.52f, 0.58f), highlightedColor = new Color(0.45f, 0.78f, 0.85f),
-                selectedColor = new Color(0.45f, 0.78f, 0.85f), pressedColor = cyan, disabledColor = Color.gray,
+                normalColor = new Color(0.06f, 0.42f, 0.48f), highlightedColor = new Color(0.12f, 0.62f, 0.7f),
+                selectedColor = new Color(0.12f, 0.62f, 0.7f), pressedColor = cyan, disabledColor = Color.gray,
                 colorMultiplier = 1, fadeDuration = 0.1f
             };
             slider.onValueChanged.AddListener(v => changed(v));
@@ -632,12 +678,15 @@ namespace ProjectEcho
             Brackets(inner, 0, 64, new Color(1, 1, 1, 0.8f));
         }
 
-        /// <summary>Thẻ chính: nền vát góc, viền phát sáng, khung trong và nhãn tiêu đề trên đỉnh.</summary>
+        /// <summary>
+        /// Thẻ chính của popup/kết quả (Full tr. 27, 48): nền tối vát góc có quầng màu, khung trong mảnh, vạch cam ở góc và banner
+        /// lục giác mang tiêu đề trên mép trên (cyan; đỏ cho Game Over/Thoát).
+        /// </summary>
         private RectTransform Card(Vector2 size, string tab, Color edge, float tabWidth, int tabFont)
         {
             var card = Rect("Card", menu, Center, Vector2.zero, size);
-            Sprite(Rect("Glow", card, Center, Vector2.zero, size + Vector2.one * 48), UiArt.Glow, new Color(edge.r, edge.g, edge.b, 0.6f));
-            Sprite(card, UiArt.Panel, panelFill);
+            Sprite(Rect("Glow", card, Center, Vector2.zero, size + Vector2.one * 48), UiArt.Glow, new Color(edge.r, edge.g, edge.b, 0.55f));
+            Sprite(card, UiArt.Panel, new Color(0.012f, 0.063f, 0.086f, 0.96f));
             Sprite(Stretched("Edge", card), UiArt.Frame, edge);
             var inner = Stretched("Inner", card);
             inner.offsetMin = Vector2.one * 14;
@@ -646,9 +695,10 @@ namespace ProjectEcho
             Image(Rect("Accent", card, TopLeft, new Vector2(70, -14), new Vector2(80, 3)), orange);
             Image(Rect("Accent", card, TopLeft, new Vector2(14, -54), new Vector2(3, 80)), orange);
             Image(Rect("Accent", card, Vector2.right, new Vector2(-70, 14), new Vector2(80, 3)), orange);
-            var title = Panel(card, Top, Vector2.zero, new Vector2(tabWidth, 62), new Color(0.03f, 0.15f, 0.18f, 1), cyan, 1.2f);
-            Image(Rect("Accent", title, Center, new Vector2(-tabWidth * 0.5f + 36, -27), new Vector2(40, 3)), orange);
-            Title(Label(title, Center, Vector2.zero, new Vector2(tabWidth - 24, 52), tab, tabFont, new Color(0.6f, 0.96f, 1), TextAnchor.MiddleCenter, true));
+            bool alert = edge == red;
+            var title = Rect("Tab", card, Top, Vector2.zero, new Vector2(tabWidth, 70));
+            Kit(title, alert ? UiKit.Style.BannerRed : UiKit.Style.Banner);
+            Mono(Label(title, Center, new Vector2(0, 1), new Vector2(tabWidth - 50, 52), tab, Mathf.Max(tabFont, 28), alert ? new Color(1, 0.55f, 0.5f) : new Color(0.55f, 0.94f, 1f), TextAnchor.MiddleCenter, true));
             return card;
         }
 
@@ -663,11 +713,12 @@ namespace ProjectEcho
 
         private void StatCard(RectTransform parent, Vector2 position, string icon, string title, string value)
         {
-            var card = Panel(parent, Top, position, new Vector2(420, 120), new Color(0.03f, 0.1f, 0.12f, 0.9f), cyan, 1.6f);
-            Sprite(Rect("Icon", card, new Vector2(0, 0.5f), new Vector2(68, 0), Vector2.one * 72), UiArt.Icon(icon), cyan);
+            var card = Rect(title, parent, Top, position, new Vector2(420, 120));
+            Kit(card, UiKit.Style.Card);
+            Sprite(Rect("Icon", card, new Vector2(0, 0.5f), new Vector2(68, 0), Vector2.one * 66), UiArt.Icon(icon), cyan);
             Image(Rect("Divider", card, new Vector2(0, 0.5f), new Vector2(126, 0), new Vector2(2, 70)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            Label(card, new Vector2(0, 0.5f), new Vector2(276, 22), new Vector2(260, 24), title, 15, ink, TextAnchor.MiddleLeft, true);
-            Label(card, new Vector2(0, 0.5f), new Vector2(276, -16), new Vector2(260, 50), value, 38, cyan, TextAnchor.MiddleLeft, true);
+            Label(card, new Vector2(0, 0.5f), new Vector2(276, 24), new Vector2(260, 24), title, 15, ink, TextAnchor.MiddleLeft, true);
+            Mono(Label(card, new Vector2(0, 0.5f), new Vector2(276, -14), new Vector2(260, 50), value, 38, cyan, TextAnchor.MiddleLeft, true));
         }
 
         /// <summary>Bốn góc khung chữ L bên trong một khối.</summary>
@@ -683,28 +734,114 @@ namespace ProjectEcho
             }
         }
 
+        /// <summary>
+        /// Nút theo bộ component (UI-01): nút chính cam (Full tr. 6/24) hoặc nút phụ viền cyan; sprite đổi theo trạng thái
+        /// normal/hover(focus)/pressed/disabled. Nhãn SUSE Mono Bold như mockup; nút chính có biểu tượng trong đĩa nâu.
+        /// </summary>
         private Button AddButton(RectTransform parent, Vector2 anchor, Vector2 position, Vector2 size, string text, string icon, bool primary, System.Action action)
         {
             var rect = Rect(text, parent, anchor, position, size);
-            var fill = Sprite(rect, UiArt.Panel, Color.white, 2);
+            var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
             var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = fill;
-            button.colors = Colors(primary);
-            Sprite(Stretched("Edge", rect), UiArt.Frame, primary ? new Color(1, 0.85f, 0.4f) : new Color(cyan.r, cyan.g, cyan.b, 0.85f), 2);
-            Sprite(Rect("Corner", rect, TopLeft, new Vector2(10, -10), Vector2.one * 20), UiArt.Icon("corner"), primary ? gold : cyan);
-            Color color = primary ? new Color(0.16f, 0.07f, 0.01f) : ink;
-            var label = Label(rect, Center, new Vector2(icon != null ? 20 : 0, 0), new Vector2(size.x - 60, size.y), text, 24, color, TextAnchor.MiddleCenter, true);
+            Skin(button, fill, primary ? UiKit.Style.Primary : UiKit.Style.Secondary, size);
+            Color color = primary ? UiKit.OrangeInk : ink;
+            int fontSize = Mathf.Clamp(Mathf.RoundToInt(size.y * (primary ? 0.3f : 0.34f)), 16, primary ? 28 : 24);
+            float iconSize = primary ? Mathf.Round(size.y * 0.36f) : Mathf.Round(fontSize * 1.15f);
+            float shift = icon != null ? (iconSize + 12) * 0.5f : 0;
+            // Nút chính: vùng chữ lệch trái vì góc dưới phải là phần vát có sọc.
+            float bias = primary ? -Mathf.Min(size.y, 110) * 0.12f : 0;
+            var label = Mono(Label(rect, Center, new Vector2(shift + bias, 0), new Vector2(size.x - 40, size.y), text, fontSize, color, TextAnchor.MiddleCenter, true));
             if (icon != null)
             {
-                float x = 20 - label.preferredWidth * 0.5f - 30;
-                Sprite(Rect("Icon", rect, Center, new Vector2(x, 0), Vector2.one * 30), UiArt.Icon(icon), color);
+                float x = shift + bias - Mathf.Min(label.preferredWidth, size.x - 40) * 0.5f - 12 - iconSize * 0.5f;
+                if (primary)
+                {
+                    Sprite(Rect("Icon disc", rect, Center, new Vector2(x, 0), Vector2.one * iconSize), UiArt.Disc, UiKit.OrangeInk);
+                    Sprite(Rect("Icon", rect, Center, new Vector2(x + iconSize * 0.04f, 0), Vector2.one * iconSize * 0.62f), UiArt.Icon(icon), new Color(1, 0.62f, 0.1f));
+                }
+                else Sprite(Rect("Icon", rect, Center, new Vector2(x, 0), Vector2.one * iconSize), UiArt.Icon(icon), color);
             }
             button.onClick.AddListener(() => action());
             if (firstButton == null) firstButton = button;
             return button;
         }
 
+        /// <summary>Gắn sprite UiKit theo trạng thái cho nút (SpriteSwap); hover và focus bàn phím dùng cùng sprite sáng.</summary>
+        private static void Skin(Selectable button, Image target, UiKit.Style style, Vector2 size)
+        {
+            target.sprite = UiKit.Get(style, size);
+            target.type = UnityEngine.UI.Image.Type.Simple;
+            target.color = Color.white;
+            button.targetGraphic = target;
+            button.transition = Selectable.Transition.SpriteSwap;
+            var hover = UiKit.Get(style, size, UiKit.State.Hover);
+            button.spriteState = new SpriteState
+            {
+                highlightedSprite = hover, selectedSprite = hover,
+                pressedSprite = UiKit.Get(style, size, UiKit.State.Pressed),
+                disabledSprite = UiKit.Get(style, size, UiKit.State.Disabled)
+            };
+        }
+
+        /// <summary>Khung tĩnh (không bấm) dùng sprite UiKit.</summary>
+        private static Image Kit(RectTransform rect, UiKit.Style style)
+        {
+            var image = Image(rect, Color.white);
+            image.sprite = UiKit.Get(style, rect.sizeDelta);
+            return image;
+        }
+
+        /// <summary>Khung lớn 9-slice của UiKit (Plate/Inset/InsetGold).</summary>
+        private static Image Plate(RectTransform rect, Sprite sprite)
+        {
+            var image = Image(rect, Color.white);
+            image.sprite = sprite;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            return image;
+        }
+
+        private Text Mono(Text text)
+        {
+            text.font = fontMono;
+            text.fontStyle = FontStyle.Normal;
+            return text;
+        }
+
+        /// <summary>Nút dạng chip (BACK ✕, Đổi Arc ›): bát giác vát nhỏ, chữ mono, biểu tượng bên phải chữ như mockup.</summary>
+        private Button AddChip(RectTransform parent, Vector2 anchor, Vector2 position, Vector2 size, string text, string icon, System.Action action, int fontSize = 22)
+        {
+            var rect = Rect(text, parent, anchor, position, size);
+            var fill = Image(rect, Color.white);
+            fill.raycastTarget = true;
+            var button = rect.gameObject.AddComponent<Button>();
+            Skin(button, fill, UiKit.Style.Chip, size);
+            float iconSize = fontSize * 0.95f;
+            var label = Mono(Label(rect, Center, new Vector2(icon != null ? -iconSize * 0.5f - 4 : 0, 0), new Vector2(size.x - 16, size.y), text, fontSize, ink, TextAnchor.MiddleCenter, true));
+            if (icon != null)
+                Sprite(Rect("Icon", rect, Center, new Vector2(label.preferredWidth * 0.5f + 4, 0), Vector2.one * iconSize), UiArt.Icon(icon), ink);
+            button.onClick.AddListener(() => action());
+            return button;
+        }
+
+        /// <summary>Tab (Full tr. 12/13/29): vát góc trên trái, tab đang chọn tô cam chữ nâu.</summary>
+        private Button AddTab(RectTransform parent, Vector2 anchor, Vector2 position, Vector2 size, string text, string icon, bool active, System.Action action, int fontSize = 22)
+        {
+            var rect = Rect(text, parent, anchor, position, size);
+            var fill = Image(rect, Color.white);
+            fill.raycastTarget = true;
+            var button = rect.gameObject.AddComponent<Button>();
+            Skin(button, fill, active ? UiKit.Style.TabActive : UiKit.Style.Tab, size);
+            Color color = active ? UiKit.OrangeInk : ink;
+            float iconSize = fontSize * 1.25f;
+            var label = Mono(Label(rect, Center, new Vector2(icon != null ? iconSize * 0.5f + 8 : 0, 0), new Vector2(size.x - 30, size.y), text, fontSize, color, TextAnchor.MiddleCenter, true));
+            if (icon != null)
+                Sprite(Rect("Icon", rect, Center, new Vector2(iconSize * 0.5f + 8 - Mathf.Min(label.preferredWidth, size.x - 30) * 0.5f - 14 - iconSize * 0.5f, 0), Vector2.one * iconSize), UiArt.Icon(icon), color);
+            button.onClick.AddListener(() => action());
+            return button;
+        }
+
+        /// <summary>Tô màu kiểu cũ cho ô tranh/ô chọn còn dùng sprite trắng (UiArt.Panel) làm nền.</summary>
         private static ColorBlock Colors(bool primary) => primary
             ? new ColorBlock
             {
@@ -716,6 +853,14 @@ namespace ProjectEcho
                 normalColor = new Color(0.04f, 0.14f, 0.17f), highlightedColor = new Color(0.08f, 0.28f, 0.32f), selectedColor = new Color(0.07f, 0.25f, 0.29f),
                 pressedColor = new Color(0.1f, 0.34f, 0.38f), disabledColor = new Color(0.03f, 0.07f, 0.08f), colorMultiplier = 1, fadeDuration = 0.1f
             };
+
+        /// <summary>Chip thông tin (xu, hồ sơ): không bấm được, cùng khung với <see cref="AddChip"/>.</summary>
+        private RectTransform InfoChip(RectTransform parent, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            var rect = Rect("Chip", parent, anchor, position, size);
+            Kit(rect, UiKit.Style.Chip);
+            return rect;
+        }
 
         private static readonly System.Collections.Generic.List<Graphic> GraphicBuffer = new();
 

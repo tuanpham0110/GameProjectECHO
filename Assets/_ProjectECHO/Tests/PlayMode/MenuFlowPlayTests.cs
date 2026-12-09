@@ -75,14 +75,14 @@ namespace ProjectEcho.Tests
             yield return null;
             Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu));
             Assert.That(HasNode("Lobby art"), Is.True, "Ảnh sảnh từ mockup được nạp từ Resources.");
-            foreach (var name in new[] { "BẮT ĐẦU CHƠI", "ĐỔI ARC", "Cửa hàng", "Túi đồ", "Sảnh chính", "Diễn đàn", "Hướng dẫn chơi", "Hòm thư", "Cài đặt" })
+            foreach (var name in new[] { "BẮT ĐẦU CHƠI", "Đổi Arc", "Cửa hàng", "Túi đồ", "Sảnh chính", "Diễn đàn", "Hướng dẫn chơi", "Hòm thư", "Cài đặt" })
                 Assert.That(Has(name), Is.True, name);
 
             // Arc: Arc 1 vào được Level, Arc 2–5 khóa (chưa có nội dung).
-            yield return Click("ĐỔI ARC");
-            Assert.That(Has("VÀO LEVEL"), Is.True);
+            yield return Click("Đổi Arc");
+            Assert.That(Find("VÀO LEVEL").interactable, Is.True);
             yield return Click("ARC 3");
-            Assert.That(Has("VÀO LEVEL"), Is.False, "Arc chưa có Level thì không có nút vào.");
+            Assert.That(Find("VÀO LEVEL").interactable, Is.False, "Arc khóa thì nút vào hiện nhưng không bấm được (mockup tr. 20).");
             yield return Click("ARC 1");
             yield return Click("BACK");
             Assert.That(Has("BẮT ĐẦU CHƠI"), Is.True);
@@ -104,15 +104,15 @@ namespace ProjectEcho.Tests
 
             // Cài đặt: tab, hộp thoại Thoát quay lại đúng tab, ESC (BackOverride) về sảnh.
             yield return Click("Cài đặt");
-            Assert.That(HasNode("Âm Thanh"), Is.True);
+            Assert.That(HasNode("Âm thanh"), Is.True);
             yield return Click("ĐỒ HỌA");
-            Assert.That(HasNode("Đồ Họa"), Is.True);
+            Assert.That(HasNode("Đồ họa"), Is.True);
             yield return Click("TÀI KHOẢN");
             Assert.That(Find("ĐĂNG XUẤT").interactable, Is.False, "Chưa có dịch vụ tài khoản.");
             yield return Click("THOÁT");
             Assert.That(Has("THOÁT GAME"), Is.True);
             yield return Click("Ở LẠI");
-            Assert.That(HasNode("Tài Khoản"), Is.True);
+            Assert.That(HasNode("Tài khoản"), Is.True);
             Assert.That(game.BackOverride(), Is.True);
             yield return null;
             yield return null;
@@ -188,7 +188,7 @@ namespace ProjectEcho.Tests
 
                 events.SetSelectedGameObject(Find("Cài đặt").gameObject);
                 yield return Press(keyboard, Key.Enter);
-                Assert.That(HasNode("Âm Thanh"), Is.True, "Enter kích hoạt nút đang focus.");
+                Assert.That(HasNode("Âm thanh"), Is.True, "Enter kích hoạt nút đang focus.");
                 var inside = events.currentSelectedGameObject;
                 Assert.That(inside, Is.Not.Null, "Mở màn mới thì focus chuyển vào màn đó.");
                 Assert.That(inside.activeInHierarchy, Is.True);
@@ -317,7 +317,7 @@ namespace ProjectEcho.Tests
             yield return null;
             AssertInsideFrame("Sảnh");
 
-            yield return Click("ĐỔI ARC");
+            yield return Click("Đổi Arc");
             AssertInsideFrame("Arc 1");
             yield return Click("ARC 3");
             AssertInsideFrame("Arc 3");
