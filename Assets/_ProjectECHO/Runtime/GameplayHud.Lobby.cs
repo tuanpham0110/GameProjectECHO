@@ -181,8 +181,28 @@ namespace ProjectEcho
                         arcLevel = -1;
                         menuDirty = true;
                     });
-                Label((RectTransform)button.transform, new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(250, 26), item.name, 17,
-                    i == arcIndex ? new Color(0.16f, 0.07f, 0.01f) : muted, TextAnchor.MiddleCenter);
+                var buttonRect = (RectTransform)button.transform;
+                bool arcLocked = Campaign.Lock(i, game.StarsOf) != null;
+                // Ảnh thu nhỏ của Arc theo mockup (Full tr. 20); nhãn ARC n ở góc trên trái như mockup, tên Arc ở đáy.
+                var thumb = ArtImage(buttonRect, ArcArt(i), Center, Vector2.zero, new Vector2(256, 116),
+                    arcLocked ? new Color(0.38f, 0.42f, 0.45f, 1) : Color.white, true);
+                if (thumb != null)
+                {
+                    thumb.transform.parent.SetAsFirstSibling();
+                    var caption = buttonRect.Find("Label")?.GetComponent<Text>();
+                    if (caption != null)
+                    {
+                        var tag = (RectTransform)caption.transform;
+                        tag.anchorMin = tag.anchorMax = TopLeft;
+                        tag.sizeDelta = new Vector2(120, 30);
+                        tag.anchoredPosition = new Vector2(78, -24);
+                        caption.fontSize = 18;
+                        caption.color = ink;
+                        Shade(caption);
+                    }
+                }
+                Shade(Label(buttonRect, new Vector2(0.5f, 0), new Vector2(0, 20), new Vector2(250, 26), item.name, 17,
+                    thumb != null ? ink : i == arcIndex ? new Color(0.16f, 0.07f, 0.01f) : muted, TextAnchor.MiddleCenter));
             }
 
             var body = Panel(root, Center, new Vector2(-150, -60), new Vector2(880, 860), fill, edge, 2);
@@ -298,7 +318,8 @@ namespace ProjectEcho
                     menuDirty = true;
                 });
                 var color = type == loreCategory ? new Color(0.16f, 0.07f, 0.01f) : ink;
-                Label((RectTransform)button.transform, new Vector2(0, 0.5f), new Vector2(170, 0), new Vector2(300, 40), DataPickup.CategoryName(type), 20, color);
+                bool hasIcon = ArtImage((RectTransform)button.transform, LoreArt(type), new Vector2(0, 0.5f), new Vector2(46, 0), Vector2.one * 46, Color.white) != null;
+                Label((RectTransform)button.transform, new Vector2(0, 0.5f), new Vector2(hasIcon ? 210 : 170, 0), new Vector2(hasIcon ? 260 : 300, 40), DataPickup.CategoryName(type), 20, color);
                 Label((RectTransform)button.transform, new Vector2(1, 0.5f), new Vector2(-60, 0), new Vector2(100, 40), $"{pair.Value.x}/{pair.Value.y}", 20, color, TextAnchor.MiddleRight, true);
             }
             float y = -110 - row * 66 - 10;
@@ -311,9 +332,20 @@ namespace ProjectEcho
                 if (pickup.category == loreCategory && game.HasLore(pickup.dataId)) lines.Add("• " + pickup.EvidenceTitle);
             if (detail.x == 0) lines.Add(detail.y == 0 ? "Màn này không có loại vật phẩm này." : "Chưa nhặt được vật phẩm nào loại này.");
             lines.Add(DataPickup.CategoryPurpose(loreCategory));
-            var text = Label(panel, TopLeft, new Vector2(270, y - 230), new Vector2(500, 280), string.Join("\n", lines), 17, muted, TextAnchor.UpperLeft);
+            bool detailIcon = ArtImage(panel, LoreArt(loreCategory), TopLeft, new Vector2(470, y - 160), Vector2.one * 120, Color.white) != null;
+            var text = Label(panel, TopLeft, new Vector2(detailIcon ? 215 : 270, y - 230), new Vector2(detailIcon ? 390 : 500, 280), string.Join("\n", lines), 17, muted, TextAnchor.UpperLeft);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
+
+        /// <summary>Ảnh Arc (cắt từ mockup Arc); Arc 5 chưa có ảnh trong tài liệu.</summary>
+        private static string ArcArt(int index) => index >= 0 && index < 4 ? $"arc_{index + 1}" : null;
+
+        /// <summary>Ảnh vật phẩm cốt truyện theo mockup Arc; Access Key chưa có ảnh trong tài liệu.</summary>
+        private static string LoreArt(MissionDataType type) => type switch
+        {
+            MissionDataType.ResearchFile => "lore_research", MissionDataType.MemoryFragment => "lore_memory",
+            MissionDataType.CloneId => "lore_clone", MissionDataType.DnaSample => "lore_dna", _ => null
+        };
 
         // ------------------------------------------------------------------------------------------------- Cửa hàng
 
