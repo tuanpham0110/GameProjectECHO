@@ -353,7 +353,8 @@ namespace ProjectEcho
             fileName.resizeTextMinSize = 18;
             fileName.resizeTextMaxSize = 32;
             Label(rewards, new Vector2(0, 0.5f), new Vector2(390, -42), new Vector2(380, 24), $"{evidence.Count} tệp đã thu thập", 16, muted);
-            Sprite(Rect("Coins", rewards, Center, new Vector2(100, 0), Vector2.one * 112), UiArt.Icon("coins"), gold);
+            if (ArtImage(rewards, "coin", Center, new Vector2(100, 0), Vector2.one * 104, Color.white) == null)
+                Sprite(Rect("Coins", rewards, Center, new Vector2(100, 0), Vector2.one * 112), UiArt.Icon("coins"), gold);
             Label(rewards, Center, new Vector2(290, 30), new Vector2(200, 24), "XU NHẬN ĐƯỢC", 16, ink, TextAnchor.MiddleLeft, true);
             Label(rewards, Center, new Vector2(290, -14), new Vector2(200, 60), $"+{result.Coins}", 48, ink, TextAnchor.MiddleLeft, true);
             Label(rewards, new Vector2(1, 0.5f), new Vector2(-150, 0), new Vector2(260, 60),

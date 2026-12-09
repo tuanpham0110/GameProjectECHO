@@ -66,7 +66,8 @@ namespace ProjectEcho
 
             // Góc trên phải: xu và hồ sơ (chưa có dịch vụ tài khoản nên là hồ sơ khách lưu trên máy).
             var coins = Panel(menu, Vector2.one, new Vector2(-650, -64), new Vector2(230, 60), new Color(0.02f, 0.08f, 0.1f, 0.75f), new Color(cyan.r, cyan.g, cyan.b, 0.5f), 3);
-            Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(36, 0), Vector2.one * 34), UiArt.Icon("coins"), gold);
+            if (ArtImage(coins, "coin", new Vector2(0, 0.5f), new Vector2(36, 0), Vector2.one * 38, Color.white) == null)
+                Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(36, 0), Vector2.one * 34), UiArt.Icon("coins"), gold);
             Label(coins, new Vector2(0, 0.5f), new Vector2(130, 0), new Vector2(150, 44), Money(game.Coins), 28, ink, TextAnchor.MiddleLeft, true);
             var profile = Panel(menu, Vector2.one, new Vector2(-300, -64), new Vector2(420, 60), new Color(0.02f, 0.08f, 0.1f, 0.75f), new Color(cyan.r, cyan.g, cyan.b, 0.5f), 3);
             Label(profile, Center, Vector2.zero, new Vector2(390, 44), "Điều tra viên · khách (chưa đăng nhập)", 20, ink, TextAnchor.MiddleCenter, true);
@@ -374,7 +375,8 @@ namespace ProjectEcho
         private void CoinChip(RectTransform root)
         {
             var coins = Panel(root, Vector2.one, new Vector2(-420, -50), new Vector2(230, 56), new Color(0.02f, 0.08f, 0.1f, 0.85f), new Color(cyan.r, cyan.g, cyan.b, 0.5f), 3);
-            Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(34, 0), Vector2.one * 32), UiArt.Icon("coins"), gold);
+            if (ArtImage(coins, "coin", new Vector2(0, 0.5f), new Vector2(34, 0), Vector2.one * 36, Color.white) == null)
+                Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(34, 0), Vector2.one * 32), UiArt.Icon("coins"), gold);
             Label(coins, new Vector2(0, 0.5f), new Vector2(130, 0), new Vector2(150, 44), $"{Money(game.Coins)} xu", 24, ink, TextAnchor.MiddleLeft, true);
         }
 
