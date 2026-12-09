@@ -78,25 +78,30 @@ namespace ProjectEcho
             AddTile(menu, new Vector2(-120, -230), "coins", "Cửa hàng", () => OpenScreen(Overlay.Shop));
             AddTile(menu, new Vector2(-120, -400), "layers", "Túi đồ", () => OpenScreen(Overlay.Bag));
 
-            // Thanh điều hướng dưới (tr. 13).
+            LobbyNav(false);
+            if (game.SaveFailed) Label(menu, new Vector2(0.5f, 0), new Vector2(0, 140), new Vector2(900, 26), "Không lưu được hồ sơ.", 18, red, TextAnchor.MiddleCenter);
+        }
+
+        /// <summary>Thanh điều hướng dưới (tr. 13), dùng ở sảnh và ở Cài đặt (tr. 18–23); mục đang mở có vạch sáng, bấm lại không làm gì.</summary>
+        private void LobbyNav(bool settings)
+        {
             Image(Rect("Nav line", menu, new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(1100, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
-            (string text, string icon, System.Action action)[] nav =
+            (string text, string icon, System.Action action, bool current)[] nav =
             {
-                ("Sảnh chính", "home", null),
-                ("Diễn đàn", "signal", () => OpenService("DIỄN ĐÀN")),
-                ("Hướng dẫn chơi", "file", () => OpenScreen(Overlay.Guide)),
-                ("Hòm thư", "layers", () => OpenService("HÒM THƯ")),
-                ("Cài đặt", "hex", () => OpenOverlay(Overlay.Audio))
+                ("Sảnh chính", "home", () => CloseOverlay(), !settings),
+                ("Diễn đàn", "signal", () => OpenService("DIỄN ĐÀN"), false),
+                ("Hướng dẫn chơi", "file", () => OpenScreen(Overlay.Guide), false),
+                ("Hòm thư", "layers", () => OpenService("HÒM THƯ"), false),
+                ("Cài đặt", "hex", () => OpenOverlay(Overlay.Audio), settings)
             };
             for (int i = 0; i < nav.Length; i++)
             {
                 var entry = nav[i];
                 var button = AddButton(menu, new Vector2(0.5f, 0), new Vector2((i - 2) * 360, 74), new Vector2(330, 72), entry.text, entry.icon, false,
-                    entry.action ?? (() => { }));
-                if (entry.action == null)
+                    entry.current ? () => { } : entry.action);
+                if (entry.current)
                     Image(Rect("Current", (RectTransform)button.transform, new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(240, 4)), cyan);
             }
-            if (game.SaveFailed) Label(menu, new Vector2(0.5f, 0), new Vector2(0, 140), new Vector2(900, 26), "Không lưu được hồ sơ.", 18, red, TextAnchor.MiddleCenter);
         }
 
         private void AddTile(RectTransform parent, Vector2 position, string icon, string text, System.Action action)
@@ -140,13 +145,14 @@ namespace ProjectEcho
         }
 
         /// <summary>Khung màn phụ (tr. 11, 24): thanh tiêu đề giữa, BACK bên phải (mặc định đóng màn phụ).</summary>
-        private RectTransform ScreenFrame(string title, System.Action back = null)
+        private RectTransform ScreenFrame(string title, System.Action back = null, bool withBack = true)
         {
             var root = Stretched(title, menu);
             Image(Rect("Bar", root, Top, new Vector2(0, -66), new Vector2(1920, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
             Title(Label(root, TopLeft, new Vector2(230, -40), new Vector2(400, 50), "PROJECT ECHO", 30, ink, TextAnchor.MiddleLeft, true));
             var tab = Panel(root, Top, new Vector2(0, -64), new Vector2(620, 92), new Color(0.03f, 0.15f, 0.18f, 0.95f), gold, 1.4f);
             Title(Label(tab, Center, Vector2.zero, new Vector2(600, 70), title, 40, new Color(0.6f, 0.96f, 1), TextAnchor.MiddleCenter, true));
+            if (!withBack) return root;
             var backButton = AddButton(root, Vector2.one, new Vector2(-150, -50), new Vector2(200, 60), "BACK", "exit", false, back ?? (() => CloseOverlay()));
             // BACK không phải nút mặc định: Enter ở màn phụ phải đi tiếp, không quay lại (nút đầu tiên dựng sau đó được chọn).
             if (firstButton == backButton) firstButton = null;
@@ -606,6 +612,11 @@ namespace ProjectEcho
 
         // ------------------------------------------------------------------------------------------------- Cài đặt
 
+        private static string TabIcon(Overlay tab) => tab switch
+        {
+            Overlay.Audio => "signal", Overlay.Display => "monitor", Overlay.Graphics => "layers", Overlay.Controls => "keyboard", _ => "hex"
+        };
+
         private static string TabName(Overlay tab) => tab switch
         {
             Overlay.Audio => "ÂM THANH", Overlay.Display => "HIỂN THỊ", Overlay.Graphics => "ĐỒ HỌA", Overlay.Controls => "ĐIỀU KHIỂN", _ => "TÀI KHOẢN"
@@ -614,12 +625,14 @@ namespace ProjectEcho
         /// <summary>Cột tab bên trái bảng Cài đặt ở sảnh (tr. 18): đổi tab giữ thay đổi chưa áp dụng.</summary>
         private void SettingsTabColumn()
         {
+            // Khung tiêu đề "CÀI ĐẶT" và thanh điều hướng dưới như mockup (UI tr. 18, 20).
+            ScreenFrame("CÀI ĐẶT", withBack: false);
+            LobbyNav(true);
             var column = Panel(menu, Center, new Vector2(-735, 0), new Vector2(300, 756), new Color(0.02f, 0.085f, 0.1f, 0.95f), new Color(cyan.r, cyan.g, cyan.b, 0.6f), 4);
-            Label(column, Top, new Vector2(0, -50), new Vector2(260, 40), "CÀI ĐẶT", 28, ink, TextAnchor.MiddleCenter, true);
             for (int i = 0; i < SettingsTabs.Length; i++)
             {
                 var tab = SettingsTabs[i];
-                var button = AddButton(column, Top, new Vector2(0, -130 - i * 92), new Vector2(250, 76), TabName(tab), null, tab == overlay, () =>
+                var button = AddButton(column, Top, new Vector2(0, -80 - i * 92), new Vector2(250, 76), TabName(tab), TabIcon(tab), tab == overlay, () =>
                 {
                     overlay = tab;
                     menuDirty = true;
@@ -654,7 +667,7 @@ namespace ProjectEcho
             SliderRow(panel, -370, "Hiệu ứng", pending.effects, v => pending.effects = v);
             SliderRow(panel, -470, "Lời thoại", pending.voice, v => pending.voice = v, "Bổ sung ở khâu hậu kỳ (ít lời thoại)");
             Label(panel, TopLeft, new Vector2(245, -570), new Vector2(400, 40), "Tắt tiếng", 24, ink);
-            AddCycler(panel, new Vector2(875, -570), () => pending.mute ? "BẬT" : "TẮT", () => pending.mute = !pending.mute);
+            AddSwitch(panel, -570, () => pending.mute, () => pending.mute = !pending.mute);
             SettingsFooter(panel, GameSettings.Section.Audio);
         }
 
@@ -673,7 +686,7 @@ namespace ProjectEcho
             AddCycler(panel, new Vector2(875, rows[1]), () => GameSettings.Levels[pending.textures], () => pending.textures = (pending.textures + 1) % 2);
             AddCycler(panel, new Vector2(875, rows[2]), () => GameSettings.Levels[pending.shadows], () => pending.shadows = (pending.shadows + 1) % 3);
             AddCycler(panel, new Vector2(875, rows[3]), () => GameSettings.AntialiasingNames[pending.antialiasing], () => pending.antialiasing = (pending.antialiasing + 1) % 3);
-            AddCycler(panel, new Vector2(875, rows[4]), () => pending.motionBlur ? "BẬT" : "TẮT", () => pending.motionBlur = !pending.motionBlur);
+            AddSwitch(panel, rows[4], () => pending.motionBlur, () => pending.motionBlur = !pending.motionBlur);
 #if UNITY_EDITOR
             Label(panel, TopLeft, new Vector2(592, -615), new Vector2(1100, 24), "Trong Editor, Chất lượng tổng thể và bề mặt chỉ được lưu; áp dụng khi chạy bản build.", 15, muted, TextAnchor.MiddleCenter);
 #endif

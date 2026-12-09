@@ -543,6 +543,36 @@ namespace ProjectEcho
             });
         }
 
+        /// <summary>Công tắc bật/tắt (mockup Cài đặt tr. 18, 20): nút gạt căn phải hàng, chữ TẮT/BẬT bên phải; Enter/Space hoặc bấm chuột để đổi.</summary>
+        private void AddSwitch(RectTransform parent, float y, System.Func<bool> get, System.Action flip)
+        {
+            var rect = Rect("Switch", parent, TopLeft, new Vector2(1010, y), new Vector2(84, 40));
+            var track = Sprite(rect, UiArt.Panel, Color.white, 6);
+            track.raycastTarget = true;
+            var edge = Sprite(Stretched("Edge", rect), UiArt.Frame, cyan, 6);
+            var knob = Rect("Knob", rect, new Vector2(0, 0.5f), Vector2.zero, Vector2.one * 30);
+            var knobImage = Sprite(knob, UiArt.Disc, ink);
+            var text = Label(parent, TopLeft, new Vector2(1105, y), new Vector2(80, 36), "", 22, ink, TextAnchor.MiddleLeft, true);
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = track;
+            button.colors = Colors(false);
+            void Show()
+            {
+                bool on = get();
+                knob.anchoredPosition = new Vector2(on ? 63 : 21, 0);
+                knobImage.color = on ? gold : ink;
+                edge.color = on ? gold : cyan;
+                text.text = on ? "BẬT" : "TẮT";
+                text.color = on ? gold : ink;
+            }
+            button.onClick.AddListener(() =>
+            {
+                flip();
+                Show();
+            });
+            Show();
+        }
+
         private void AddSlider(RectTransform parent, Vector2 position, float width, float min, float max, float value, System.Action<float> changed)
         {
             var rect = Rect("Slider", parent, TopLeft, position, new Vector2(width, 40));
