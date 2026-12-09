@@ -19,7 +19,7 @@ namespace ProjectEcho
         private const float MinimapRadius = 86;
         private const float MinimapRange = 22;
 
-        private Font font;
+        private Font font, fontBold, fontTitle;
         private CanvasScaler scaler;
         private Image brightness;
         private RectTransform hud;
@@ -115,7 +115,15 @@ namespace ProjectEcho
 
         private void Awake()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            // Kiểu chữ theo UI Design Full tr. 22: tiêu đề SUSE Bold, nội dung Inter Medium, nút/nhãn đậm Inter Bold.
+            // Thiếu file font thì quay về font dựng sẵn của Unity (đậm giả bằng FontStyle.Bold).
+            var builtin = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = Resources.Load<Font>("Fonts/Inter-Medium");
+            fontBold = Resources.Load<Font>("Fonts/Inter-Bold");
+            fontTitle = Resources.Load<Font>("Fonts/SUSE-Bold");
+            if (font == null) font = builtin;
+            if (fontBold == null) fontBold = font;
+            if (fontTitle == null) fontTitle = fontBold;
             scaler = GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.matchWidthOrHeight = 0.5f;

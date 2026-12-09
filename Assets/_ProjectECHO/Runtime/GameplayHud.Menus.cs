@@ -188,7 +188,7 @@ namespace ProjectEcho
         private void PanelTab(RectTransform panel, string title)
         {
             var tab = Panel(panel, TopLeft, new Vector2(170, 0), new Vector2(280, 54), new Color(0.03f, 0.15f, 0.18f, 1), cyan, 1.4f);
-            Label(tab, Center, Vector2.zero, new Vector2(266, 44), title, 22, ink, TextAnchor.MiddleCenter, true);
+            Title(Label(tab, Center, Vector2.zero, new Vector2(266, 44), title, 22, ink, TextAnchor.MiddleCenter, true));
         }
 
         private void UpdateBriefing()
@@ -564,7 +564,7 @@ namespace ProjectEcho
             Image(Rect("Accent", card, Vector2.right, new Vector2(-70, 14), new Vector2(80, 3)), orange);
             var title = Panel(card, Top, Vector2.zero, new Vector2(tabWidth, 62), new Color(0.03f, 0.15f, 0.18f, 1), cyan, 1.2f);
             Image(Rect("Accent", title, Center, new Vector2(-tabWidth * 0.5f + 36, -27), new Vector2(40, 3)), orange);
-            Label(title, Center, Vector2.zero, new Vector2(tabWidth - 24, 52), tab, tabFont, new Color(0.6f, 0.96f, 1), TextAnchor.MiddleCenter, true);
+            Title(Label(title, Center, Vector2.zero, new Vector2(tabWidth - 24, 52), tab, tabFont, new Color(0.6f, 0.96f, 1), TextAnchor.MiddleCenter, true));
             return card;
         }
 
@@ -663,14 +663,23 @@ namespace ProjectEcho
             int fontSize, Color color, TextAnchor alignment = TextAnchor.MiddleLeft, bool bold = false)
         {
             var text = Rect("Label", parent, anchor, position, size).gameObject.AddComponent<Text>();
-            text.font = font;
+            text.font = bold ? fontBold : font;
             text.text = value;
             text.fontSize = fontSize;
-            text.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            // Có bản Inter Bold thật thì không làm đậm giả (chữ bị nhòe, rộng ra).
+            text.fontStyle = bold && fontBold == font ? FontStyle.Bold : FontStyle.Normal;
             text.color = color;
             text.alignment = alignment;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
+            return text;
+        }
+
+        /// <summary>Tiêu đề màn hình/nhãn tab: SUSE Bold (UI Design Full tr. 22). SUSE không có ★ ☆ ✓ nên chỉ dùng cho chữ thường.</summary>
+        private Text Title(Text text)
+        {
+            text.font = fontTitle;
+            text.fontStyle = FontStyle.Normal;
             return text;
         }
 
