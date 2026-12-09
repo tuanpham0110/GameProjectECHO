@@ -752,6 +752,7 @@ namespace ProjectEcho.Tests
             Assert.That(pickup.gameObject.activeSelf, Is.False);
             Assert.That(game.CanAct, Is.True);
             Assert.That(game.EvidenceReadout, Does.Contain(pickup.EvidenceTitle));
+            Assert.That(game.EvidenceReadout, Does.Not.Contain($"{pickup.EvidenceTitle} · {pickup.EvidenceTitle}"));
             if (authoredLore) Assert.That(game.EvidenceReadout, Does.Contain(pickup.logSnippet));
             game.Step(rules.evidenceReadoutSeconds);
             Assert.That(game.EvidenceReadout, Is.Null);

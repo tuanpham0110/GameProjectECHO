@@ -270,7 +270,9 @@ namespace ProjectEcho
             if (!CanAct || !Mission.Collect(id, category, label, snippet)) return false;
             bool newLore = !string.IsNullOrWhiteSpace(id) && !profile.lore.Contains(id);
             if (newLore) profile.lore.Add(id);
-            EvidenceReadout = $"{DataPickup.CategoryName(category)} · {label ?? DataPickup.CategoryName(category)}";
+            string categoryName = DataPickup.CategoryName(category);
+            // Nhãn trùng tên loại (vd "Access Key · Access Key") chỉ hiện một lần.
+            EvidenceReadout = string.IsNullOrWhiteSpace(label) || label == categoryName ? categoryName : $"{categoryName} · {label}";
             if (!string.IsNullOrWhiteSpace(snippet)) EvidenceReadout += "\n" + snippet;
             evidenceReadoutRemaining = level.rules.evidenceReadoutSeconds;
             level.SyncWorld();
