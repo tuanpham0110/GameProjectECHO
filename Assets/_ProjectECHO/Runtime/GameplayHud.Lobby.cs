@@ -22,7 +22,8 @@ namespace ProjectEcho
         private bool shopNoticeError;
         private MissionDataType loreCategory;
         private int shopTab = 1;
-        private int shopSkill;
+        // Mở Cửa hàng ở kỹ năng đã có sẵn (Bứt Tốc) như mockup Cửa hàng (UI tr. 24).
+        private int shopSkill = System.Array.IndexOf(MenuPresenter.Skills, Skill.BurstSprint);
         private int bagTab = 1;
 
         private static Texture2D Art(ref Texture2D cache, string path) => cache != null ? cache : cache = Resources.Load<Texture2D>(path);

@@ -111,10 +111,10 @@ namespace ProjectEcho
             {
                 case Skill.BurstSprint when player.Grounded && !player.IsCrouched:
                     active = tuning.BurstDuration(player.Upgraded(Skill.BurstSprint));
-                    game.Notify($"Burst Sprint: tăng tốc {active:0} s.", 1.5f);
+                    game.Notify($"{SkillName(Skill.BurstSprint)}: tăng tốc {active:0} s.", 1.5f);
                     break;
                 case Skill.BurstSprint:
-                    game.Notify("Không dùng Burst Sprint khi đang cúi hoặc trên không.");
+                    game.Notify($"Không dùng {SkillName(Skill.BurstSprint)} khi đang cúi hoặc trên không.");
                     break;
                 case Skill.Dash:
                     if (player.TryDash(out string blocked)) cooldown = tuning.DashCooldown(player.Upgraded(Skill.Dash));
@@ -124,15 +124,12 @@ namespace ProjectEcho
                     active = tuning.SensorDuration(player.Upgraded(Skill.HunterSensor));
                     sensorNext = tuning.sensorInterval;
                     ReadSensor();
-                    game.Notify(SensorPosition.HasValue ? "Hunter Sensor: đã định vị Hunter." : $"Hunter Sensor: không có Hunter trong {tuning.SensorRange(player.Upgraded(Skill.HunterSensor)):0} m.", 2);
+                    game.Notify(SensorPosition.HasValue ? $"{SkillName(Skill.HunterSensor)}: đã định vị Hunter." : $"{SkillName(Skill.HunterSensor)}: không có Hunter trong {tuning.SensorRange(player.Upgraded(Skill.HunterSensor)):0} m.", 2);
                     break;
             }
         }
 
-        public static string SkillName(Skill skill) => skill switch
-        {
-            Skill.BurstSprint => "Burst Sprint", Skill.Dash => "Dash", Skill.HunterSensor => "Hunter Sensor", _ => "Kỹ năng"
-        };
+        public static string SkillName(Skill skill) => skill == Skill.None ? "Kỹ năng" : MenuPresenter.SkillLabel(skill);
 
         public static string ItemName(SupportItem item) => item switch
         {

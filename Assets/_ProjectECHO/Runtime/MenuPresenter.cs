@@ -9,7 +9,8 @@ namespace ProjectEcho
     /// </summary>
     public static class MenuPresenter
     {
-        public static readonly Skill[] Skills = { Skill.BurstSprint, Skill.Dash, Skill.HunterSensor };
+        /// <summary>Thứ tự theo GDD 4.1.7 (Kỹ năng 1 Tốc biến, 2 Bứt tốc, 3 Cảm biến) và mockup Chuẩn bị nhiệm vụ.</summary>
+        public static readonly Skill[] Skills = { Skill.Dash, Skill.BurstSprint, Skill.HunterSensor };
 
         public readonly struct Stat
         {
@@ -54,7 +55,8 @@ namespace ProjectEcho
 
         public static string SkillLabel(Skill value) => value switch
         {
-            Skill.BurstSprint => "Burst Sprint", Skill.Dash => "Dash", Skill.HunterSensor => "Hunter Sensor", _ => "Không có kỹ năng"
+            // Tên hiển thị theo mockup (UI tr. 15, 24; Full tr. 24) và GDD 4.1.7: Tốc biến (Dash), Bứt tốc (Burst Sprint), Cảm biến Hunter.
+            Skill.BurstSprint => "Bứt Tốc", Skill.Dash => "Tốc Biến", Skill.HunterSensor => "Cảm Biến", _ => "Không có kỹ năng"
         };
 
         /// <summary>Mô tả ngắn một dòng (UI tr. 15).</summary>
