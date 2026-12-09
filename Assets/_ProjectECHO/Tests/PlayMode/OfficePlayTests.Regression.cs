@@ -559,13 +559,15 @@ namespace ProjectEcho.Tests
 
         [Test] public void LowerStarReplayKeepsBestStarsAndArcProgress()
         {
-            StartRun();
+            // Tính sao Arc 1 nên Level giả phải là Office; Office (Level 3 Arc 1) đã có Bứt Tốc nên luôn phải chọn kỹ năng.
+            rules.levelId = Campaign.OfficeId;
+            StartRun(Skill.BurstSprint);
             WinRun();
             Assert.That(game.BestStars, Is.EqualTo(3));
             int arcStars = Campaign.Stars(Campaign.Arcs[0], game.StarsOf);
             Assert.That(arcStars, Is.EqualTo(3));
 
-            StartRun(Skill.BurstSprint); // thắng lần đầu đã mở Burst Sprint nên phải chọn kỹ năng
+            StartRun(Skill.BurstSprint);
             for (int i = 0; i < 3; i++)
             {
                 Assert.That(game.TryCapture(), Is.True);

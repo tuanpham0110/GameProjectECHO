@@ -32,6 +32,8 @@ namespace ProjectEcho.Tests
         [SetUp] public void SetUp()
         {
             rules = ScriptableObject.CreateInstance<LevelRules>();
+            // Level giả ngoài chiến dịch: kiểm tra luật khóa kỹ năng thuần, không kèm kỹ năng có sẵn theo vị trí Arc.
+            rules.levelId = "test-level";
             tuning = ScriptableObject.CreateInstance<PlayerTuning>();
             hunterProfile = ScriptableObject.CreateInstance<HunterProfile>();
             hunterProfile.signalUncertainty = 0;

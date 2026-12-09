@@ -205,7 +205,7 @@ namespace ProjectEcho
         public bool HasLore(string id) => !string.IsNullOrWhiteSpace(id) && profile.lore.Contains(id);
 
         public bool IsUnlocked(Skill skill) => SaveSystem.IsValidSkill(skill) &&
-            (profile.unlocked.Contains(skill) || (level.rules.playtestSkills != null && System.Array.IndexOf(level.rules.playtestSkills, skill) >= 0));
+            (profile.unlocked.Contains(skill) || Campaign.EarnedBefore(skill, level.rules.levelId) || (level.rules.playtestSkills != null && System.Array.IndexOf(level.rules.playtestSkills, skill) >= 0));
 
         private bool HasUnlockedSkill() =>
             IsUnlocked(Skill.BurstSprint) || IsUnlocked(Skill.Dash) || IsUnlocked(Skill.HunterSensor);

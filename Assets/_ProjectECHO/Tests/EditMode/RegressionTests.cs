@@ -193,6 +193,19 @@ namespace ProjectEcho.Tests
             Assert.That(Campaign.Arcs.Length, Is.GreaterThanOrEqualTo(Campaign.SkillArc(Skill.HunterSensor)));
         }
 
+        [Test] public void OfficeAsArcOneLevelThreeAlreadyHasBurstSprintButNotLaterSkills()
+        {
+            Assert.That(Campaign.Position(Campaign.OfficeId, out int arc, out int level), Is.True);
+            Assert.That((arc, level), Is.EqualTo((0, 2)), "Office là Level 3 của Arc 1.");
+            Assert.That(Campaign.EarnedBefore(Skill.BurstSprint, Campaign.OfficeId), Is.True, "Burst mở sau Level đầu Arc 1 (GDD 6.6.2).");
+            Assert.That(Campaign.EarnedBefore(Skill.Dash, Campaign.OfficeId), Is.False);
+            Assert.That(Campaign.EarnedBefore(Skill.HunterSensor, Campaign.OfficeId), Is.False);
+            Assert.That(Campaign.EarnedBefore(Skill.BurstSprint, "not-in-campaign"), Is.False);
+            var rules = AssetDatabase.LoadAssetAtPath<LevelRules>("Assets/_ProjectECHO/Settings/Office_Level01_Rules.asset");
+            Assert.That(rules.levelId, Is.EqualTo(Campaign.OfficeId));
+            Assert.That(rules.completionUnlock, Is.EqualTo(Skill.None), "Office không mở thêm kỹ năng: Burst đã có từ trước.");
+        }
+
         // ------------------------------------------------------------------ P1: bảng nâng cấp trên asset dùng thật (GDD 4.1.7)
 
         [Test] public void ShippedTuningAssetHasTheUpgradeTableAndTheScreensShowIt()

@@ -109,6 +109,39 @@ namespace ProjectEcho
             Skill.BurstSprint => 1, Skill.Dash => 2, Skill.HunterSensor => 3, _ => 0
         };
 
+        /// <summary>Vị trí (Arc, Level, 0-based) của một Level trong chiến dịch; false nếu Level không thuộc Arc nào.</summary>
+        public static bool Position(string levelId, out int arc, out int level)
+        {
+            arc = level = -1;
+            if (string.IsNullOrWhiteSpace(levelId)) return false;
+            for (int a = 0; a < Arcs.Length; a++)
+            {
+                int index = Arcs[a].levelIds == null ? -1 : System.Array.IndexOf(Arcs[a].levelIds, levelId);
+                if (index < 0) continue;
+                arc = a;
+                level = index;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Kỹ năng đã được mở trước khi vào Level này theo tiến trình GDD 6.6.2: Burst Sprint sau Level đầu Arc 1,
+        /// Dash từ Arc 2, Hunter Sensor từ Arc 3. Office là Level 3 Arc 1 nên người chơi tới Office đã có Burst Sprint
+        /// (Level 1–2 chưa có trong bản dựng, không bắt người chơi tự mở lại).
+        /// </summary>
+        public static bool EarnedBefore(Skill skill, string levelId)
+        {
+            if (!Position(levelId, out int arc, out int level)) return false;
+            return skill switch
+            {
+                Skill.BurstSprint => arc > 0 || level >= 1,
+                Skill.Dash => arc >= SkillArc(Skill.Dash) - 1,
+                Skill.HunterSensor => arc >= SkillArc(Skill.HunterSensor) - 1,
+                _ => false
+            };
+        }
+
         /// <summary>Điều kiện mở kỹ năng hiển thị cho người chơi (lấy từ <see cref="SkillArc"/>).</summary>
         public static string UnlockCondition(Skill skill) => skill switch
         {
