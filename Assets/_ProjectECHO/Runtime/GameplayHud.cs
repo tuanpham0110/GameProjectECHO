@@ -57,6 +57,7 @@ namespace ProjectEcho
         private Text minimapLabel;
         // Kỹ năng và Scanner.
         private Image skillIcon;
+        private RawImage skillArt;
         private Image skillRing;
         private Text skillTime;
         private Text skillName;
@@ -376,7 +377,15 @@ namespace ProjectEcho
                 shownSkill = equipped;
                 skillIcon.sprite = UiArt.Icon(SkillIcon(equipped));
                 skillName.text = equipped == Skill.None ? "KHÔNG CÓ KỸ NĂNG" : SkillLabel(equipped).ToUpperInvariant();
+                var texture = ArtTexture(SkillArt(equipped));
+                skillArt.texture = texture;
+                skillArt.enabled = texture != null;
+                if (texture != null) skillArt.GetComponent<AspectRatioFitter>().aspectRatio = (float)texture.width / texture.height;
+                skillIcon.enabled = texture == null;
             }
+            // Tranh sáng khi sẵn sàng, tối khi đang hồi; đếm giây hiện trên tranh.
+            if (skillArt.enabled)
+                skillArt.color = equipment.SkillSeconds > 0 && !equipment.SkillActive ? new Color(0.3f, 0.34f, 0.38f, 1) : Color.white;
             bool upgraded = player.Upgraded(equipped);
             float active = tuning.Duration(equipped, upgraded);
             float cooldown = tuning.Cooldown(equipped, upgraded);
@@ -690,9 +699,16 @@ namespace ProjectEcho
             skillRing.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
             skillRing.fillOrigin = (int)UnityEngine.UI.Image.Origin360.Top;
             skillRing.fillClockwise = true;
-            Sprite(Rect("Core", skill, Center, Vector2.zero, Vector2.one * 128), UiArt.Disc, new Color(0.04f, 0.19f, 0.23f, 0.92f));
+            var core = Sprite(Rect("Core", skill, Center, Vector2.zero, Vector2.one * 128), UiArt.Disc, new Color(0.04f, 0.19f, 0.23f, 0.92f));
+            // Tranh kỹ năng trong vòng tròn như mockup HUD (UI tr. 27); cắt tròn bằng Mask theo đĩa nền.
+            core.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var art = Stretched("Art", core.rectTransform);
+            skillArt = art.gameObject.AddComponent<RawImage>();
+            skillArt.raycastTarget = false;
+            skillArt.enabled = false;
+            art.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             skillIcon = Sprite(Rect("Icon", skill, Center, Vector2.zero, Vector2.one * 68), UiArt.Icon("none"), ink);
-            skillTime = Label(skill, Center, Vector2.zero, new Vector2(120, 50), "", 36, ink, TextAnchor.MiddleCenter, true);
+            skillTime = Shade(Label(skill, Center, Vector2.zero, new Vector2(120, 50), "", 36, ink, TextAnchor.MiddleCenter, true));
             KeyBadge(skill, new Vector2(64, 64), "E", 38);
             skillName = Shade(Label(hud, Vector2.zero, new Vector2(132, 62), new Vector2(260, 24), "", 15, muted, TextAnchor.MiddleCenter, true));
 

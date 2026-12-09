@@ -24,6 +24,7 @@ namespace ProjectEcho
         private readonly Button[] skillButtons = new Button[3];
         private readonly Image[] skillFrames = new Image[3];
         private readonly Image[] skillIcons = new Image[3];
+        private readonly RawImage[] skillArts = new RawImage[3];
         private readonly Text[] skillNames = new Text[3];
         private readonly Text[] skillStatus = new Text[3];
         private Text briefingUpgrade;
@@ -147,7 +148,9 @@ namespace ProjectEcho
                 button.colors = Colors(false);
                 button.onClick.AddListener(() => game.Select(choice));
                 skillButtons[i] = button;
-                skillIcons[i] = Sprite(Rect("Icon", rect, Top, new Vector2(0, -50), Vector2.one * 58), UiArt.Icon(SkillIcon(choice)), ink);
+                // Tranh kỹ năng theo mockup (Full tr. 24); không có tranh thì dùng icon vẽ sẵn. Icon còn lại làm dấu khóa đè lên tranh.
+                skillArts[i] = ArtImage(rect, SkillArt(choice), Top, new Vector2(0, -50), new Vector2(156, 78), Color.white);
+                skillIcons[i] = Sprite(Rect("Icon", rect, Top, new Vector2(0, -50), Vector2.one * (skillArts[i] != null ? 40 : 58)), UiArt.Icon(SkillIcon(choice)), ink);
                 skillNames[i] = Label(rect, Top, new Vector2(0, -106), new Vector2(160, 28), MenuPresenter.SkillLabel(choice).ToUpperInvariant(), 17, ink, TextAnchor.MiddleCenter, true);
                 skillStatus[i] = Label(rect, Top, new Vector2(0, -142), new Vector2(158, 40), "", 13, cyan, TextAnchor.MiddleCenter, true);
                 skillStatus[i].horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -189,6 +192,42 @@ namespace ProjectEcho
             firstButton = game.CanStart ? startButton : firstSkill ?? startButton;
         }
 
+        /// <summary>Tên tranh kỹ năng trong Resources/UI/Art (cắt từ mockup).</summary>
+        private static string SkillArt(Skill skill) => skill switch
+        {
+            Skill.Dash => "skill_dash", Skill.BurstSprint => "skill_burst", Skill.HunterSensor => "skill_sensor", _ => null
+        };
+
+        private static readonly System.Collections.Generic.Dictionary<string, Texture2D> artCache = new();
+
+        private static Texture2D ArtTexture(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (!artCache.TryGetValue(name, out var texture) || texture == null) artCache[name] = texture = Resources.Load<Texture2D>("UI/Art/" + name);
+            return texture;
+        }
+
+        /// <summary>
+        /// Ảnh minh họa (Resources/UI/Art) giữ đúng tỉ lệ trong khung: <paramref name="cover"/> lấp kín khung và cắt phần thừa,
+        /// không thì vừa khít trong khung. Trả về null nếu thiếu ảnh để nơi gọi dùng icon thay thế.
+        /// </summary>
+        private RawImage ArtImage(RectTransform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, Color tint, bool cover = false)
+        {
+            var texture = ArtTexture(name);
+            if (texture == null) return null;
+            var frame = Rect("Art " + name, parent, anchor, position, size);
+            if (cover) frame.gameObject.AddComponent<RectMask2D>();
+            var holder = Stretched("Image", frame);
+            var image = holder.gameObject.AddComponent<RawImage>();
+            image.texture = texture;
+            image.color = tint;
+            image.raycastTarget = false;
+            var fitter = holder.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = cover ? AspectRatioFitter.AspectMode.EnvelopeParent : AspectRatioFitter.AspectMode.FitInParent;
+            fitter.aspectRatio = (float)texture.width / texture.height;
+            return image;
+        }
+
         /// <summary>Nhãn tiêu đề gắn trên mép trên của panel (mockup "CHỌN KỸ NĂNG", "NHIỆM VỤ MÀN").</summary>
         private void PanelTab(RectTransform panel, string title)
         {
@@ -210,6 +249,12 @@ namespace ProjectEcho
                 // Spec mục 6: kỹ năng khóa vẫn hiện tác dụng kèm biểu tượng khóa và điều kiện mở; đang chọn có dấu, đã xác nhận có ✓.
                 skillIcons[i].sprite = UiArt.Icon(unlocked ? SkillIcon(value) : "lock");
                 skillIcons[i].color = unlocked ? choosing ? orange : equipped ? cyan : ink : muted;
+                if (skillArts[i] != null)
+                {
+                    skillArts[i].color = unlocked ? Color.white : new Color(0.28f, 0.33f, 0.36f, 1);
+                    skillIcons[i].enabled = !unlocked;
+                    skillIcons[i].color = ink;
+                }
                 skillNames[i].color = unlocked ? ink : muted;
                 skillFrames[i].color = choosing ? orange : equipped ? cyan : unlocked ? new Color(cyan.r, cyan.g, cyan.b, 0.45f) : new Color(0.5f, 0.6f, 0.65f, 0.3f);
                 skillStatus[i].text = !unlocked ? $"KHÓA · mở {Campaign.UnlockCondition(value)}" : choosing ? "ĐANG CHỌN" : equipped ? "✓ ĐÃ TRANG BỊ" : "BẤM ĐỂ CHỌN";

@@ -334,7 +334,8 @@ namespace ProjectEcho
             bool upgraded = game.IsUpgraded(skill);
             AddButton(panel, new Vector2(0, 0.5f), new Vector2(70, 120), new Vector2(80, 80), "<", null, false, () => StepSkill(-1));
             var next = AddButton(panel, new Vector2(1, 0.5f), new Vector2(-70, 120), new Vector2(80, 80), ">", null, false, () => StepSkill(1));
-            Sprite(Rect("Icon", panel, Top, new Vector2(0, -90), Vector2.one * 90), UiArt.Icon(SkillIcon(skill)), upgraded ? gold : cyan);
+            if (ArtImage(panel, SkillArt(skill), Top, new Vector2(0, -84), new Vector2(260, 123), game.IsUnlocked(skill) ? Color.white : new Color(0.28f, 0.33f, 0.36f, 1)) == null)
+                Sprite(Rect("Icon", panel, Top, new Vector2(0, -90), Vector2.one * 90), UiArt.Icon(SkillIcon(skill)), upgraded ? gold : cyan);
             Label(panel, Top, new Vector2(0, -170), new Vector2(800, 50), SkillLabel(skill).ToUpperInvariant(), 36, ink, TextAnchor.MiddleCenter, true);
             Label(panel, Top, new Vector2(0, -218), new Vector2(800, 32), upgraded ? "CẤP 2 (TỐI ĐA)" : "CẤP 1  →  CẤP 2", 24, upgraded ? gold : cyan, TextAnchor.MiddleCenter, true);
             var stats = MenuPresenter.UpgradeStats(skill, tuning);
@@ -453,7 +454,9 @@ namespace ProjectEcho
                 bool unlocked = game.IsUnlocked(skill), upgraded = game.IsUpgraded(skill);
                 var row = Panel(panel, TopLeft, new Vector2(445, -170 - i * 196), new Vector2(810, 176), new Color(0.01f, 0.05f, 0.06f, 0.92f),
                     unlocked ? new Color(cyan.r, cyan.g, cyan.b, 0.6f) : dim, 3);
-                Sprite(Rect("Icon", row, new Vector2(0, 0.5f), new Vector2(80, 0), Vector2.one * 84), UiArt.Icon(unlocked ? SkillIcon(skill) : "lock"), unlocked ? cyan : muted);
+                // Tranh kỹ năng như mockup Túi đồ (UI tr. 15); kỹ năng khóa thì tranh tối kèm dấu khóa.
+                if (ArtImage(row, SkillArt(skill), new Vector2(0, 0.5f), new Vector2(84, 0), new Vector2(144, 68), unlocked ? Color.white : new Color(0.28f, 0.33f, 0.36f, 1)) == null || !unlocked)
+                    Sprite(Rect("Icon", row, new Vector2(0, 0.5f), new Vector2(84, 0), Vector2.one * (unlocked ? 84 : 40)), UiArt.Icon(unlocked ? SkillIcon(skill) : "lock"), unlocked ? cyan : ink);
                 Label(row, TopLeft, new Vector2(370, -34), new Vector2(420, 40), SkillLabel(skill).ToUpperInvariant(), 26, unlocked ? ink : muted, TextAnchor.MiddleLeft, true);
                 Label(row, Vector2.one, new Vector2(-160, -34), new Vector2(290, 34), MenuPresenter.SkillState(unlocked, upgraded, skill), 16,
                     upgraded ? gold : unlocked ? cyan : muted, TextAnchor.MiddleRight, true);
