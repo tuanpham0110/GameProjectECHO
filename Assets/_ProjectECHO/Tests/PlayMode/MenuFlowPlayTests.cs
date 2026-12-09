@@ -405,5 +405,89 @@ namespace ProjectEcho.Tests
                 Assert.That(asset.Has<MotionBlur>(), Is.EqualTo(assetHadBlur));
             }
         }
+
+        // ------------------------------------------------------------------ Dropdown Cài đặt (UI-06)
+
+        /// <summary>Đối tượng UI trên cùng tại tâm của <paramref name="target"/> (canvas Screen Space Overlay).</summary>
+        private static GameObject TopHit(RectTransform target)
+        {
+            var events = EventSystem.current;
+            var data = new PointerEventData(events) { position = RectTransformUtility.WorldToScreenPoint(null, target.TransformPoint(target.rect.center)) };
+            var hits = new List<RaycastResult>();
+            events.RaycastAll(data, hits);
+            return hits.Count > 0 ? hits[0].gameObject : null;
+        }
+
+        [UnityTest] public IEnumerator SettingsDropdownOpensNavigatesClosesAndBlocksClicks()
+        {
+            var hud = Object.FindFirstObjectByType<GameplayHud>();
+            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                GameSettings.Values Pending() => (GameSettings.Values)PendingField.GetValue(hud);
+                var events = EventSystem.current;
+                var stored = GameSettings.Current;
+                yield return Click("Cài đặt");
+                yield return Click("ĐỒ HỌA");
+                int before = Pending().shadows;
+                var apply = (RectTransform)Find("ÁP DỤNG").transform;
+                var direct = TopHit(apply);
+                Assert.That(direct != null && direct.transform.IsChildOf(apply), Is.True, "Danh sách đóng: bấm vào Áp dụng chạm đúng nút.");
+
+                // Mở: focus vào dòng đang chọn, trong danh sách.
+                yield return Click("Chất lượng bóng đổ");
+                Assert.That(hud.DropdownOpen, Is.True, "Bấm ô dropdown mở danh sách.");
+                var current = events.currentSelectedGameObject;
+                Assert.That(current, Is.Not.Null);
+                Assert.That(current.name, Is.EqualTo(GameSettings.Levels[before]), "Focus bắt đầu ở giá trị đang chọn.");
+
+                // Không bấm xuyên: điểm của nút Áp dụng giờ thuộc lớp chắn của dropdown.
+                var hit = TopHit(apply);
+                Assert.That(hit, Is.Not.Null);
+                Assert.That(hit.transform.IsChildOf(apply), Is.False, "Lớp chắn phải che control phía sau.");
+
+                // Mũi tên đi trong danh sách, không thoát ra control phía sau.
+                yield return Press(keyboard, before == 0 ? Key.DownArrow : Key.UpArrow);
+                var moved = events.currentSelectedGameObject;
+                Assert.That(moved, Is.Not.SameAs(current), "Mũi tên chuyển focus giữa các dòng.");
+                Assert.That(Array.IndexOf(GameSettings.Levels, moved.name), Is.GreaterThanOrEqualTo(0), "Focus vẫn ở trong danh sách.");
+
+                // Esc chỉ đóng danh sách, không đổi giá trị, không đóng Cài đặt.
+                yield return Press(keyboard, Key.Escape);
+                Assert.That(hud.DropdownOpen, Is.False, "Esc đóng danh sách.");
+                Assert.That(Pending().shadows, Is.EqualTo(before), "Esc không đổi giá trị.");
+                Assert.That(Has("ÁP DỤNG"), Is.True, "Esc lần đầu không đóng màn Cài đặt.");
+                Assert.That(events.currentSelectedGameObject, Is.SameAs(Find("Chất lượng bóng đổ").gameObject), "Focus trả về ô dropdown.");
+
+                // Bấm ra ngoài (lớp chắn) đóng danh sách, không đổi giá trị.
+                yield return Click("Chất lượng bóng đổ");
+                var shield = GameObject.Find("Dropdown");
+                Assert.That(shield, Is.Not.Null);
+                shield.GetComponent<Button>().onClick.Invoke();
+                yield return null;
+                Assert.That(hud.DropdownOpen, Is.False, "Bấm ra ngoài đóng danh sách.");
+                Assert.That(Pending().shadows, Is.EqualTo(before));
+
+                // Chọn một dòng: giá trị chờ đổi, ô hiện giá trị mới; cài đặt thật chỉ đổi khi bấm Áp dụng.
+                int target = (before + 1) % GameSettings.Levels.Length;
+                yield return Click("Chất lượng bóng đổ");
+                yield return Click(GameSettings.Levels[target]);
+                Assert.That(hud.DropdownOpen, Is.False, "Chọn xong thì danh sách đóng.");
+                Assert.That(Pending().shadows, Is.EqualTo(target));
+                var field = Find("Chất lượng bóng đổ").GetComponentInChildren<Text>();
+                Assert.That(field.text, Is.EqualTo(GameSettings.Levels[target]), "Ô dropdown hiện giá trị vừa chọn.");
+                Assert.That(GameSettings.Current.shadows, Is.EqualTo(stored.shadows), "Chưa Áp dụng thì cài đặt đang dùng không đổi.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+                InputSystem.settings.backgroundBehavior = background;
+            }
+        }
     }
 }
