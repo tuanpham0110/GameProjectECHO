@@ -29,9 +29,12 @@ namespace ProjectEcho
         private static Texture2D Art(ref Texture2D cache, string path) => cache != null ? cache : cache = Resources.Load<Texture2D>(path);
 
         /// <summary>Ảnh sảnh (tr. 13) phủ kín màn hình, giữ tỉ lệ; tối dần khi mở màn phụ. Không có ảnh thì dùng nền lưới.</summary>
-        private void LobbyBackdrop(float dim, bool settings = false)
+        private void LobbyBackdrop(float dim, bool settings = false, bool empty = false)
         {
-            var texture = settings ? Art(ref settingsArt, "UI/SettingsBackground") : Art(ref lobbyArt, "UI/LobbyBackground");
+            // Màn phụ có bảng lớn ở giữa (Arc, Cửa hàng, Túi đồ) dùng ảnh sảnh trống (mockup Full tr. 11) để TAY ở nền không bị bảng che
+            // nửa người; TAY hiện riêng ở khung nhân vật bên trái như mockup Cửa hàng/Túi đồ.
+            var texture = settings ? Art(ref settingsArt, "UI/SettingsBackground")
+                : empty && ArtTexture("lobby_empty") != null ? ArtTexture("lobby_empty") : Art(ref lobbyArt, "UI/LobbyBackground");
             if (texture == null)
             {
                 Backdrop();
@@ -417,7 +420,9 @@ namespace ProjectEcho
             var card = Panel(root, new Vector2(0, 0.5f), new Vector2(170, -90), new Vector2(260, 720), new Color(0.02f, 0.08f, 0.1f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.4f), 2);
             Label(card, Top, new Vector2(0, -50), new Vector2(240, 40), "TAY", 34, ink, TextAnchor.MiddleCenter, true);
             Label(card, Top, new Vector2(0, -90), new Vector2(240, 30), "Điều tra viên", 20, cyan, TextAnchor.MiddleCenter);
-            Sprite(Rect("Icon", card, Center, new Vector2(0, 20), Vector2.one * 120), UiArt.Icon("hex"), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
+            // TAY trang phục mặc định đứng trên bệ (cắt từ ảnh sảnh) thay cho biểu tượng; thiếu ảnh thì giữ biểu tượng cũ.
+            if (ArtImage(card, "tay_stage", Center, new Vector2(0, -10), new Vector2(236, 440), Color.white, true) == null)
+                Sprite(Rect("Icon", card, Center, new Vector2(0, 20), Vector2.one * 120), UiArt.Icon("hex"), new Color(cyan.r, cyan.g, cyan.b, 0.6f));
             var note = Label(card, new Vector2(0.5f, 0), new Vector2(0, 110), new Vector2(230, 150), "Bộ trang phục mặc định.", 16, muted, TextAnchor.MiddleCenter);
             note.horizontalOverflow = HorizontalWrapMode.Wrap;
         }

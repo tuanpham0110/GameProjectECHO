@@ -51,8 +51,11 @@ namespace ProjectEcho
             bool lobby = visibleState == GameState.MainMenu;
             if (overHud) Image(Stretched("Shade", menuRoot), new Color(0.004f, 0.02f, 0.028f, 0.62f));
             else if (lobby || visibleState == GameState.Briefing)
-                LobbyBackdrop(lobby && overlay == Overlay.None ? 0 : visibleState == GameState.Briefing && overlay == Overlay.None ? 0.55f : 0.72f,
-                    lobby && IsSettings(overlay));
+            {
+                bool panelScreen = lobby && (overlay == Overlay.Arc || overlay == Overlay.Shop || overlay == Overlay.Bag);
+                LobbyBackdrop(lobby && overlay == Overlay.None ? 0 : visibleState == GameState.Briefing && overlay == Overlay.None ? 0.22f : panelScreen ? 0.45f : 0.72f,
+                    lobby && IsSettings(overlay), panelScreen);
+            }
             else Backdrop();
             // Nền phủ kín màn hình; nội dung dựng trong khung 1920×1080 co đều theo canvas (FitMenu).
             menu = Rect("Menu content", menuRoot, Center, Vector2.zero, DesignSize);
