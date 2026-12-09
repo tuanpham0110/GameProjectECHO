@@ -311,16 +311,16 @@ namespace ProjectEcho
             glitchNext = Random.Range(0.05f, 0.12f);
             foreach (var stripe in glitch)
             {
-                stripe.enabled = Random.value < 0.25f + level * 0.5f;
+                stripe.enabled = Random.value < 0.15f + level * 0.35f;
                 if (!stripe.enabled) continue;
                 var rect = stripe.rectTransform;
                 float y = Random.value;
                 float x = Random.Range(0, 0.55f);
                 rect.anchorMin = new Vector2(x, y);
                 rect.anchorMax = new Vector2(Mathf.Min(1, x + Random.Range(0.2f, 0.6f)), y);
-                rect.sizeDelta = new Vector2(0, Random.Range(4f, 26f));
+                rect.sizeDelta = new Vector2(0, Random.Range(3f, 14f));
                 stripe.uvRect = new Rect(Random.value, Random.value, Random.Range(2f, 6f), 0.05f);
-                stripe.color = Random.value < 0.5f ? new Color(0.3f, 1, 1, 0.35f * level) : new Color(1, 0.2f, 0.5f, 0.3f * level);
+                stripe.color = Random.value < 0.5f ? new Color(0.3f, 1, 1, 0.25f * level) : new Color(1, 0.2f, 0.5f, 0.2f * level);
             }
         }
 
@@ -788,7 +788,11 @@ namespace ProjectEcho
         }
 
         /// <summary>Độ đậm lớp nhiễu màn hình: tối đa 0,3 để không che khuất tầm nhìn.</summary>
-        public static float NoiseAlpha(float staticIntensity) => 0.3f * Mathf.Clamp01(staticIntensity);
+        /// <summary>
+        /// Độ đậm lớp nhiễu hình khi Hunter tới gần. GDD chỉ yêu cầu nhiễu âm thanh; lớp hình giữ nhẹ (tối đa 0.16) để vẫn đọc được
+        /// địa hình khi đang bị đuổi (review: 0.3 cộng sọc glitch che gần hết khung hình khi Hunter cách khoảng 4.5 m).
+        /// </summary>
+        public static float NoiseAlpha(float staticIntensity) => 0.16f * Mathf.Clamp01(staticIntensity);
 
         private static Texture2D NoiseTexture()
         {
