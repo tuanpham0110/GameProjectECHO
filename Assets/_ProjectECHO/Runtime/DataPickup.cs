@@ -31,7 +31,7 @@ namespace ProjectEcho
                 player.Level.game.Notify($"Mở {ContainerInteractable.KindName(container.kind).ToLowerInvariant()} trước.");
                 return;
             }
-            player.Level.game.Collect(dataId, EvidenceTitle, category, logSnippet);
+            player.Level.game.Collect(dataId, EvidenceTitle, category, PlayerFacing(logSnippet));
         }
 
         public static string CategoryName(MissionDataType type) => type switch
@@ -67,6 +67,13 @@ namespace ProjectEcho
         /// <summary>Q13: chưa có lore chính thức nên dùng tiêu đề và đoạn trích tạm có cấu trúc, dễ tìm để thay sau.</summary>
         public static string PlaceholderTitle(MissionDataType type, int number) => $"{CategoryTitle(type)} #{number:00}";
         public static string PlaceholderSnippet(MissionDataType type) => $"{PlaceholderTag} {CategoryPurpose(type)}";
+
+        /// <summary>
+        /// Đoạn trích đưa ra màn hình: bỏ nhãn <see cref="PlaceholderTag"/> (nhãn chỉ để tìm và thay trong dữ liệu), giữ phần mô tả
+        /// theo GDD 4.4.2. Lore riêng từng vật phẩm vẫn chờ nội dung chính thức.
+        /// </summary>
+        public static string PlayerFacing(string snippet) =>
+            string.IsNullOrEmpty(snippet) || !snippet.StartsWith(PlaceholderTag) ? snippet : snippet.Substring(PlaceholderTag.Length).TrimStart();
 
         public void SetCollected(bool value)
         {

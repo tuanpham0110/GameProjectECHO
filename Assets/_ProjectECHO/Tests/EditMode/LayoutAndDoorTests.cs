@@ -206,7 +206,11 @@ namespace ProjectEcho.Tests
                 Assert.That(DataPickup.PlaceholderSnippet(type), Does.StartWith(DataPickup.PlaceholderTag));
                 Assert.That(DataPickup.PlaceholderSnippet(type), Does.EndWith(DataPickup.CategoryPurpose(type)));
                 Assert.That(DataPickup.PlaceholderTitle(type, 3), Is.EqualTo(DataPickup.CategoryTitle(type) + " #03"));
+                // Người chơi không thấy nhãn nội bộ, chỉ thấy mô tả theo GDD 4.4.2.
+                Assert.That(DataPickup.PlayerFacing(DataPickup.PlaceholderSnippet(type)), Is.EqualTo(DataPickup.CategoryPurpose(type)));
             }
+            Assert.That(DataPickup.PlayerFacing("Nội dung chính thức"), Is.EqualTo("Nội dung chính thức"));
+            Assert.That(DataPickup.PlayerFacing(null), Is.Null);
         }
 
         [Test] public void DoorRequiresActiveInteractionAndCannotOpenWhileLocked()
