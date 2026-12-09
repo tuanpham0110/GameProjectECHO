@@ -252,9 +252,12 @@ namespace ProjectEcho
                     arcLevel = index;
                     menuDirty = true;
                 });
-                var tag = Panel(map, Center, points[i] + new Vector2(0, 66), new Vector2(150, 32), new Color(0.02f, 0.08f, 0.1f, 0.95f),
+                var tag = Panel(map, Center, points[i] + new Vector2(0, 70), new Vector2(156, 40), new Color(0.02f, 0.08f, 0.1f, 0.95f),
                     here ? cyan : new Color(0.5f, 0.6f, 0.65f, 0.4f), 4);
-                var name = Label(tag, Center, Vector2.zero, new Vector2(144, 28), info.name, 13, here ? ink : muted, TextAnchor.MiddleCenter);
+                // Inter cao dòng hơn font dựng sẵn: ô đủ cho hai dòng chữ 12–13 px.
+                var name = Label(tag, Center, Vector2.zero, new Vector2(148, 38), info.name, 13, here ? ink : muted, TextAnchor.MiddleCenter);
+                name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                name.lineSpacing = 0.9f;
                 name.resizeTextForBestFit = true;
                 name.resizeTextMinSize = 9;
                 name.resizeTextMaxSize = 13;
