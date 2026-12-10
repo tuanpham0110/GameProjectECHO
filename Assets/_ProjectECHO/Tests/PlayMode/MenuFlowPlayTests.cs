@@ -220,7 +220,7 @@ namespace ProjectEcho.Tests
             changed.master = 0.13f;
             changed.mute = true;
             changed.sensitivity = 1.7f;
-            changed.uiScale = d.uiScale == 4 ? 0 : 4;
+            changed.uiScale = d.uiScale == GameSettings.UiScales.Length - 1 ? 0 : GameSettings.UiScales.Length - 1;
             changed.brightness = 0.6f;
             changed.mode = d.mode == FullScreenMode.Windowed ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed;
             changed.quality = d.quality == 0 ? 1 : 0;
@@ -308,11 +308,11 @@ namespace ProjectEcho.Tests
             Assert.That(problems, Is.Empty, $"{screen}: phần tử tràn ngoài khung 1920×1080.");
         }
 
-        [UnityTest] public IEnumerator MenusStayInsideTheScreenAt120PercentUiScale()
+        [UnityTest] public IEnumerator MenusStayInsideTheScreenAtTheLargestUiScale()
         {
             var scaler = Object.FindFirstObjectByType<GameplayHud>().GetComponent<CanvasScaler>();
-            // Đặt thẳng tỉ lệ 120% lên CanvasScaler (không ghi PlayerPrefs của máy).
-            scaler.referenceResolution = new Vector2(1920, 1080) / GameSettings.UiScales[GameSettings.UiScales.Length - 1];
+            // Đặt thẳng mức lớn nhất lên CanvasScaler (không ghi PlayerPrefs của máy).
+            scaler.referenceResolution = new Vector2(1920, 1080) / Mathf.Max(GameSettings.UiScales);
             yield return null;
             yield return null;
             AssertInsideFrame("Sảnh");

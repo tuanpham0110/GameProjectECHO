@@ -12,7 +12,13 @@ namespace ProjectEcho
     {
         public const float MinSensitivity = 0.3f;
         public const float MaxSensitivity = 2f;
-        public static readonly float[] UiScales = { 0.8f, 0.9f, 1f, 1.1f, 1.2f };
+        /// <summary>
+        /// Kích thước giao diện theo UI Design Full tr. 38: 100%, 80%, 60%, 50% (chỉ thu nhỏ). Menu là bố cục toàn màn hình
+        /// 1920×1080 nên không thể phóng lớn hơn 100% mà không tràn; mọi mức ở đây đều thu nhỏ thật cả menu lẫn HUD.
+        /// </summary>
+        public static readonly float[] UiScales = { 1f, 0.8f, 0.6f, 0.5f };
+        /// <summary>Các mức của bản cũ (lưu theo chỉ số ở khóa "echo.uiScale"), chỉ để đọc lại tùy chọn đã lưu.</summary>
+        private static readonly float[] LegacyUiScales = { 0.8f, 0.9f, 1f, 1.1f, 1.2f };
         public static readonly FullScreenMode[] Modes = { FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen, FullScreenMode.Windowed };
         /// <summary>Mức chung cho Chất lượng bề mặt / Bóng đổ: 0 Cao, 1 Thấp, 2 Tắt (bề mặt không có mức Tắt).</summary>
         public static readonly string[] Levels = { "CAO", "THẤP", "TẮT" };
@@ -124,7 +130,7 @@ namespace ProjectEcho
             {
                 sensitivity = PlayerPrefs.GetFloat("echo.sensitivity", d.sensitivity),
                 brightness = PlayerPrefs.GetFloat("echo.brightness", d.brightness),
-                uiScale = PlayerPrefs.GetInt("echo.uiScale", d.uiScale),
+                uiScale = StoredUiScale(d.uiScale),
                 mode = (FullScreenMode)PlayerPrefs.GetInt("echo.screenMode", (int)Screen.fullScreenMode),
                 width = PlayerPrefs.GetInt("echo.width", Screen.width),
                 height = PlayerPrefs.GetInt("echo.height", Screen.height),
@@ -142,6 +148,28 @@ namespace ProjectEcho
             ApplyAudio(current);
         }
 
+        /// <summary>Đọc kích thước giao diện đã lưu: khóa mới lưu phần trăm; khóa cũ (chỉ số theo bảng mức cũ) đổi về mức gần nhất.</summary>
+        private static int StoredUiScale(int fallback)
+        {
+            float value;
+            if (PlayerPrefs.HasKey("echo.uiScalePercent")) value = PlayerPrefs.GetInt("echo.uiScalePercent") / 100f;
+            else if (PlayerPrefs.HasKey("echo.uiScale")) value = LegacyUiScales[Mathf.Clamp(PlayerPrefs.GetInt("echo.uiScale"), 0, LegacyUiScales.Length - 1)];
+            else return fallback;
+            return NearestUiScale(value);
+        }
+
+        /// <summary>Chỉ số mức gần nhất với <paramref name="value"/>; cách đều thì chọn mức lớn hơn.</summary>
+        public static int NearestUiScale(float value)
+        {
+            int best = 0;
+            for (int i = 1; i < UiScales.Length; i++)
+            {
+                float d = Mathf.Abs(UiScales[i] - value), b = Mathf.Abs(UiScales[best] - value);
+                if (d < b - 0.0001f || (Mathf.Abs(d - b) <= 0.0001f && UiScales[i] > UiScales[best])) best = i;
+            }
+            return best;
+        }
+
         /// <summary>Áp dụng chế độ màn hình đã lưu khi khởi động (chỉ khi người chơi từng bấm Áp dụng).</summary>
         public static void ApplyStoredScreen()
         {
@@ -156,7 +184,7 @@ namespace ProjectEcho
             current = Clamp(values);
             PlayerPrefs.SetFloat("echo.sensitivity", current.sensitivity);
             PlayerPrefs.SetFloat("echo.brightness", current.brightness);
-            PlayerPrefs.SetInt("echo.uiScale", current.uiScale);
+            PlayerPrefs.SetInt("echo.uiScalePercent", Mathf.RoundToInt(UiScales[current.uiScale] * 100));
             PlayerPrefs.SetInt("echo.screenMode", (int)current.mode);
             PlayerPrefs.SetInt("echo.width", current.width);
             PlayerPrefs.SetInt("echo.height", current.height);

@@ -91,16 +91,17 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// Hệ số co khung thiết kế để vừa canvas: UI Scale lớn (120% → canvas 1600×900 ở 16:9) hoặc màn 16:10 / 21:9 làm canvas nhỏ
-        /// hơn 1920×1080 ở một chiều, khi đó menu thu nhỏ đều để không panel/nút nào ra ngoài màn hình. Không phóng to quá 100%.
+        /// Hệ số co khung thiết kế: trước hết vừa khít canvas (màn 16:10 / 21:9 làm canvas hẹp hơn 1920×1080 ở một chiều, menu thu
+        /// nhỏ đều để không panel/nút nào ra ngoài), rồi nhân với Kích thước giao diện (Full tr. 38, các mức ≤ 100%) để menu trên
+        /// màn hình nhỏ đúng theo mức đã chọn ở mọi tỉ lệ màn hình. Ở 100% không bao giờ lớn hơn cỡ vừa màn hình.
         /// </summary>
-        internal static float MenuFit(Vector2 canvas) =>
-            canvas.x <= 0 || canvas.y <= 0 ? 1 : Mathf.Min(1, canvas.x / DesignSize.x, canvas.y / DesignSize.y);
+        internal static float MenuFit(Vector2 canvas, float uiScale) =>
+            canvas.x <= 0 || canvas.y <= 0 ? 1 : Mathf.Min(canvas.x / DesignSize.x, canvas.y / DesignSize.y) * Mathf.Clamp01(uiScale);
 
         private void FitMenu()
         {
             if (menu == null) return;
-            float fit = MenuFit(menuRoot.rect.size);
+            float fit = MenuFit(menuRoot.rect.size, GameSettings.UiScale);
             if (!Mathf.Approximately(menu.localScale.x, fit)) menu.localScale = new Vector3(fit, fit, 1);
         }
 

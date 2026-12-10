@@ -130,7 +130,7 @@ namespace ProjectEcho.Tests
             var d = GameSettings.Defaults;
             var changed = new GameSettings.Values
             {
-                sensitivity = 1.7f, brightness = 0.6f, uiScale = d.uiScale == 4 ? 0 : 4,
+                sensitivity = 1.7f, brightness = 0.6f, uiScale = d.uiScale == GameSettings.UiScales.Length - 1 ? 0 : GameSettings.UiScales.Length - 1,
                 mode = d.mode == FullScreenMode.Windowed ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed,
                 width = d.width + 1, height = d.height + 1,
                 master = 0.1f, music = 0.2f, effects = 0.3f, voice = 0.4f, mute = !d.mute,
@@ -169,12 +169,37 @@ namespace ProjectEcho.Tests
                 Vector2 reference = new Vector2(1920, 1080) / uiScale;
                 float factor = Mathf.Pow(2, Mathf.Lerp(Mathf.Log(width / reference.x, 2), Mathf.Log(height / reference.y, 2), 0.5f));
                 Vector2 canvas = new Vector2(width, height) / factor;
-                float fit = GameplayHud.MenuFit(canvas);
+                float fit = GameplayHud.MenuFit(canvas, uiScale);
                 Assert.That(1920 * fit, Is.LessThanOrEqualTo(canvas.x + 0.01f), $"{width}×{height} @ {uiScale:P0}");
                 Assert.That(1080 * fit, Is.LessThanOrEqualTo(canvas.y + 0.01f), $"{width}×{height} @ {uiScale:P0}");
                 Assert.That(fit, Is.GreaterThan(0.6f), "Menu không bị thu nhỏ tới mức khó đọc.");
-                if (canvas.x >= 1920 && canvas.y >= 1080) Assert.That(fit, Is.EqualTo(1), "Đủ chỗ thì giữ nguyên cỡ thiết kế.");
+                Assert.That(fit, Is.EqualTo(Mathf.Min(canvas.x / 1920, canvas.y / 1080) * uiScale).Within(1e-4f), "Vừa canvas rồi nhân mức giao diện.");
             }
+        }
+
+        /// <summary>Mỗi mức Kích thước giao diện (Full tr. 38) làm menu trên màn hình nhỏ lại đúng tỉ lệ, không mức nào bị triệt tiêu.</summary>
+        [TestCase(1920, 1080)] [TestCase(1366, 768)] [TestCase(1440, 900)]
+        public void EveryUiScaleChangesTheMenuSizeOnScreen(int width, int height)
+        {
+            Assert.That(GameSettings.UiScales, Is.EquivalentTo(new[] { 1f, 0.8f, 0.6f, 0.5f }), "Đúng các mức của mockup tr. 38.");
+            float OnScreen(float uiScale)
+            {
+                Vector2 reference = new Vector2(1920, 1080) / uiScale;
+                float factor = Mathf.Pow(2, Mathf.Lerp(Mathf.Log(width / reference.x, 2), Mathf.Log(height / reference.y, 2), 0.5f));
+                return 1920 * GameplayHud.MenuFit(new Vector2(width, height) / factor, uiScale) * factor;
+            }
+            float full = OnScreen(1);
+            foreach (float uiScale in GameSettings.UiScales)
+                Assert.That(OnScreen(uiScale) / full, Is.EqualTo(uiScale).Within(0.01f), $"{width}×{height} @ {uiScale:P0}");
+        }
+
+        [Test] public void OldUiScaleChoicesMapToTheNearestNewLevel()
+        {
+            Assert.That(GameSettings.UiScales[GameSettings.NearestUiScale(1.2f)], Is.EqualTo(1f));
+            Assert.That(GameSettings.UiScales[GameSettings.NearestUiScale(1.1f)], Is.EqualTo(1f));
+            Assert.That(GameSettings.UiScales[GameSettings.NearestUiScale(0.9f)], Is.EqualTo(1f), "Cách đều thì giữ mức lớn hơn.");
+            Assert.That(GameSettings.UiScales[GameSettings.NearestUiScale(0.8f)], Is.EqualTo(0.8f));
+            Assert.That(GameSettings.UiScales[GameSettings.NearestUiScale(0.55f)], Is.EqualTo(0.6f));
         }
 
         // ------------------------------------------------------------------ ECHO-06: mở kỹ năng theo Arc (GDD 2.3.2, 6.6.2, 6.8.4)
