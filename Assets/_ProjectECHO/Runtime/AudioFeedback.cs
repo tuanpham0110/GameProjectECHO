@@ -20,6 +20,12 @@ namespace ProjectEcho
         [Tooltip("GDD 4.3.9: âm cơ khí lặp khi Hunter hoạt động (3D, gắn trên Hunter).")] public AudioClip hunterMechanical;
         [Tooltip("GDD 4.3.9: nhiễu âm thanh lặp, to dần khi Hunter đến gần.")] public AudioClip staticNoise;
         [Range(0, 1)] public float staticVolume = 0.35f;
+        [Tooltip("GDD 6.3.1 bước 1, 6.9.5: âm nền đô thị ở sảnh và lúc chuẩn bị; bắt đầu nhiệm vụ thì tắt dần (trạng thái ngưng đọng).")]
+        public AudioClip cityAmbience;
+        [Range(0, 1)] public float cityVolume = 0.3f;
+        [Tooltip("Số giây âm nền đô thị tắt hẳn khi bắt đầu nhiệm vụ.")] [Min(0.05f)] public float freezeFade = 1.2f;
+        /// <summary>0..1: mức âm nền đô thị hiện tại (1 ở sảnh/chuẩn bị, về 0 khi vào trạng thái ngưng đọng).</summary>
+        public float CityLevel { get; private set; }
         /// <summary>0..1: Hunter gần tới đâu (đang đuổi tối thiểu 0,6).</summary>
         public float Closeness { get; private set; }
         /// <summary>0..1: cường độ nhịp tim theo khoảng cách và cấp Hunter.</summary>
@@ -27,6 +33,7 @@ namespace ProjectEcho
         /// <summary>0..1: cường độ nhiễu màn hình / nhiễu âm.</summary>
         public float StaticIntensity { get; private set; }
         private AudioSource staticVoice;
+        private AudioSource cityVoice;
         private AudioSource mechanicalVoice;
         private AudioSource ui;
         private AudioSource hunterVoice;
@@ -57,6 +64,13 @@ namespace ProjectEcho
             staticVoice.loop = true;
             staticVoice.clip = staticNoise;
             staticVoice.volume = 0;
+            if (cityAmbience == null) cityAmbience = CityPlaceholder(6);
+            cityVoice = gameObject.AddComponent<AudioSource>();
+            cityVoice.playOnAwake = false;
+            cityVoice.spatialBlend = 0;
+            cityVoice.loop = true;
+            cityVoice.clip = cityAmbience;
+            cityVoice.volume = 0;
             if (hunterStep == null) hunterStep = Synth("Hunter step", 0.16f, t => Noise() * Envelope(t, 0.004f, 0.12f) * 0.8f + Sine(62, t) * Envelope(t, 0.002f, 0.09f));
             if (heartbeat == null) heartbeat = Synth("Heartbeat", 0.42f, t => Sine(52, t) * (Envelope(t, 0.01f, 0.1f) + 0.7f * Envelope(t - 0.2f, 0.01f, 0.12f)));
             if (alarm == null) alarm = Synth("Alarm", 0.9f, t => Square(t < 0.45f ? Mathf.Lerp(620, 900, t / 0.45f) : Mathf.Lerp(900, 620, (t - 0.45f) / 0.45f), t) * 0.35f * Envelope(t, 0.02f, 0.85f));
@@ -121,6 +135,7 @@ namespace ProjectEcho
         private void Update()
         {
             var state = game.State.Current;
+            UpdateCity(state);
             if (state != lastState)
             {
                 if (state == GameState.Captured) Play(capture, 1);
@@ -192,6 +207,47 @@ namespace ProjectEcho
             mechanicalVoice.pitch = 1 + 0.06f * (game.Mission.Threat - 1);
             if (active && !mechanicalVoice.isPlaying) mechanicalVoice.Play();
             else if (!active && mechanicalVoice.isPlaying) mechanicalVoice.Stop();
+        }
+
+        /// <summary>
+        /// GDD 6.9.5 "Trạng thái ngưng đọng: âm thanh nền đô thị bị giảm hoặc cắt": vang ở sảnh và màn chuẩn bị, tắt dần trong
+        /// <see cref="freezeFade"/> giây khi nhiệm vụ bắt đầu và im suốt lượt. Dùng thời gian thực vì lúc tạm dừng GameClock đứng yên.
+        /// </summary>
+        private void UpdateCity(GameState state)
+        {
+            if (cityVoice == null) return;
+            float target = state is GameState.MainMenu or GameState.Briefing ? 1 : 0;
+            CityLevel = Mathf.MoveTowards(CityLevel, target, Time.unscaledDeltaTime / (target > CityLevel ? 0.6f : freezeFade));
+            cityVoice.volume = Level * cityVolume * CityLevel;
+            if (CityLevel > 0 && !cityVoice.isPlaying) cityVoice.Play();
+            else if (CityLevel <= 0 && cityVoice.isPlaying) cityVoice.Stop();
+        }
+
+        /// <summary>Placeholder âm nền đô thị: tiếng ù xe cộ xa (nhiễu nâu lọc thấp) và còi xe thưa; nối vòng bằng crossfade đầu–cuối.</summary>
+        private AudioClip CityPlaceholder(float seconds)
+        {
+            int count = Mathf.CeilToInt(seconds * Rate), blend = Rate / 2;
+            var raw = new float[count + blend];
+            float brown = 0, smooth = 0;
+            var random = new System.Random(6905);
+            for (int i = 0; i < raw.Length; i++)
+            {
+                float t = (float)i / Rate;
+                brown = Mathf.Clamp(brown * 0.9995f + ((float)random.NextDouble() * 2 - 1) * 0.02f, -1, 1);
+                smooth += (brown - smooth) * 0.05f;
+                float horn = Sine(392, t) * Envelope(t - 2.1f, 0.05f, 0.5f) * 0.08f + Sine(330, t) * Envelope(t - 4.6f, 0.05f, 0.35f) * 0.06f;
+                raw[i] = smooth * 0.9f + Sine(48, t) * 0.06f * (0.7f + 0.3f * Sine(0.25f, t)) + horn;
+            }
+            var samples = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                float mix = i < blend ? (float)i / blend : 1;
+                samples[i] = Mathf.Clamp(raw[i] * mix + (i < blend ? raw[count + i] * (1 - mix) : 0), -1, 1);
+            }
+            var clip = AudioClip.Create("City ambience (placeholder)", count, 1, Rate, false);
+            clip.SetData(samples, 0);
+            synthesized.Add(clip);
+            return clip;
         }
 
         private void ResetRun()
