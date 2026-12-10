@@ -172,6 +172,13 @@ namespace ProjectEcho.Tests
                 yield return null;
                 var events = EventSystem.current;
                 Assert.That(events, Is.Not.Null);
+                // Lúc mới vào sảnh, màn tải (dựng trước các menu) phủ lên: Enter không được bấm nút "BẮT ĐẦU CHƠI" nằm phía sau.
+                var hud = Object.FindFirstObjectByType<GameplayHud>();
+                Assert.That(hud.MenusWarm, Is.False, "Lần đầu vào sảnh phải có bước dựng trước menu.");
+                yield return Press(keyboard, Key.Enter);
+                Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu), "Enter trong lúc màn tải hiện không được mở màn chuẩn bị.");
+                for (int frame = 0; frame < 120 && !hud.MenusWarm; frame++) yield return null;
+                Assert.That(hud.MenusWarm, Is.True, "Màn tải phải xong trong 120 frame.");
                 var first = events.currentSelectedGameObject;
                 Assert.That(first, Is.Not.Null, "Sảnh phải focus sẵn một nút để chơi bằng bàn phím.");
 

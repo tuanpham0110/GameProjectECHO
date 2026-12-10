@@ -167,43 +167,105 @@ namespace ProjectEcho
             RebuildMenu();
         }
 
-        private bool menusWarmed;
+        /// <summary>Các màn dựng thử lúc khởi động: (màn phụ, tab Cửa hàng, tab Túi đồ, trạng thái game).</summary>
+        private static readonly (Overlay overlay, int shopTab, int bagTab, GameState state)[] WarmPlan =
+        {
+            (Overlay.Arc, -1, -1, GameState.MainMenu), (Overlay.Shop, 1, -1, GameState.MainMenu), (Overlay.Shop, 0, -1, GameState.MainMenu),
+            (Overlay.Bag, -1, 1, GameState.MainMenu), (Overlay.Bag, -1, 0, GameState.MainMenu), (Overlay.Bag, -1, 2, GameState.MainMenu),
+            (Overlay.Audio, -1, -1, GameState.MainMenu), (Overlay.Display, -1, -1, GameState.MainMenu), (Overlay.Graphics, -1, -1, GameState.MainMenu),
+            (Overlay.Controls, -1, -1, GameState.MainMenu), (Overlay.Account, -1, -1, GameState.MainMenu), (Overlay.Quit, -1, -1, GameState.MainMenu),
+            (Overlay.Guide, -1, -1, GameState.MainMenu), (Overlay.Service, -1, -1, GameState.MainMenu),
+            // Briefing và Tạm dừng chỉ đọc luật Level và kỹ năng; màn kết quả cần kết quả thật nên không dựng thử.
+            (Overlay.None, -1, -1, GameState.Briefing), (Overlay.None, -1, -1, GameState.Paused)
+        };
+        /// <summary>-1: chưa bắt đầu; bằng độ dài WarmPlan: đã xong.</summary>
+        private int warmStep = -1;
+        private float warmStarted;
+        private RectTransform loadingScreen;
+        private RectTransform loadingFill;
         internal static double WarmMilliseconds { get; private set; }
+        internal static float WarmSeconds { get; private set; }
+        internal bool MenusWarm => warmStep >= WarmPlan.Length;
 
         /// <summary>
-        /// Lần đầu sảnh hiện (trong frame khởi động), dựng thử một lượt mọi màn phụ rồi bỏ đi: vẽ sẵn sprite UiKit, nạp ảnh,
-        /// dựng glyph font và chạy lần đầu các hàm dựng. Nhờ vậy lần mở đầu tiên Arc/Cửa hàng/Túi đồ/Cài đặt không khựng
-        /// hàng trăm ms (review 2026-12-10, R01); chi phí dồn vào lúc tải game. Trạng thái xem của sảnh được giữ nguyên.
+        /// Lần đầu ở sảnh, dựng thử từng màn phụ rồi bỏ đi (mỗi frame một màn, có màn tải với thanh tiến độ): vẽ sẵn sprite UiKit,
+        /// nạp ảnh, dựng glyph font và chạy lần đầu các hàm dựng. Nhờ vậy lần mở đầu tiên Arc/Cửa hàng/Túi đồ/Cài đặt không khựng
+        /// hàng trăm ms (review 2026-12-10, R01) và lúc khởi động không có một frame đứng hình dài (review U01). Mỗi bước tự trả
+        /// lại đúng màn đang xem trong cùng frame; người chơi rời sảnh (vào chơi, mở màn phụ, mở dropdown) thì tạm dừng.
         /// </summary>
-        private void WarmMenus()
+        private void WarmMenusStep()
         {
-            menusWarmed = true;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            var keep = (overlay, returnTo, arcIndex, arcLevel, bagItem, shopTab, shopSkill, bagTab, loreCategory, serviceTitle);
-            serviceTitle ??= "";
-            void Warm(Overlay screen)
+            if (MenusWarm) return;
+            bool idle = visibleState == GameState.MainMenu && overlay == Overlay.None && !DropdownOpen;
+            if (warmStep < 0)
             {
-                overlay = screen;
+                if (!idle) return;
+                // Frame đầu chỉ hiện màn tải để người chơi thấy game đang chuẩn bị, không phải một khung hình đứng yên.
+                warmStep = 0;
+                warmStarted = Time.realtimeSinceStartup;
+                ShowLoading(true);
+                return;
+            }
+            if (!idle)
+            {
+                ShowLoading(false);
+                return;
+            }
+            ShowLoading(true);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var step = WarmPlan[warmStep++];
+            var keep = (overlay, returnTo, arcIndex, arcLevel, bagItem, shopTab, shopSkill, bagTab, loreCategory, serviceTitle, visibleState);
+            serviceTitle ??= "";
+            if (step.state == GameState.MainMenu || game.level != null)
+            {
+                overlay = step.overlay;
+                visibleState = step.state;
+                if (step.shopTab >= 0) shopTab = step.shopTab;
+                if (step.bagTab >= 0) bagTab = step.bagTab;
                 RebuildMenu();
                 Canvas.ForceUpdateCanvases();
+                (overlay, returnTo, arcIndex, arcLevel, bagItem, shopTab, shopSkill, bagTab, loreCategory, serviceTitle, visibleState) = keep;
+                RebuildMenu();
             }
-            foreach (var screen in new[] { Overlay.Arc, Overlay.Bag, Overlay.Audio, Overlay.Display, Overlay.Graphics, Overlay.Controls,
-                         Overlay.Account, Overlay.Quit, Overlay.Guide, Overlay.Service })
-                Warm(screen);
-            for (shopTab = 0; shopTab < 2; shopTab++) Warm(Overlay.Shop);
-            for (bagTab = 0; bagTab < 3; bagTab++) if (bagTab != keep.bagTab) Warm(Overlay.Bag);
-            // Briefing và Tạm dừng chỉ đọc luật Level và kỹ năng; màn kết quả cần kết quả thật nên không dựng thử.
-            var state = visibleState;
-            foreach (var other in game.level != null ? new[] { GameState.Briefing, GameState.Paused } : new GameState[0])
+            WarmMilliseconds += clock.Elapsed.TotalMilliseconds;
+            loadingFill.anchorMax = new Vector2((float)warmStep / WarmPlan.Length, 1);
+            if (!MenusWarm) return;
+            WarmSeconds = Time.realtimeSinceStartup - warmStarted;
+            ShowLoading(false);
+            Debug.Log($"[ui] menus warmed in {WarmMilliseconds:0} ms of work over {WarmPlan.Length} frames, loading screen {WarmSeconds:0.00} s");
+        }
+
+        /// <summary>Màn tải phủ toàn màn hình (chặn chuột), nằm trên menu; nền tối, tên game và thanh tiến độ cyan.</summary>
+        private void ShowLoading(bool visible)
+        {
+            if (loadingScreen == null)
             {
-                visibleState = other;
-                Warm(Overlay.None);
+                if (!visible) return;
+                loadingScreen = Stretched("Loading", (RectTransform)transform);
+                Image(loadingScreen, new Color(0.012f, 0.035f, 0.047f, 1)).raycastTarget = true;
+                var frame = Rect("Frame", loadingScreen, Center, Vector2.zero, DesignSize);
+                Title(Label(frame, Center, new Vector2(0, 70), new Vector2(1200, 110), "PROJECT ECHO", 84, ink, TextAnchor.MiddleCenter));
+                Mono(Label(frame, Center, new Vector2(0, -26), new Vector2(900, 40), "ĐANG CHUẨN BỊ GIAO DIỆN…", 24, muted, TextAnchor.MiddleCenter));
+                var track = Rect("Progress", frame, Center, new Vector2(0, -84), new Vector2(620, 8));
+                Image(track, new Color(0.25f, 0.85f, 0.9f, 0.18f));
+                loadingFill = Stretched("Fill", track);
+                loadingFill.anchorMax = new Vector2(0, 1);
+                Image(loadingFill, cyan);
             }
-            visibleState = state;
-            (overlay, returnTo, arcIndex, arcLevel, bagItem, shopTab, shopSkill, bagTab, loreCategory, serviceTitle) = keep;
-            RebuildMenu();
-            WarmMilliseconds = clock.Elapsed.TotalMilliseconds;
-            Debug.Log($"[ui] menus warmed in {WarmMilliseconds:0} ms");
+            loadingScreen.SetAsLastSibling();
+            loadingScreen.gameObject.SetActive(visible);
+            // Chuột đã bị nền chặn; Enter (submit) và phím mũi tên thì EventSystem vẫn gửi cho nút đang chọn phía sau
+            // (BẮT ĐẦU CHƠI), nên tắt sự kiện điều hướng trong lúc màn tải hiện.
+            if (eventSystem != null) eventSystem.sendNavigationEvents = !visible;
+            if (visible) FitLoading();
+        }
+
+        private void FitLoading()
+        {
+            if (loadingScreen == null) return;
+            var frame = (RectTransform)loadingScreen.Find("Frame");
+            float fit = MenuFit(loadingScreen.rect.size, 1);
+            frame.localScale = new Vector3(fit, fit, 1);
         }
 
         /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: mở một màn sảnh để chụp ảnh kiểm tra trong bản build.</summary>
