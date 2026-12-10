@@ -40,6 +40,13 @@ namespace ProjectEcho
             return top;
         }
 
+        private void Start()
+        {
+            // Đèn phụ chỉ chiếu nhân vật, đi theo camera chính.
+            var view = Camera.main;
+            if (view != null && player != null) CharacterLight.Attach(view.transform, player, player.Level != null ? player.Level.hunter : null);
+        }
+
         private void Update()
         {
             if (!player.Level.game.CanAct) return;
