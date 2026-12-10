@@ -384,10 +384,15 @@ namespace ProjectEcho
             Place(signalMarker, signal != null ? signal.transform.position : null);
             var equipment = player.equipment;
             bool sensing = equipment.SkillActive && game.Equipped == Skill.HunterSensor;
-            hunterMarker.gameObject.SetActive(sensing && equipment.SensorLocalOffset.HasValue);
-            if (sensing && equipment.SensorLocalOffset is Vector3 local)
+            // Vị trí Hunter chỉ lấy mẫu mỗi nhịp quét (SensorPosition, điểm thế giới); mỗi frame chiếu lại điểm đó qua cùng phép
+            // đổi với Relay/cổng (tỉ lệ MinimapRange, vị trí TAY và hướng nhìn hiện tại) để chấm nằm đúng chỗ trên sơ đồ khi xoay camera.
+            Vector3? sensed = sensing ? equipment.SensorPosition : null;
+            Place(hunterMarker, sensed);
+            if (sensed is Vector3 hunterAt)
             {
-                hunterMarker.anchoredPosition = Vector2.ClampMagnitude(new Vector2(local.x, local.z) * (MinimapRadius / player.tuning.SensorRange(player.Upgraded(Skill.HunterSensor))), MinimapRadius);
+                Vector3 offset = hunterAt - player.transform.position;
+                offset.y = 0;
+                Vector3 local = Quaternion.Inverse(player.view.Heading) * offset;
                 hunterPing.color = new Color(1, 0.28f, 0.19f, Mathf.Lerp(1, 0.35f, equipment.SensorPulseAge / player.tuning.sensorInterval));
                 minimapLabel.text = $"HUNTER {local.magnitude:0.0} m · {MissionGuide.Direction(local)}";
                 minimapLabel.color = red;
