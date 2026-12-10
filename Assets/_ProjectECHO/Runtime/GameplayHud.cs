@@ -53,6 +53,12 @@ namespace ProjectEcho
         private RectTransform hunterMarker;
         private Image hunterPing;
         private Text minimapLabel;
+        /// <summary>Sơ đồ phòng/lối đi của level, dựng dần qua các frame (kể cả lúc ở sảnh) rồi xoay theo hướng nhìn.</summary>
+        private MinimapPlan plan;
+        private LevelManager planLevel;
+        private RectTransform planRect;
+        private RawImage planImage;
+        private const int PlanRowsPerFrame = 24;
         // Kỹ năng và Scanner.
         private Image skillIcon;
         private RawImage skillArt;
@@ -158,6 +164,8 @@ namespace ProjectEcho
         {
             if (noiseTexture != null) Destroy(noiseTexture);
             noiseTexture = null;
+            plan?.Release();
+            plan = null;
             GraphicsOptions.Release();
         }
 
@@ -192,6 +200,7 @@ namespace ProjectEcho
                 RebuildMenu();
             }
             WarmMenusStep();
+            StepPlan();
             FitMenu();
             if (visibleState == GameState.Briefing) UpdateBriefing();
             if (game.IsRunning) UpdateHud();
@@ -330,10 +339,41 @@ namespace ProjectEcho
             }
         }
 
+        /// <summary>Dựng tiếp sơ đồ mini-map; xong thì gắn texture, cỡ theo cùng tỉ lệ mét → điểm ảnh với các marker.</summary>
+        private void StepPlan()
+        {
+            var level = game.level;
+            if (level == null || level.player == null) return;
+            if (planLevel != level)
+            {
+                plan?.Release();
+                plan = new MinimapPlan(level);
+                planLevel = level;
+                planImage.enabled = false;
+            }
+            if (plan.Done) return;
+            plan.Step(PlanRowsPerFrame);
+            if (!plan.Done) return;
+            planImage.texture = plan.Texture;
+            planRect.sizeDelta = plan.Area.size * (MinimapRadius / MinimapRange);
+            planImage.enabled = true;
+            Debug.Log($"[ui] minimap plan {plan.Texture.width}x{plan.Texture.height} built in {plan.WorkMilliseconds:0} ms of work over {plan.Frames} frames");
+        }
+
+        internal MinimapPlan PlanForTests => plan;
+        internal RectTransform PlanRectForTests => planRect;
+
         private void UpdateMinimap(MissionStage stage, DataPickup signal)
         {
             var level = game.level;
             var player = level.player;
+            if (plan != null && plan.Done)
+            {
+                // Cùng phép đổi với Place(): điểm thế giới → (Inverse(Heading) * offset).xz, nên quay sơ đồ đúng bằng góc yaw quanh vị trí TAY.
+                planRect.pivot = plan.Normalized(player.transform.position);
+                planRect.anchoredPosition = Vector2.zero;
+                planRect.localRotation = Quaternion.Euler(0, 0, player.view.Heading.eulerAngles.y);
+            }
             Transform target = stage switch
             {
                 MissionStage.Exit => level.exit.passage != null ? level.exit.passage : level.exit.transform,
@@ -707,6 +747,14 @@ namespace ProjectEcho
             var minimap = Rect("Minimap", hud, Vector2.one, new Vector2(-146, -132), Vector2.one * 204);
             Sprite(Rect("Halo", minimap, Center, Vector2.zero, Vector2.one * 220), UiArt.Ring, new Color(cyan.r, cyan.g, cyan.b, 0.3f));
             Sprite(Stretched("Disc", minimap), UiArt.Disc, new Color(0.03f, 0.1f, 0.12f, 0.85f));
+            // Nét phòng/lối đi (mockup tr. 9), cắt tròn theo đĩa nền.
+            var clip = Rect("Plan clip", minimap, Center, Vector2.zero, Vector2.one * 198);
+            Sprite(clip, UiArt.Disc, Color.white);
+            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            planRect = Rect("Plan", clip, Center, Vector2.zero, Vector2.zero);
+            planImage = planRect.gameObject.AddComponent<RawImage>();
+            planImage.raycastTarget = false;
+            planImage.enabled = false;
             Sprite(Rect("Inner", minimap, Center, Vector2.zero, Vector2.one * 112), UiArt.Ring, new Color(cyan.r, cyan.g, cyan.b, 0.2f));
             Image(Rect("Cross H", minimap, Center, Vector2.zero, new Vector2(184, 1)), new Color(cyan.r, cyan.g, cyan.b, 0.12f));
             Image(Rect("Cross V", minimap, Center, Vector2.zero, new Vector2(1, 184)), new Color(cyan.r, cyan.g, cyan.b, 0.12f));
