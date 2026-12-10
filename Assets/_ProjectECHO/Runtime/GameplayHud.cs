@@ -292,7 +292,9 @@ namespace ProjectEcho
         {
             var hunter = game.level.hunter;
             string text = TierLabel(threat);
-            if (hunter.Current == HunterState.Chase) text = "⚠ BỊ PHÁT HIỆN  ·  " + text;
+            // Nhãn dùng SUSE Mono: font này không có "⚠" (U+26A0), lần đầu bị phát hiện Unity phải tìm font hệ thống để vẽ ký tự đó và
+            // main thread đứng 0,4–1,2 s (Font.CacheFontForText). Chỉ dùng ký tự có sẵn trong font.
+            if (hunter.Current == HunterState.Chase) text = "! BỊ PHÁT HIỆN  ·  " + text;
             else if (hunter.Current is HunterState.Stunned or HunterState.Recovery)
                 text = $"HUNTER BỊ CHOÁNG {Mathf.CeilToInt(hunter.StunRemaining)}s  ·  " + text;
             if (hunter.LuredBy != null) text = "HUNTER BỊ DECOY DỤ  ·  " + text;
