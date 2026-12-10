@@ -111,8 +111,10 @@ namespace ProjectEcho
             float lateral = IsCrouched ? tuning.crouchSpeed : tuning.strafeSpeed;
             if (IsCrouched) longitudinal = tuning.crouchSpeed;
             Vector3 horizontal = view.Heading * new Vector3(move.x * lateral, 0, move.y * longitudinal);
+            // Đứng: quay theo hướng đi (bộ clip chỉ có đi/chạy tới trước). Cúi: giữ mặt theo hướng camera để đi lùi và đi ngang
+            // dùng clip riêng (GDD 4.1.9, Docs/Design "crouch walk left/right", "di ngoi lui").
             if (horizontal.sqrMagnitude > 0.01f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(horizontal), 780 * delta);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, IsCrouched ? view.Heading : Quaternion.LookRotation(horizontal), 780 * delta);
 
             if (Grounded && !IsCrouched && input.Jump.WasPressedThisFrame() && dashRemaining <= 0)
             {

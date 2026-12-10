@@ -4,7 +4,8 @@ using UnityEngine.Rendering;
 namespace ProjectEcho
 {
     /// <summary>
-    /// Hoạt ảnh TAY bằng rig Humanoid (Art/Characters/TAY/Animations). Lớp 0: di chuyển, cúi, nhảy, đáp, đứng dậy. Lớp 1 (toàn thân)
+    /// Hoạt ảnh TAY bằng rig Humanoid (Art/Characters/TAY/Animations). Lớp 0: di chuyển, cúi (tiến/lùi/trái/phải theo MoveX, MoveZ),
+    /// nhảy, đáp, đứng dậy. Lớp 1 (toàn thân)
     /// và lớp 2 (nửa trên, mask) cùng phát cử chỉ: đứng yên thì lớp 1 thắng, đang đi thì chỉ nửa trên làm động tác để chân vẫn bước.
     /// Clip thiếu so với GDD 4.1.9 (bị bắt, nằm, nấp, ném, lướt…) không được thay bằng clip giả: bị bắt và lướt nghiêng node Visual,
     /// nấp dùng tư thế cúi. Gắn trên node "Visual" con của TAY, thay <see cref="TayAvatar"/> khi có model rig.
@@ -13,6 +14,8 @@ namespace ProjectEcho
     {
         public static readonly int SpeedId = Animator.StringToHash("Speed");
         public static readonly int CadenceId = Animator.StringToHash("Cadence");
+        /// <summary>Hướng đi khi cúi theo trục của TAY (x phải, z trước), chia cho tốc độ bàn chân clip cúi, dài tối đa 1.</summary>
+        public static readonly int MoveXId = Animator.StringToHash("MoveX"), MoveZId = Animator.StringToHash("MoveZ");
         public const int FullLayer = 1, UpperLayer = 2;
         public const string Locomotion = "Locomotion", Crouch = "Crouch", JumpAir = "JumpAir", Land = "Land", StandUp = "StandUp", Empty = "Empty", Unlock = "Unlock";
 
@@ -141,6 +144,10 @@ namespace ProjectEcho
             captured = Smooth(captured, isCaptured ? 1 : 0, 8, delta);
 
             animator.SetFloat(SpeedId, speed);
+            Vector3 local = hiding || isCaptured ? Vector3.zero : player.transform.InverseTransformDirection(velocity);
+            var direction = Vector2.ClampMagnitude(new Vector2(local.x, local.z) / crouchSpeed, 1);
+            animator.SetFloat(MoveXId, direction.x, 0.1f, delta);
+            animator.SetFloat(MoveZId, direction.y, 0.1f, delta);
             animator.SetFloat(CadenceId, Mathf.Clamp(speed / (crouched ? crouchSpeed : runSpeed), 1, cadenceLimit));
             TickBase(grounded, crouched);
             TickAction(delta);

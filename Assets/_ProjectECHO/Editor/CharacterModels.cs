@@ -97,6 +97,10 @@ namespace ProjectEcho.Editor
             new("TAY_CrouchIdle", "CrouchIdle", "crouch idle", 0, 81, true),
             new("TAY_CrouchForward", "CrouchWalk", "crouch forward", 0, 85, true),
             new("TAY_CrouchForward", "StandUp", "crouch idle to stand", 0, 29, false),
+            // Docs/Design "Tay - di ngoi lui.fbx" và "TAY - crouch (walk left +right…)": đi lùi và đi ngang khi cúi, tại chỗ, lặp.
+            new("TAY_CrouchBack", "CrouchBack", "mixamo", 0, 46, true),
+            new("TAY_CrouchStrafe", "CrouchLeft", "crouch walk left", 0, 86, true),
+            new("TAY_CrouchStrafe", "CrouchRight", "crouch walk right", 0, 94, true),
             new("TAY_PickGround", "PickLow", "pick duoi dat", 24, 156, false),
             new("TAY_PickWaist", "PickHigh", "pick ngang", 12, 70, false),
             new("TAY_DoorRelay", "OpenDoor", "open the door", 15, 75, false),
@@ -378,7 +382,7 @@ namespace ProjectEcho.Editor
             gait.crouch = FootSpeed(rig, clips["CrouchWalk"]);
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(TayControllerPath);
             if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(TayControllerPath);
-            ConfigureTayController(controller, clips, tuning, gait, UpperMask(TayUpperMaskPath, rig));
+            ConfigureTayController(controller, clips, tuning, gait, UpperMask(TayUpperMaskPath, rig), rig);
             AssetDatabase.SaveAssets();
             Debug.Log($"Project ECHO: TAY.controller — bàn chân Walk {gait.walk:0.00} m/s, Run {gait.run:0.00} m/s, Crouch {gait.crouch:0.00} m/s " +
                       $"(gameplay {tuning.forwardSpeed}/{tuning.sprintSpeed}/{tuning.crouchSpeed} m/s).");
@@ -386,14 +390,14 @@ namespace ProjectEcho.Editor
         }
 
         /// <summary>
-        /// Lớp 0: Locomotion (Idle 0 → Walk → Run theo Speed m/s), Crouch (CrouchIdle → CrouchWalk), JumpAir, Land, StandUp.
+        /// Lớp 0: Locomotion (Idle 0 → Walk → Run theo Speed m/s), Crouch (trộn 2D CrouchIdle/Walk/Back/Left/Right theo MoveX, MoveZ), JumpAir, Land, StandUp.
         /// Ngưỡng blend = tốc độ bàn chân đo được của clip nên chân không trượt; nhanh hơn Run/CrouchWalk thì <see cref="TayAnimator"/>
         /// tăng Cadence. Clip TAY đo được Walk ~0,9 m/s, Run ~2,6 m/s trong khi GDD 4.1.2 cho đi 3,5 m/s, chạy nhanh 5 m/s: ở tốc độ
         /// gameplay TAY chạy nhẹ (Run ×1,3) và chạy nhanh (Run ×1,9), Walk chỉ hiện lúc tăng/giảm tốc. Lớp 1 toàn thân và lớp 2
         /// nửa trên chứa cùng các cử chỉ.
         /// </summary>
         internal static void ConfigureTayController(AnimatorController controller, IReadOnlyDictionary<string, AnimationClip> clips,
-            PlayerTuning tuning, TayGait gait, AvatarMask upperMask)
+            PlayerTuning tuning, TayGait gait, AvatarMask upperMask, GameObject rig = null)
         {
             EnsureFloat(controller, "Speed", 0);
             EnsureFloat(controller, "Cadence", 1);
@@ -401,7 +405,6 @@ namespace ProjectEcho.Editor
             var machine = controller.layers[0].stateMachine;
             float walk = gait.walk > 0.1f ? gait.walk : tuning.forwardSpeed * 0.5f;
             float run = gait.run > walk ? gait.run : Mathf.Max(walk * 2, tuning.forwardSpeed);
-            float crouchWalk = gait.crouch > 0.1f ? gait.crouch : tuning.crouchSpeed;
 
             var locomotion = State(machine, TayAnimator.Locomotion, null, ik: true);
             Tree(controller, locomotion, "Speed",
@@ -411,10 +414,22 @@ namespace ProjectEcho.Editor
             locomotion.speedParameter = "Cadence";
             locomotion.speedParameterActive = true;
             machine.defaultState = locomotion;
+            // Cúi: giữ mặt theo camera, trộn 2D theo hướng đi (MoveX, MoveZ đã chia cho tốc độ bàn chân, nên 1 = đúng nhịp clip).
+            EnsureFloat(controller, "MoveX", 0);
+            EnsureFloat(controller, "MoveZ", 0);
+            // Clip lùi/ngang có nhịp bàn chân khác clip tới (đo: lùi ~0,45, ngang ~0,8 m/s): timeScale đưa mọi hướng về nhịp CrouchWalk.
             var crouch = State(machine, TayAnimator.Crouch, null, ik: true);
-            Tree(controller, crouch, "Speed",
-                new ChildMotion { motion = clips["CrouchIdle"], threshold = 0, timeScale = 1 },
-                new ChildMotion { motion = clips["CrouchWalk"], threshold = crouchWalk, timeScale = 1 });
+            float Pace(string name)
+            {
+                float measured = rig != null && gait.crouch > 0.1f ? FootSpeed(rig, clips[name]) : 0;
+                return measured > 0.1f ? Mathf.Clamp(gait.crouch / measured, 0.5f, 2.5f) : 1;
+            }
+            Tree2D(controller, crouch, "MoveX", "MoveZ",
+                (clips["CrouchIdle"], Vector2.zero, 1),
+                (clips["CrouchWalk"], Vector2.up, 1),
+                (clips["CrouchBack"], Vector2.down, Pace("CrouchBack")),
+                (clips["CrouchLeft"], Vector2.left, Pace("CrouchLeft")),
+                (clips["CrouchRight"], Vector2.right, Pace("CrouchRight")));
             crouch.speedParameter = "Cadence";
             crouch.speedParameterActive = true;
             // Nhảy: pha bay (0,45–1,1 s gốc) kéo theo thời gian bay thật ~0,8 s; đáp 0,6 s.
@@ -532,6 +547,24 @@ namespace ProjectEcho.Editor
             tree.blendParameter = parameter;
             tree.useAutomaticThresholds = false;
             tree.children = children;
+            EditorUtility.SetDirty(tree);
+            return tree;
+        }
+
+        private static BlendTree Tree2D(AnimatorController controller, AnimatorState state, string x, string y, params (Motion motion, Vector2 position, float timeScale)[] children)
+        {
+            var tree = state.motion as BlendTree;
+            if (tree == null)
+            {
+                tree = new BlendTree { name = state.name, hideFlags = HideFlags.HideInHierarchy };
+                AssetDatabase.AddObjectToAsset(tree, controller);
+                state.motion = tree;
+            }
+            tree.blendType = BlendTreeType.FreeformDirectional2D;
+            tree.blendParameter = x;
+            tree.blendParameterY = y;
+            tree.useAutomaticThresholds = false;
+            tree.children = children.Select(c => new ChildMotion { motion = c.motion, position = c.position, timeScale = c.timeScale }).ToArray();
             EditorUtility.SetDirty(tree);
             return tree;
         }
