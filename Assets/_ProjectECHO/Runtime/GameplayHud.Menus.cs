@@ -771,17 +771,18 @@ namespace ProjectEcho
         /// <summary>Gắn sprite UiKit theo trạng thái cho nút (SpriteSwap); hover và focus bàn phím dùng cùng sprite sáng.</summary>
         private static void Skin(Selectable button, Image target, UiKit.Style style, Vector2 size)
         {
-            target.sprite = UiKit.Get(style, size);
+            // Bốn trạng thái lấy một lần: hình gốc chỉ vẽ một lần, trạng thái khác suy ra (UiKit.GetStates).
+            var states = UiKit.GetStates(style, size);
+            target.sprite = states.normal;
             target.type = UnityEngine.UI.Image.Type.Simple;
             target.color = Color.white;
             button.targetGraphic = target;
             button.transition = Selectable.Transition.SpriteSwap;
-            var hover = UiKit.Get(style, size, UiKit.State.Hover);
             button.spriteState = new SpriteState
             {
-                highlightedSprite = hover, selectedSprite = hover,
-                pressedSprite = UiKit.Get(style, size, UiKit.State.Pressed),
-                disabledSprite = UiKit.Get(style, size, UiKit.State.Disabled)
+                highlightedSprite = states.hover, selectedSprite = states.hover,
+                pressedSprite = states.pressed,
+                disabledSprite = states.disabled
             };
         }
 

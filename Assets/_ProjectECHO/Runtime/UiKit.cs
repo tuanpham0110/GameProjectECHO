@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace ProjectEcho
@@ -9,6 +10,8 @@ namespace ProjectEcho
     /// lục giác, ô dropdown, ô vật phẩm, thanh nav. Mỗi kiểu được vẽ đúng kích thước hiển thị (không kéo giãn 9-slice nên góc
     /// vát, gradient và sọc không bị méo) và theo từng trạng thái normal/hover/pressed/disabled để dùng với SpriteSwap.
     /// Kết quả được cache theo kiểu + kích thước + trạng thái nên mở lại menu không vẽ lại.
+    /// Lần vẽ đầu cũng phải nhanh để mở menu không khựng: hình gốc vẽ một lần, trạng thái chỉ khác màu được suy ra bằng một lượt
+    /// biến màu; mỗi lớp chỉ duyệt pixel trong khung bao của hình; các hàng chia cho nhiều luồng CPU; sprite lớn vẽ ít siêu mẫu hơn.
     /// </summary>
     internal static class UiKit
     {
@@ -16,7 +19,31 @@ namespace ProjectEcho
         public enum State { Normal, Hover, Pressed, Disabled }
 
         private const float MaxScale = 1.5f;
+        /// <summary>Số pixel tối đa (đã siêu mẫu) cho một sprite: nút nhỏ vẫn vẽ 1,5×, khung lớn hạ dần về 1× (đủ nét ở 1080p).</summary>
+        private const float PixelBudget = 360_000f;
         private static readonly Dictionary<string, Sprite> Cache = new();
+
+        /// <summary>Kiểu có hình/màu riêng khi hover/nhấn; các kiểu khác chỉ đổi màu theo trạng thái nên suy ra từ hình gốc.</summary>
+        private static bool StateShaped(Style style) => style is Style.Secondary or Style.Card or Style.CardActive or Style.Frame or Style.FrameActive
+            or Style.Tab or Style.TabActive or Style.Chip or Style.Field or Style.Option or Style.OptionActive;
+
+        private static string Key(Style style, int w, int h, State state) => $"{style}:{w}x{h}:{state}";
+
+        /// <summary>Bốn sprite normal/hover/pressed/disabled cho SpriteSwap, vẽ hình gốc một lần.</summary>
+        public static (Sprite normal, Sprite hover, Sprite pressed, Sprite disabled) GetStates(Style style, Vector2 size)
+        {
+            int w = Mathf.Max(8, Mathf.RoundToInt(size.x)), h = Mathf.Max(8, Mathf.RoundToInt(size.y));
+            Painter normal = null;
+            Sprite Derived(State state)
+            {
+                string key = Key(style, w, h, state);
+                if (Cache.TryGetValue(key, out var cached) && cached != null) return cached;
+                if (StateShaped(style) && state is State.Hover or State.Pressed) return Get(style, size, state);
+                normal ??= Paint(style, w, h, State.Normal);
+                return Store(key, normal.Derive(state));
+            }
+            return (Derived(State.Normal), Derived(State.Hover), Derived(State.Pressed), Derived(State.Disabled));
+        }
 
         public static readonly Color Cyan = new(0.25f, 0.88f, 0.93f);
         public static readonly Color OrangeInk = new(0.29f, 0.16f, 0.0f);
@@ -24,13 +51,37 @@ namespace ProjectEcho
         public static Sprite Get(Style style, Vector2 size, State state = State.Normal)
         {
             int w = Mathf.Max(8, Mathf.RoundToInt(size.x)), h = Mathf.Max(8, Mathf.RoundToInt(size.y));
-            string key = $"{style}:{w}x{h}:{state}";
+            string key = Key(style, w, h, state);
             if (Cache.TryGetValue(key, out var sprite) && sprite != null) return sprite;
-            float scale = Mathf.Min(MaxScale, 2048f / w, 2048f / h);
+            if (StateShaped(style) && state is State.Hover or State.Pressed) return Store(key, Paint(style, w, h, state));
+            var painted = Paint(style, w, h, State.Normal);
+            return Store(key, state == State.Normal ? painted : painted.Derive(state));
+        }
+
+        /// <summary>Tổng thời gian vẽ (ms) và số sprite đã vẽ từ đầu phiên, để đo độ khựng khi mở menu.</summary>
+        internal static double PaintMilliseconds { get; private set; }
+        internal static int PaintCount { get; private set; }
+
+        private static Painter Paint(Style style, int w, int h, State state)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            try { return PaintNow(style, w, h, state); }
+            finally { PaintMilliseconds += watch.Elapsed.TotalMilliseconds; PaintCount++; }
+        }
+
+        private static Painter PaintNow(Style style, int w, int h, State state)
+        {
+            float scale = Mathf.Clamp(Mathf.Sqrt(PixelBudget / (w * h)), 1, MaxScale);
+            scale = Mathf.Min(scale, 2048f / w, 2048f / h);
             var p = new Painter(w, h, scale);
             Draw(p, style, w, h, state);
-            var texture = p.ToTexture(key);
-            sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * 0.5f, 100 * scale, 0, SpriteMeshType.FullRect);
+            return p;
+        }
+
+        private static Sprite Store(string key, Painter painter)
+        {
+            var texture = painter.ToTexture(key);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * 0.5f, 100 * painter.Scale, 0, SpriteMeshType.FullRect);
             sprite.name = texture.name;
             Cache[key] = sprite;
             return sprite;
@@ -87,7 +138,8 @@ namespace ProjectEcho
                 case Style.HunterBar: HunterBar(p, w, h); break;
                 case Style.Segment: p.Fill(Shape.Poly(new Vector2(h * 0.45f, 0), new Vector2(w, 0), new Vector2(w - h * 0.45f, h), new Vector2(0, h)), (_, _) => Color.white); break;
             }
-            p.Finish(state);
+            // Màu theo trạng thái áp ở Derive (normal → hover/pressed/disabled); hình riêng của hover/pressed cũng qua đây.
+            if (state is State.Hover or State.Pressed) p.Finish(state);
         }
 
         private static Color Rgb(int r, int g, int b, float a = 1) => new(r / 255f, g / 255f, b / 255f, a);
@@ -311,6 +363,8 @@ namespace ProjectEcho
             private readonly float[] offsets;
             private readonly Vector4 round;
             private readonly float radius;
+            /// <summary>Khung bao (x0, y0, x1, y1) theo pixel thiết kế.</summary>
+            public readonly Vector4 Bounds;
 
             private Shape(Vector2[] points, Vector4 round, float radius)
             {
@@ -319,6 +373,13 @@ namespace ProjectEcho
                 this.radius = radius;
                 normals = null;
                 offsets = null;
+                if (points == null) Bounds = round;
+                else
+                {
+                    Vector4 b = new(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+                    foreach (var point in points) b = new Vector4(Mathf.Min(b.x, point.x), Mathf.Min(b.y, point.y), Mathf.Max(b.z, point.x), Mathf.Max(b.w, point.y));
+                    Bounds = b;
+                }
                 if (points == null || radius < 0) return;
                 Vector2 centroid = Vector2.zero;
                 foreach (var point in points) centroid += point;
@@ -387,9 +448,13 @@ namespace ProjectEcho
         /// <summary>Bộ đệm màu (alpha thẳng) vẽ chồng từng lớp; tọa độ là pixel thiết kế, y hướng xuống.</summary>
         private sealed class Painter
         {
+            /// <summary>Lớp nhỏ hơn ngưỡng này (pixel) vẽ một luồng; lớn hơn thì chia hàng cho các luồng CPU.</summary>
+            private const int ParallelPixels = 24_000;
             private readonly int width, height;
             private readonly float scale;
             private readonly Color[] pixels;
+
+            public float Scale => scale;
 
             public Painter(float w, float h, float scale)
             {
@@ -399,52 +464,85 @@ namespace ProjectEcho
                 pixels = new Color[width * height];
             }
 
-            private void Each(Func<float, float, float> coverage, Func<float, float, Color> color)
+            private Painter(Painter source)
             {
-                for (int py = 0; py < height; py++)
-                for (int px = 0; px < width; px++)
-                {
-                    float x = (px + 0.5f) / scale, y = (py + 0.5f) / scale;
-                    float cov = coverage(x, y);
-                    if (cov <= 0) continue;
-                    int index = (height - 1 - py) * width + px;
-                    Color src = color(x, y);
-                    float a = src.a * Mathf.Clamp01(cov);
-                    Color dst = pixels[index];
-                    float outA = a + dst.a * (1 - a);
-                    if (outA <= 0) continue;
-                    pixels[index] = new Color(
-                        (src.r * a + dst.r * dst.a * (1 - a)) / outA,
-                        (src.g * a + dst.g * dst.a * (1 - a)) / outA,
-                        (src.b * a + dst.b * dst.a * (1 - a)) / outA, outA);
-                }
+                scale = source.scale;
+                width = source.width;
+                height = source.height;
+                pixels = (Color[])source.pixels.Clone();
             }
+
+            /// <summary>
+            /// Vẽ một lớp trong khung bao (pixel thiết kế, đã nới theo viền/quầng). Pixel ngoài khung chắc chắn không bị phủ nên bỏ qua.
+            /// Mỗi hàng chỉ ghi pixel của chính nó nên các hàng vẽ song song an toàn (hàm phủ/màu chỉ đọc dữ liệu).
+            /// </summary>
+            private void Each(Vector4 bounds, Func<float, float, float> coverage, Func<float, float, Color> color)
+            {
+                int px0 = Mathf.Clamp(Mathf.FloorToInt(bounds.x * scale) - 1, 0, width), px1 = Mathf.Clamp(Mathf.CeilToInt(bounds.z * scale) + 1, 0, width);
+                int py0 = Mathf.Clamp(Mathf.FloorToInt(bounds.y * scale) - 1, 0, height), py1 = Mathf.Clamp(Mathf.CeilToInt(bounds.w * scale) + 1, 0, height);
+                if (px1 <= px0 || py1 <= py0) return;
+                void Row(int py)
+                {
+                    float y = (py + 0.5f) / scale;
+                    int row = (height - 1 - py) * width;
+                    for (int px = px0; px < px1; px++)
+                    {
+                        float x = (px + 0.5f) / scale;
+                        float cov = coverage(x, y);
+                        if (cov <= 0) continue;
+                        int index = row + px;
+                        Color src = color(x, y);
+                        float a = src.a * Mathf.Clamp01(cov);
+                        Color dst = pixels[index];
+                        float outA = a + dst.a * (1 - a);
+                        if (outA <= 0) continue;
+                        pixels[index] = new Color(
+                            (src.r * a + dst.r * dst.a * (1 - a)) / outA,
+                            (src.g * a + dst.g * dst.a * (1 - a)) / outA,
+                            (src.b * a + dst.b * dst.a * (1 - a)) / outA, outA);
+                    }
+                }
+                if ((px1 - px0) * (py1 - py0) < ParallelPixels)
+                    for (int py = py0; py < py1; py++) Row(py);
+                else Parallel.For(py0, py1, Row);
+            }
+
+            private static Vector4 Grow(Vector4 b, float m) => new(b.x - m, b.y - m, b.z + m, b.w + m);
 
             private float Cover(float d) => 0.5f - d * scale;
 
-            public void Fill(Shape shape, Func<float, float, Color> color) => Each((x, y) => Cover(shape.Distance(x, y)), color);
+            public void Fill(Shape shape, Func<float, float, Color> color) => Each(Grow(shape.Bounds, 1), (x, y) => Cover(shape.Distance(x, y)), color);
 
             public void Stroke(Shape shape, float stroke, Color color) =>
-                Each((x, y) => Cover(Mathf.Abs(shape.Distance(x, y) + stroke * 0.5f) - stroke * 0.5f), (_, _) => color);
+                Each(Grow(shape.Bounds, 1), (x, y) => Cover(Mathf.Abs(shape.Distance(x, y) + stroke * 0.5f) - stroke * 0.5f), (_, _) => color);
 
-            public void InnerGlow(Shape shape, float radius, Color color) => Each((x, y) =>
+            public void InnerGlow(Shape shape, float radius, Color color) => Each(Grow(shape.Bounds, 1), (x, y) =>
             {
                 float d = shape.Distance(x, y);
                 return d > 0 ? 0 : Mathf.Min(Cover(d), Mathf.Pow(Mathf.Clamp01(1 + d / radius), 2.2f));
             }, (_, _) => color);
 
-            public void OuterGlow(Shape shape, float radius, Color color) => Each((x, y) =>
+            public void OuterGlow(Shape shape, float radius, Color color) => Each(Grow(shape.Bounds, radius + 1), (x, y) =>
             {
                 float d = shape.Distance(x, y);
                 return d <= 0 ? 0 : Mathf.Pow(Mathf.Clamp01(1 - d / radius), 2f);
             }, (_, _) => color);
 
-            public void Segment(Vector2 a, Vector2 b, float stroke, Color color) => Each((x, y) =>
+            public void Segment(Vector2 a, Vector2 b, float stroke, Color color) => Each(
+                Grow(new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)), stroke + 1), (x, y) =>
             {
                 Vector2 p = new(x, y), ab = b - a;
                 float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
                 return Cover((p - (a + ab * t)).magnitude - stroke * 0.5f);
             }, (_, _) => color);
+
+            /// <summary>Bản sao đã biến màu theo trạng thái (hình gốc giữ nguyên để suy ra các trạng thái khác).</summary>
+            public Painter Derive(State state)
+            {
+                var copy = new Painter(this);
+                copy.Finish(state);
+                return copy;
+            }
 
             /// <summary>Biến đổi màu theo trạng thái: hover sáng hơn, pressed tối hơn, disabled mất màu và mờ.</summary>
             public void Finish(State state)
