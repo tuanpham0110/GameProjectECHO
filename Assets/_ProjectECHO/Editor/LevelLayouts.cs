@@ -97,9 +97,11 @@ namespace ProjectEcho.Editor
 
             // Mọi ô cửa trong FBX đều có cánh đang đóng: 2 cửa đơn "Door handle"
             // và 12 cửa đôi ghép từ cặp mesh "Cube.0xx" 0,79 m. Ba cửa bắt đầu đóng để tạo điểm nghẽn quanh phòng họp và phòng server.
+            // GDD 6.2.1 (Puzzle/Interaction Area) và 4.5.3: cửa phụ phòng họp là lối duy nhất vào phòng có Research File (−9,5; 7,4),
+            // phía sau không có waypoint Hunter, Relay hay Exit, nên khóa cửa này (giữ F mở khóa) chỉ chặn đường tới một Data.
             layout.doors = new[]
             {
-                Door("Meeting Room Side Door", -2.16f, -0.75f, false, false, "Door handle.002"),
+                Locked(Door("Meeting Room Side Door", -2.16f, -0.75f, false, false, "Door handle.002")),
                 Door("Server Room North Door", 20.34f, -8.63f, true, false, "Door handle.004"),
                 Door("Server Room West Door", 16.27f, -10.91f, false, false, "Cube.007", "Cube.008"),
                 Door("Meeting Room Door", -9.28f, -3.72f, true, true, "Cube.003", "Cube.004"),
@@ -114,6 +116,12 @@ namespace ProjectEcho.Editor
                 Door("Technical Room Door", 12.925f, -43.4f, false, true, "Cube.041", "Cube.042"),
                 Door("Generator Room Door", 12.925f, -51.86f, false, true, "Cube.043", "Cube.044")
             };
+        }
+
+        private static LevelLayout.DoorPoint Locked(LevelLayout.DoorPoint door)
+        {
+            door.locked = true;
+            return door;
         }
 
         /// <summary>Kích thước để trống: công cụ đo từ bounds các cánh cửa khi dựng scene.</summary>
