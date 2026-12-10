@@ -233,9 +233,9 @@ namespace ProjectEcho
         {
             int Over(float ms) => run.Count(f => f.total > ms);
             report.AppendLine(string.Format(Invariant,
-                "- {0} khung trong {1:0} s; khung > 25 ms: {2}, > 33 ms: {3}, > 50 ms: {4}; p99 {5:0.0} ms. Quãng đường {6:0} m, tới {7}/{8} điểm, Hunter đuổi {9} lần, bị bắt {10} lần, mở {11} cửa.",
+                "- {0} khung trong {1:0} s; khung > 25 ms: {2}, > 33 ms: {3}, > 50 ms: {4}; p99 {5:0.0} ms. Quãng đường {6:0} m, tới {7}/{8} điểm, Hunter đuổi {9} lần, bị bắt {10} lần, mở {11} cửa, mở khóa {12} cửa.",
                 run.Count, run.Sum(f => f.total) / 1000, Over(25), Over(33.3f), Over(50), Percentile(run.Select(f => f.total), 0.99f),
-                stats.distance, Mathf.Min(stats.waypoint - 1, points - 1), points - 1, stats.chases, captures, stats.doors));
+                stats.distance, Mathf.Min(stats.waypoint - 1, points - 1), points - 1, stats.chases, captures, stats.doors, stats.unlocked));
             var worst = run.OrderByDescending(f => f.total).Take(5)
                 .Select(f => string.Format(Invariant, "{0:0.0} ms (main {1:0.0}, render {2:0.0}, GPU {3:0.0})", f.total, f.main, f.render, f.gpu));
             report.AppendLine("- 5 khung nặng nhất: " + string.Join("; ", worst) + ".");
@@ -245,9 +245,9 @@ namespace ProjectEcho
 
         private sealed class RouteStats
         {
-            public int waypoint = 1, chases, doors, touches, skipped;
+            public int waypoint = 1, chases, doors, touches, skipped, unlocked;
             public bool touching;
-            public float distance, repath, noise, signal, legTime;
+            public float distance, repath, noise, signal, legTime, unlock;
             public Vector3[] corners;
             public int corner;
             public Vector3 last;
@@ -277,6 +277,21 @@ namespace ProjectEcho
                 s.corners = null;
                 return;
             }
+            foreach (var target in level.interactions)
+                if (target is OfficeDoor locked && locked.locked && !locked.IsOpen && locked.unlockSeconds > 0 && Flat(locked.transform.position - feet) < 1.6f)
+                {
+                    // GDD 4.5.3: đứng giữ F đủ thời gian mở khóa như người chơi (đèn vàng), rồi cửa mở khóa và mở.
+                    if (s.unlock <= 0) locked.HoldChanged(player, true, false);
+                    s.unlock += delta;
+                    if (s.unlock >= locked.unlockSeconds)
+                    {
+                        locked.Interact(player);
+                        s.unlock = 0;
+                        s.unlocked++;
+                        s.corners = null;
+                    }
+                    return;
+                }
             s.repath -= delta;
             if (s.corners == null || s.repath <= 0)
             {
@@ -285,7 +300,7 @@ namespace ProjectEcho
                 if (NavMesh.SamplePosition(feet, out var a, 1.5f, NavMesh.AllAreas) && NavMesh.SamplePosition(goal, out var b, 2, NavMesh.AllAreas) &&
                     NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path) && path.corners.Length > 1)
                 {
-                    s.corners = path.corners;
+                    s.corners = path.status == NavMeshPathStatus.PathPartial ? ToLockedDoor(level, a.position, b.position) ?? path.corners : path.corners;
                     s.corner = 1;
                 }
                 else s.corners = new[] { feet, goal };
@@ -509,6 +524,27 @@ namespace ProjectEcho
         }
 
         private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+        /// <summary>Cửa khóa khắc NavMesh nên đường tới đích sau cửa chỉ là đường dở: đi tới trước cửa khóa gần đích nhất để mở khóa.</summary>
+        private static Vector3[] ToLockedDoor(LevelManager level, Vector3 from, Vector3 goal)
+        {
+            var door = level.interactions.OfType<OfficeDoor>().Where(d => d.locked && !d.IsOpen)
+                .OrderBy(d => Flat(d.transform.position - goal)).FirstOrDefault();
+            if (door == null) return null;
+            Vector3[] best = null;
+            float shortest = float.MaxValue;
+            var path = new NavMeshPath();
+            var t = door.transform;
+            foreach (var side in new[] { t.forward, -t.forward, t.right, -t.right })
+            {
+                if (!NavMesh.SamplePosition(t.position + side * 1.1f, out var hit, 0.6f, NavMesh.AllAreas) ||
+                    !NavMesh.CalculatePath(from, hit.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete || path.corners.Length < 2) continue;
+                float length = 0;
+                for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                if (length < shortest) (shortest, best) = (length, path.corners);
+            }
+            return best;
+        }
 
         private static string Heading(float yaw) => new[] { "Bắc", "Đông bắc", "Đông", "Đông nam", "Nam", "Tây nam", "Tây", "Tây bắc" }
             [Mathf.RoundToInt(yaw / 45) % 8];
