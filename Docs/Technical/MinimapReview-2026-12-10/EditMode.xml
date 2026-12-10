@@ -1,0 +1,691 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="101" result="Passed" total="101" passed="101" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:06Z" duration="3.1342013">
+  <test-suite type="TestSuite" id="1000" name="ProjectECHO" fullname="ProjectECHO" runstate="Runnable" testcasecount="101" result="Passed" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:06Z" duration="3.134201" total="101" passed="101" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1121" name="Echo.EditMode.Tests.dll" fullname="D:/Game lỏ bà Yến/Project/ProjectECHO/Library/ScriptAssemblies/Echo.EditMode.Tests.dll" runstate="Runnable" testcasecount="101" result="Passed" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:06Z" duration="3.120443" total="101" passed="101" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="28844" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1122" name="ProjectEcho" fullname="ProjectEcho" runstate="Runnable" testcasecount="101" result="Passed" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:06Z" duration="3.117839" total="101" passed="101" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1123" name="Tests" fullname="ProjectEcho.Tests" runstate="Runnable" testcasecount="101" result="Passed" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:06Z" duration="3.115554" total="101" passed="101" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="LayoutAndDoorTests" fullname="ProjectEcho.Tests.LayoutAndDoorTests" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" testcasecount="21" result="Passed" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:05Z" duration="2.275996" total="21" passed="21" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1020" name="AuthoredScenesHaveRequiredReferencesAndReachableObjectives" fullname="ProjectEcho.Tests.LayoutAndDoorTests.AuthoredScenesHaveRequiredReferencesAndReachableObjectives" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:04Z" duration="1.521133" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1018" name="AuthoredScenesHaveRequiredReferencesAndReachableObjectives(&quot;Assets/_ProjectECHO/Scenes/Office_Level01.unity&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.AuthoredScenesHaveRequiredReferencesAndReachableObjectives(&quot;Assets/_ProjectECHO/Scenes/Office_Level01.unity&quot;)" methodname="AuthoredScenesHaveRequiredReferencesAndReachableObjectives" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="2046016284" result="Passed" start-time="2026-12-10 15:12:03Z" end-time="2026-12-10 15:12:04Z" duration="1.490011" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="AuthoredScenesHaveRequiredReferencesAndReachableObjectives(&quot;Assets/_ProjectECHO/Scenes/Sandbox/Blockout_Sandbox.unity&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.AuthoredScenesHaveRequiredReferencesAndReachableObjectives(&quot;Assets/_ProjectECHO/Scenes/Sandbox/Blockout_Sandbox.unity&quot;)" methodname="AuthoredScenesHaveRequiredReferencesAndReachableObjectives" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="729626602" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.021818" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1017" name="CharacterPrefabsUseTheAuthoredFbxAndHunterAnimation" fullname="ProjectEcho.Tests.LayoutAndDoorTests.CharacterPrefabsUseTheAuthoredFbxAndHunterAnimation" methodname="CharacterPrefabsUseTheAuthoredFbxAndHunterAnimation" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1580727633" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.012810" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="DoorRequiresActiveInteractionAndCannotOpenWhileLocked" fullname="ProjectEcho.Tests.LayoutAndDoorTests.DoorRequiresActiveInteractionAndCannotOpenWhileLocked" methodname="DoorRequiresActiveInteractionAndCannotOpenWhileLocked" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="415048548" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.003788" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1016" name="GeneratedSignalMaterialsKeepEmissionEnabled" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.030659" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1005" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Data cartridge&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Data cartridge&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1056389938" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.017421" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Data signal&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Data signal&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="150098964" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000870" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Relay screen&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Relay screen&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1611918686" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000781" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Hunter visor&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Hunter visor&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="462202353" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000453" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Open gate&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Open gate&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1784677048" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000761" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Locked gate&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Locked gate&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="190670679" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000614" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Sensor&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Sensor&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1624972264" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000442" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1012" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Emp pickup&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Emp pickup&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="690572488" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000691" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Stun pickup&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Stun pickup&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="918074389" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000622" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1014" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Hide marker&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Hide marker&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="650388992" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000491" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Floor marking&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.GeneratedSignalMaterialsKeepEmissionEnabled(&quot;Floor marking&quot;)" methodname="GeneratedSignalMaterialsKeepEmissionEnabled" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1371317607" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:04Z" duration="0.000693" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1004" name="HunterControllerRepairPreservesGuidReferencesAndIsRepeatable" fullname="ProjectEcho.Tests.LayoutAndDoorTests.HunterControllerRepairPreservesGuidReferencesAndIsRepeatable" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:05Z" duration="0.658906" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1002" name="HunterControllerRepairPreservesGuidReferencesAndIsRepeatable(False)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.HunterControllerRepairPreservesGuidReferencesAndIsRepeatable(False)" methodname="HunterControllerRepairPreservesGuidReferencesAndIsRepeatable" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1812599252" result="Passed" start-time="2026-12-10 15:12:04Z" end-time="2026-12-10 15:12:05Z" duration="0.421897" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="HunterControllerRepairPreservesGuidReferencesAndIsRepeatable(True)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.HunterControllerRepairPreservesGuidReferencesAndIsRepeatable(True)" methodname="HunterControllerRepairPreservesGuidReferencesAndIsRepeatable" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="543832550" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.191040" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[BlendTree "Broken" in state "Locomotion" in Controller "__EchoControllerTest-684fc1fdeb98425489387a4eaf9d83cc" uses parameter "Wrong" which does not exist.
+]]></output>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1023" name="LayoutMissionDataCoversAllFiveCategoriesWithLore" fullname="ProjectEcho.Tests.LayoutAndDoorTests.LayoutMissionDataCoversAllFiveCategoriesWithLore" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.024532" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1021" name="LayoutMissionDataCoversAllFiveCategoriesWithLore(&quot;Office_Level01_Layout&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.LayoutMissionDataCoversAllFiveCategoriesWithLore(&quot;Office_Level01_Layout&quot;)" methodname="LayoutMissionDataCoversAllFiveCategoriesWithLore" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="508905938" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.007226" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="LayoutMissionDataCoversAllFiveCategoriesWithLore(&quot;Blockout_Sandbox_Layout&quot;)" fullname="ProjectEcho.Tests.LayoutAndDoorTests.LayoutMissionDataCoversAllFiveCategoriesWithLore(&quot;Blockout_Sandbox_Layout&quot;)" methodname="LayoutMissionDataCoversAllFiveCategoriesWithLore" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="2124830624" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000846" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1024" name="PlaceholderLoreUsesTheGddPurposeOfEachCategory" fullname="ProjectEcho.Tests.LayoutAndDoorTests.PlaceholderLoreUsesTheGddPurposeOfEachCategory" methodname="PlaceholderLoreUsesTheGddPurposeOfEachCategory" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="2100608172" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002975" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1026" name="SightRespectsFovAndSolidObstruction" fullname="ProjectEcho.Tests.LayoutAndDoorTests.SightRespectsFovAndSolidObstruction" methodname="SightRespectsFovAndSolidObstruction" classname="ProjectEcho.Tests.LayoutAndDoorTests" runstate="Runnable" seed="1166325515" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.003542" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1027" name="MissionTests" fullname="ProjectEcho.Tests.MissionTests" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="48" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.067733" total="48" passed="48" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1071" name="CampaignHasFiveGddArcsWithOfficeAsArcOneLevelThree" fullname="ProjectEcho.Tests.MissionTests.CampaignHasFiveGddArcsWithOfficeAsArcOneLevelThree" methodname="CampaignHasFiveGddArcsWithOfficeAsArcOneLevelThree" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="794265832" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.003786" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1043" name="CaptureCancelsTransmissionAndRecalculatesThreat" fullname="ProjectEcho.Tests.MissionTests.CaptureCancelsTransmissionAndRecalculatesThreat" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.003417" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1041" name="CaptureCancelsTransmissionAndRecalculatesThreat(False,4,2)" fullname="ProjectEcho.Tests.MissionTests.CaptureCancelsTransmissionAndRecalculatesThreat(False,4,2)" methodname="CaptureCancelsTransmissionAndRecalculatesThreat" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="759706347" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002683" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1042" name="CaptureCancelsTransmissionAndRecalculatesThreat(True,6,4)" fullname="ProjectEcho.Tests.MissionTests.CaptureCancelsTransmissionAndRecalculatesThreat(True,6,4)" methodname="CaptureCancelsTransmissionAndRecalculatesThreat" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1105700591" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000198" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1051" name="CaptureNeverLosesMoreThanOwned" fullname="ProjectEcho.Tests.MissionTests.CaptureNeverLosesMoreThanOwned" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001385" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1048" name="CaptureNeverLosesMoreThanOwned(0,0)" fullname="ProjectEcho.Tests.MissionTests.CaptureNeverLosesMoreThanOwned(0,0)" methodname="CaptureNeverLosesMoreThanOwned" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="2090611750" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000488" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1049" name="CaptureNeverLosesMoreThanOwned(1,0)" fullname="ProjectEcho.Tests.MissionTests.CaptureNeverLosesMoreThanOwned(1,0)" methodname="CaptureNeverLosesMoreThanOwned" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1741853480" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000202" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1050" name="CaptureNeverLosesMoreThanOwned(3,1)" fullname="ProjectEcho.Tests.MissionTests.CaptureNeverLosesMoreThanOwned(3,1)" methodname="CaptureNeverLosesMoreThanOwned" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1756569985" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000165" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1074" name="ClosenessAndStaticGrowAsHunterApproaches" fullname="ProjectEcho.Tests.MissionTests.ClosenessAndStaticGrowAsHunterApproaches" methodname="ClosenessAndStaticGrowAsHunterApproaches" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1855177905" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000773" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1065" name="CoinsAreBasePlusRemainingSecondsRoundedDown" fullname="ProjectEcho.Tests.MissionTests.CoinsAreBasePlusRemainingSecondsRoundedDown" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001581" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1062" name="CoinsAreBasePlusRemainingSecondsRoundedDown(359.99f,459)" fullname="ProjectEcho.Tests.MissionTests.CoinsAreBasePlusRemainingSecondsRoundedDown(359.99f,459)" methodname="CoinsAreBasePlusRemainingSecondsRoundedDown" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="657968744" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000619" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1063" name="CoinsAreBasePlusRemainingSecondsRoundedDown(0.4f,100)" fullname="ProjectEcho.Tests.MissionTests.CoinsAreBasePlusRemainingSecondsRoundedDown(0.4f,100)" methodname="CoinsAreBasePlusRemainingSecondsRoundedDown" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="900131194" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000179" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1064" name="CoinsAreBasePlusRemainingSecondsRoundedDown(720.0f,820)" fullname="ProjectEcho.Tests.MissionTests.CoinsAreBasePlusRemainingSecondsRoundedDown(720.0f,820)" methodname="CoinsAreBasePlusRemainingSecondsRoundedDown" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1446271121" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000174" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1047" name="CompletedDeliveryHonorsArmorAndConfiguredPolicy" fullname="ProjectEcho.Tests.MissionTests.CompletedDeliveryHonorsArmorAndConfiguredPolicy" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002078" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1044" name="CompletedDeliveryHonorsArmorAndConfiguredPolicy(False,True,False)" fullname="ProjectEcho.Tests.MissionTests.CompletedDeliveryHonorsArmorAndConfiguredPolicy(False,True,False)" methodname="CompletedDeliveryHonorsArmorAndConfiguredPolicy" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="496750399" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001123" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1045" name="CompletedDeliveryHonorsArmorAndConfiguredPolicy(True,True,True)" fullname="ProjectEcho.Tests.MissionTests.CompletedDeliveryHonorsArmorAndConfiguredPolicy(True,True,True)" methodname="CompletedDeliveryHonorsArmorAndConfiguredPolicy" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="228330930" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000200" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1046" name="CompletedDeliveryHonorsArmorAndConfiguredPolicy(False,False,True)" fullname="ProjectEcho.Tests.MissionTests.CompletedDeliveryHonorsArmorAndConfiguredPolicy(False,False,True)" methodname="CompletedDeliveryHonorsArmorAndConfiguredPolicy" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="942401843" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000178" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1068" name="CurrentProfileKeepsStarsAndCoins" fullname="ProjectEcho.Tests.MissionTests.CurrentProfileKeepsStarsAndCoins" methodname="CurrentProfileKeepsStarsAndCoins" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1726891766" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.012803" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1083" name="EveryHunterLevelHasADistinctHudColor" fullname="ProjectEcho.Tests.MissionTests.EveryHunterLevelHasADistinctHudColor" methodname="EveryHunterLevelHasADistinctHudColor" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1483243133" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001951" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1080" name="EvidenceCategoriesCarryLoreWithoutChangingMissionCount" fullname="ProjectEcho.Tests.MissionTests.EvidenceCategoriesCarryLoreWithoutChangingMissionCount" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002730" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1075" name="EvidenceCategoriesCarryLoreWithoutChangingMissionCount(ResearchFile,&quot;Research File&quot;)" fullname="ProjectEcho.Tests.MissionTests.EvidenceCategoriesCarryLoreWithoutChangingMissionCount(ResearchFile,&quot;Research File&quot;)" methodname="EvidenceCategoriesCarryLoreWithoutChangingMissionCount" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="579301629" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001019" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1076" name="EvidenceCategoriesCarryLoreWithoutChangingMissionCount(MemoryFragment,&quot;Memory Fragment&quot;)" fullname="ProjectEcho.Tests.MissionTests.EvidenceCategoriesCarryLoreWithoutChangingMissionCount(MemoryFragment,&quot;Memory Fragment&quot;)" methodname="EvidenceCategoriesCarryLoreWithoutChangingMissionCount" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1679875476" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000195" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1077" name="EvidenceCategoriesCarryLoreWithoutChangingMissionCount(CloneId,&quot;Clone ID&quot;)" fullname="ProjectEcho.Tests.MissionTests.EvidenceCategoriesCarryLoreWithoutChangingMissionCount(CloneId,&quot;Clone ID&quot;)" methodname="EvidenceCategoriesCarryLoreWithoutChangingMissionCount" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="620304620" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000190" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1078" name="EvidenceCategoriesCarryLoreWithoutChangingMissionCount(DnaSample,&quot;DNA Sample&quot;)" fullname="ProjectEcho.Tests.MissionTests.EvidenceCategoriesCarryLoreWithoutChangingMissionCount(DnaSample,&quot;DNA Sample&quot;)" methodname="EvidenceCategoriesCarryLoreWithoutChangingMissionCount" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="649033644" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000177" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1079" name="EvidenceCategoriesCarryLoreWithoutChangingMissionCount(AccessKey,&quot;Access Key&quot;)" fullname="ProjectEcho.Tests.MissionTests.EvidenceCategoriesCarryLoreWithoutChangingMissionCount(AccessKey,&quot;Access Key&quot;)" methodname="EvidenceCategoriesCarryLoreWithoutChangingMissionCount" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="850098769" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000184" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1081" name="EvidencePersistsThroughLossWithoutDuplicatingOnRecollection" fullname="ProjectEcho.Tests.MissionTests.EvidencePersistsThroughLossWithoutDuplicatingOnRecollection" methodname="EvidencePersistsThroughLossWithoutDuplicatingOnRecollection" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1653918870" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000755" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1066" name="FailedRunEarnsNoStarsOrCoins" fullname="ProjectEcho.Tests.MissionTests.FailedRunEarnsNoStarsOrCoins" methodname="FailedRunEarnsNoStarsOrCoins" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="483574938" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000292" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1073" name="HeartbeatRisesWithProximityAndThreatLevel" fullname="ProjectEcho.Tests.MissionTests.HeartbeatRisesWithProximityAndThreatLevel" methodname="HeartbeatRisesWithProximityAndThreatLevel" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1290159841" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000822" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1052" name="HighestReachedPolicyRemainsAvailableForConflictingSpec" fullname="ProjectEcho.Tests.MissionTests.HighestReachedPolicyRemainsAvailableForConflictingSpec" methodname="HighestReachedPolicyRemainsAvailableForConflictingSpec" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="276122090" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000434" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1040" name="HunterTierMatchesSpecification" fullname="ProjectEcho.Tests.MissionTests.HunterTierMatchesSpecification" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001964" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1036" name="HunterTierMatchesSpecification(1,0.8f,90,0)" fullname="ProjectEcho.Tests.MissionTests.HunterTierMatchesSpecification(1,0.8f,90,0)" methodname="HunterTierMatchesSpecification" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="987456429" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000729" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1037" name="HunterTierMatchesSpecification(2,1,110,0)" fullname="ProjectEcho.Tests.MissionTests.HunterTierMatchesSpecification(2,1,110,0)" methodname="HunterTierMatchesSpecification" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="278329309" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000181" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1038" name="HunterTierMatchesSpecification(3,1.1f,130,15)" fullname="ProjectEcho.Tests.MissionTests.HunterTierMatchesSpecification(3,1.1f,130,15)" methodname="HunterTierMatchesSpecification" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="2005250008" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000184" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1039" name="HunterTierMatchesSpecification(4,1.2f,150,15)" fullname="ProjectEcho.Tests.MissionTests.HunterTierMatchesSpecification(4,1.2f,150,15)" methodname="HunterTierMatchesSpecification" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="343007496" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000168" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1082" name="LegacyDataPickupDefaultsRemainUsable" fullname="ProjectEcho.Tests.MissionTests.LegacyDataPickupDefaultsRemainUsable" methodname="LegacyDataPickupDefaultsRemainUsable" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="863944903" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000762" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1072" name="NextArcNeedsThreeQuartersOfThePreviousArcStars" fullname="ProjectEcho.Tests.MissionTests.NextArcNeedsThreeQuartersOfThePreviousArcStars" methodname="NextArcNeedsThreeQuartersOfThePreviousArcStars" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1902103611" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002817" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1053" name="SavedInvalidSkillIdsAreDiscarded" fullname="ProjectEcho.Tests.MissionTests.SavedInvalidSkillIdsAreDiscarded" methodname="SavedInvalidSkillIdsAreDiscarded" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="61471149" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.004301" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1061" name="StarsFollowRemainingTimeAndCaptureThresholds" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002662" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1054" name="StarsFollowRemainingTimeAndCaptureThresholds(360.0f,0,3)" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds(360.0f,0,3)" methodname="StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1949542335" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000486" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="StarsFollowRemainingTimeAndCaptureThresholds(359.9f,0,2)" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds(359.9f,0,2)" methodname="StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="247953608" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000165" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1056" name="StarsFollowRemainingTimeAndCaptureThresholds(360.0f,1,2)" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds(360.0f,1,2)" methodname="StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="417198282" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000152" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1057" name="StarsFollowRemainingTimeAndCaptureThresholds(216.0f,2,2)" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds(216.0f,2,2)" methodname="StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1417135039" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000148" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1058" name="StarsFollowRemainingTimeAndCaptureThresholds(215.9f,0,1)" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds(215.9f,0,1)" methodname="StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1681452649" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000150" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="StarsFollowRemainingTimeAndCaptureThresholds(700.0f,3,1)" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds(700.0f,3,1)" methodname="StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="91368826" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000218" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1060" name="StarsFollowRemainingTimeAndCaptureThresholds(0.0f,0,1)" fullname="ProjectEcho.Tests.MissionTests.StarsFollowRemainingTimeAndCaptureThresholds(0.0f,0,1)" methodname="StarsFollowRemainingTimeAndCaptureThresholds" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="497766635" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000150" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1035" name="ThreatUsesExactBoundaries" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002489" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1028" name="ThreatUsesExactBoundaries(0,1)" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries(0,1)" methodname="ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="284447233" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000255" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1029" name="ThreatUsesExactBoundaries(30,1)" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries(30,1)" methodname="ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="162276474" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000148" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="ThreatUsesExactBoundaries(31,2)" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries(31,2)" methodname="ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1033634527" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000147" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1031" name="ThreatUsesExactBoundaries(70,2)" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries(70,2)" methodname="ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1366759357" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000164" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1032" name="ThreatUsesExactBoundaries(71,3)" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries(71,3)" methodname="ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1791455513" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000197" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1033" name="ThreatUsesExactBoundaries(99,3)" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries(99,3)" methodname="ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="846939699" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000178" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1034" name="ThreatUsesExactBoundaries(100,4)" fullname="ProjectEcho.Tests.MissionTests.ThreatUsesExactBoundaries(100,4)" methodname="ThreatUsesExactBoundaries" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1410532740" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000177" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1070" name="UpgradedTuningFollowsGddTable" fullname="ProjectEcho.Tests.MissionTests.UpgradedTuningFollowsGddTable" methodname="UpgradedTuningFollowsGddTable" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1071317568" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001904" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1067" name="VersionOneProfileMigratesToVersionTwo" fullname="ProjectEcho.Tests.MissionTests.VersionOneProfileMigratesToVersionTwo" methodname="VersionOneProfileMigratesToVersionTwo" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="1215135022" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.007547" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1069" name="VersionTwoProfileMigratesToVersionThreeAndCleansLists" fullname="ProjectEcho.Tests.MissionTests.VersionTwoProfileMigratesToVersionThreeAndCleansLists" methodname="VersionTwoProfileMigratesToVersionThreeAndCleansLists" classname="ProjectEcho.Tests.MissionTests" runstate="Runnable" seed="2112785682" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.004778" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1084" name="RegressionTests" fullname="ProjectEcho.Tests.RegressionTests" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:06Z" duration="0.768656" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1086" name="BothProfileAndBackupCorruptStartsAFreshProfileThatCanBeSaved" fullname="ProjectEcho.Tests.RegressionTests.BothProfileAndBackupCorruptStartsAFreshProfileThatCanBeSaved" methodname="BothProfileAndBackupCorruptStartsAFreshProfileThatCanBeSaved" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="872429682" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.014655" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1119" name="ClipSignatureNoticesRootPositionAndFeetSettings" fullname="ProjectEcho.Tests.RegressionTests.ClipSignatureNoticesRootPositionAndFeetSettings" methodname="ClipSignatureNoticesRootPositionAndFeetSettings" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1755665977" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001923" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1085" name="CorruptProfileFallsBackToTheBackupAndIsKeptAsideOnNextSave" fullname="ProjectEcho.Tests.RegressionTests.CorruptProfileFallsBackToTheBackupAndIsKeptAsideOnNextSave" methodname="CorruptProfileFallsBackToTheBackupAndIsKeptAsideOnNextSave" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1999720476" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.008643" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1118" name="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius" fullname="ProjectEcho.Tests.RegressionTests.DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.005792" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1113" name="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(0.0f)" fullname="ProjectEcho.Tests.RegressionTests.DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(0.0f)" methodname="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="543601108" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.003427" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1114" name="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(37.0f)" fullname="ProjectEcho.Tests.RegressionTests.DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(37.0f)" methodname="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="844930600" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000371" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1115" name="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(90.0f)" fullname="ProjectEcho.Tests.RegressionTests.DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(90.0f)" methodname="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1142353275" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000351" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1116" name="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(145.0f)" fullname="ProjectEcho.Tests.RegressionTests.DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(145.0f)" methodname="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="112926997" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000340" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1117" name="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(270.0f)" fullname="ProjectEcho.Tests.RegressionTests.DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(270.0f)" methodname="DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1976604267" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000332" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1092" name="EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip" fullname="ProjectEcho.Tests.RegressionTests.EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.022541" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1089" name="EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip(1,&quot;{\&quot;version\&quot;:1,\&quot;completed\&quot;:[{\&quot;id\&quot;:\&quot;office-01\&quot;,\&quot;bestRemaining\&quot;:400.0}],\&quot;unlocked\&quot;:[1],\&quot;lastSkill\&quot;:1}&quot;,1,0)" fullname="ProjectEcho.Tests.RegressionTests.EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip(1,&quot;{\&quot;version\&quot;:1,\&quot;completed\&quot;:[{\&quot;id\&quot;:\&quot;office-01\&quot;,\&quot;bestRemaining\&quot;:400.0}],\&quot;unlocked\&quot;:[1],\&quot;lastSkill\&quot;:1}&quot;,1,0)" methodname="EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="378271693" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.005990" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1090" name="EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip(2,&quot;{\&quot;version\&quot;:2,\&quot;completed\&quot;:[{\&quot;id\&quot;:\&quot;office-01\&quot;,\&quot;bestRemaining\&quot;:400.0,\&quot;bestStars\&quot;:2}],\&quot;unlocked\&quot;:[1],\&quot;lastSkill\&quot;:1,\&quot;coins\&quot;:650}&quot;,2,650)" fullname="ProjectEcho.Tests.RegressionTests.EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip(2,&quot;{\&quot;version\&quot;:2,\&quot;completed\&quot;:[{\&quot;id\&quot;:\&quot;office-01\&quot;,\&quot;bestRemaining\&quot;:400.0,\&quot;bestStars\&quot;:2}],\&quot;unlocked\&quot;:[1],\&quot;lastSkill\&quot;:1,\&quot;coins\&quot;:650}&quot;,2,650)" methodname="EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="951037638" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.010288" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1091" name="EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip(3,&quot;{\&quot;version\&quot;:3,\&quot;completed\&quot;:[{\&quot;id\&quot;:\&quot;office-01\&quot;,\&quot;bestRemaining\&quot;:400.0,\&quot;bestStars\&quot;:3}],\&quot;unlocked\&quot;:[1],\&quot;lastSkill\&quot;:1,\&quot;coins\&quot;:90,\&quot;upgrades\&quot;:[1],\&quot;lore\&quot;:[\&quot;a\&quot;]}&quot;,3,90)" fullname="ProjectEcho.Tests.RegressionTests.EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip(3,&quot;{\&quot;version\&quot;:3,\&quot;completed\&quot;:[{\&quot;id\&quot;:\&quot;office-01\&quot;,\&quot;bestRemaining\&quot;:400.0,\&quot;bestStars\&quot;:3}],\&quot;unlocked\&quot;:[1],\&quot;lastSkill\&quot;:1,\&quot;coins\&quot;:90,\&quot;upgrades\&quot;:[1],\&quot;lore\&quot;:[\&quot;a\&quot;]}&quot;,3,90)" methodname="EveryProfileVersionLoadsAsCurrentAndSurvivesARoundTrip" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1486091469" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.005362" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1107" name="EveryUiScaleChangesTheMenuSizeOnScreen" fullname="ProjectEcho.Tests.RegressionTests.EveryUiScaleChangesTheMenuSizeOnScreen" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.003420" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1104" name="EveryUiScaleChangesTheMenuSizeOnScreen(1920,1080)" fullname="ProjectEcho.Tests.RegressionTests.EveryUiScaleChangesTheMenuSizeOnScreen(1920,1080)" methodname="EveryUiScaleChangesTheMenuSizeOnScreen" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1641649839" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.002270" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1105" name="EveryUiScaleChangesTheMenuSizeOnScreen(1366,768)" fullname="ProjectEcho.Tests.RegressionTests.EveryUiScaleChangesTheMenuSizeOnScreen(1366,768)" methodname="EveryUiScaleChangesTheMenuSizeOnScreen" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="283393672" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000261" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1106" name="EveryUiScaleChangesTheMenuSizeOnScreen(1440,900)" fullname="ProjectEcho.Tests.RegressionTests.EveryUiScaleChangesTheMenuSizeOnScreen(1440,900)" methodname="EveryUiScaleChangesTheMenuSizeOnScreen" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="159217919" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000243" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1103" name="MenuFrameFitsTheCanvasAtEveryUiScale" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.004163" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1094" name="MenuFrameFitsTheCanvasAtEveryUiScale(1920,1080)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(1920,1080)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1589953001" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000802" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1095" name="MenuFrameFitsTheCanvasAtEveryUiScale(1280,720)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(1280,720)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1587094628" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000298" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1096" name="MenuFrameFitsTheCanvasAtEveryUiScale(3840,2160)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(3840,2160)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1943811741" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000269" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1097" name="MenuFrameFitsTheCanvasAtEveryUiScale(1920,1200)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(1920,1200)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1323894869" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000263" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1098" name="MenuFrameFitsTheCanvasAtEveryUiScale(1680,1050)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(1680,1050)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="228873812" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000286" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1099" name="MenuFrameFitsTheCanvasAtEveryUiScale(1280,800)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(1280,800)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="190370982" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000261" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1100" name="MenuFrameFitsTheCanvasAtEveryUiScale(2560,1080)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(2560,1080)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1583384647" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000270" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1101" name="MenuFrameFitsTheCanvasAtEveryUiScale(3440,1440)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(3440,1440)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="237497112" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000261" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1102" name="MenuFrameFitsTheCanvasAtEveryUiScale(1024,768)" fullname="ProjectEcho.Tests.RegressionTests.MenuFrameFitsTheCanvasAtEveryUiScale(1024,768)" methodname="MenuFrameFitsTheCanvasAtEveryUiScale" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1837396987" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000260" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1087" name="NewerVersionProfileIsNotOverwritten" fullname="ProjectEcho.Tests.RegressionTests.NewerVersionProfileIsNotOverwritten" methodname="NewerVersionProfileIsNotOverwritten" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="619542189" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.014742" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1112" name="NextArcOpensExactlyAtThreeQuartersOfTheRealArcOneStars" fullname="ProjectEcho.Tests.RegressionTests.NextArcOpensExactlyAtThreeQuartersOfTheRealArcOneStars" methodname="NextArcOpensExactlyAtThreeQuartersOfTheRealArcOneStars" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1592879791" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.003335" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1110" name="OfficeAsArcOneLevelThreeAlreadyHasBurstSprintButNotLaterSkills" fullname="ProjectEcho.Tests.RegressionTests.OfficeAsArcOneLevelThreeAlreadyHasBurstSprintButNotLaterSkills" methodname="OfficeAsArcOneLevelThreeAlreadyHasBurstSprintButNotLaterSkills" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1480109488" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.001486" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1108" name="OldUiScaleChoicesMapToTheNearestNewLevel" fullname="ProjectEcho.Tests.RegressionTests.OldUiScaleChoicesMapToTheNearestNewLevel" methodname="OldUiScaleChoicesMapToTheNearestNewLevel" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="219557693" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000571" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1093" name="ResetSectionRestoresOnlyTheFieldsOfThatTab" fullname="ProjectEcho.Tests.RegressionTests.ResetSectionRestoresOnlyTheFieldsOfThatTab" methodname="ResetSectionRestoresOnlyTheFieldsOfThatTab" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="767297776" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.006943" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1111" name="ShippedTuningAssetHasTheUpgradeTableAndTheScreensShowIt" fullname="ProjectEcho.Tests.RegressionTests.ShippedTuningAssetHasTheUpgradeTableAndTheScreensShowIt" methodname="ShippedTuningAssetHasTheUpgradeTableAndTheScreensShowIt" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1693224611" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.006420" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1109" name="SkillUnlocksFollowTheArcProgressionFromOneSource" fullname="ProjectEcho.Tests.RegressionTests.SkillUnlocksFollowTheArcProgressionFromOneSource" methodname="SkillUnlocksFollowTheArcProgressionFromOneSource" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1045717795" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:05Z" duration="0.000754" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1120" name="TayClipRepairRestoresRootSettingsAndASecondRunChangesNothing" fullname="ProjectEcho.Tests.RegressionTests.TayClipRepairRestoresRootSettingsAndASecondRunChangesNothing" methodname="TayClipRepairRestoresRootSettingsAndASecondRunChangesNothing" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1508552166" result="Passed" start-time="2026-12-10 15:12:05Z" end-time="2026-12-10 15:12:06Z" duration="0.655159" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1088" name="UnwritableLocationReportsFailureWithoutLeftoversAndRecovers" fullname="ProjectEcho.Tests.RegressionTests.UnwritableLocationReportsFailureWithoutLeftoversAndRecovers" methodname="UnwritableLocationReportsFailureWithoutLeftoversAndRecovers" classname="ProjectEcho.Tests.RegressionTests" runstate="Runnable" seed="1954090587" result="Passed" start-time="2026-12-10 15:12:06Z" end-time="2026-12-10 15:12:06Z" duration="0.014439" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Project ECHO: Không ghi được hồ sơ. Cannot create 'C:\Users\DELL\AppData\Local\Temp\DefaultCompany\ProjectECHO\echo-regression-b561ca9d-ad9b-4f60-826c-507811c4482b' because a file or directory with the same name already exists.
+Project ECHO: Không ghi được hồ sơ. Access to the path 'C:\Users\DELL\AppData\Local\Temp\DefaultCompany\ProjectECHO\echo-regression-b561ca9d-ad9b-4f60-826c-507811c4482b\echo-profile.json.tmp' is denied.
+Saving results to: C:/Users/DELL/AppData/LocalLow/DefaultCompany/ProjectECHO\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

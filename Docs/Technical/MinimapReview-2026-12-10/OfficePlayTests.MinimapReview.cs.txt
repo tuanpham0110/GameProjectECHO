@@ -1,0 +1,49 @@
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace ProjectEcho.Tests
+{
+    public sealed partial class OfficePlayTests
+    {
+        [TestCase(false, 0f)]
+        [TestCase(true, 0f)]
+        [TestCase(false, 90f)]
+        [TestCase(true, 90f)]
+        public void Review_HunterPingAlignsWithSampledWorldPointOnPlan(bool upgraded, float turnAfterPulse)
+        {
+            if (upgraded) Profile.upgrades.Add(Skill.HunterSensor);
+            StartRun(Skill.HunterSensor);
+            player.Teleport(level.playerSpawn.position, Quaternion.identity);
+            Assert.That(agent.Warp(player.transform.position + Vector3.forward * 10), Is.True);
+            Invoke(player.equipment, "Activate");
+            Assert.That(player.equipment.SensorPosition.HasValue, Is.True);
+            Vector3 sampled = player.equipment.SensorPosition.Value;
+            player.view.SetYaw(turnAfterPulse);
+
+            var node = Child("Independent minimap review HUD");
+            node.SetActive(false);
+            var display = node.AddComponent<GameplayHud>();
+            display.game = game;
+            display.enabled = false;
+            node.SetActive(true);
+            for (int i = 0; i < 100; i++)
+            {
+                Invoke(display, "StepPlan");
+                if (display.PlanForTests.Done) break;
+            }
+            Assert.That(display.PlanForTests.Done, Is.True);
+            Invoke(display, "UpdateMinimap", MissionStage.Collect, null);
+            var map = display.PlanRectForTests;
+            Vector2 uv = display.PlanForTests.Normalized(sampled);
+            Vector2 local = Vector2.Scale(uv - map.pivot, map.sizeDelta);
+            Vector2 expected = map.parent.InverseTransformPoint(map.TransformPoint(local));
+            var marker = (RectTransform)typeof(GameplayHud).GetField("hunterMarker", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(display);
+            var objective = (RectTransform)typeof(GameplayHud).GetField("objectiveMarker", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(display);
+            Invoke(display, "Place", objective, (Vector3?)sampled);
+            Assert.That(Vector2.Distance(objective.anchoredPosition, expected), Is.LessThan(0.05f), "Control: the regular objective marker must align with plan geometry.");
+            TestContext.Progress.WriteLine($"upgraded={upgraded}; turn={turnAfterPulse}; expected={expected:F3}; Hunter={marker.anchoredPosition:F3}; error={Vector2.Distance(marker.anchoredPosition, expected):F3} UI units");
+            Assert.That(Vector2.Distance(marker.anchoredPosition, expected), Is.LessThan(0.05f), "Hunter ping must align with its sampled world position on the rotating map. Sampling remains once per second.");
+        }
+    }
+}
