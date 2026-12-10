@@ -1,0 +1,66 @@
+[
+  {
+    "screen": "Sảnh chính",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 6,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\demo-final-1366\\01_main_menu.png",
+    "capture_sha256": "4cd6870cd787d6a61ffb8698db1121ffaf1159c810c0db5335ed3c0b86ce2fce",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  },
+  {
+    "screen": "Chuẩn bị nhiệm vụ",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 24,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\demo-final-1366\\02_briefing.png",
+    "capture_sha256": "2c09b4e269e5c1430dab448df2db8a30d4b988c06f66d0e7eb553978b90088fd",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  },
+  {
+    "screen": "Cửa hàng – kỹ năng",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 12,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\demo-final-1366\\01_shop.png",
+    "capture_sha256": "2a75605eb9b4ed023234f93a97473307090dff6f99d2beb9fbed2dbb527180d7",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  },
+  {
+    "screen": "Túi đồ – kỹ năng",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 29,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\demo-final-1366\\01_bag.png",
+    "capture_sha256": "e914a442a675dedfb54b2b4a54dcface7b23f71d8d325da3c01dae7067e528e0",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  },
+  {
+    "screen": "Cài đặt – âm thanh",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 13,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\demo-final-1366\\01_audio.png",
+    "capture_sha256": "956ce3529dfba87239437bfd5762866adfe9341c0848e0731fae51015f95d39f",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  },
+  {
+    "screen": "Chọn Arc",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 20,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\demo-final-1366\\01_arc.png",
+    "capture_sha256": "d9857ac003d2345f70dfcf8c9064f3201e4d9fd4087ce8976da0d8bf2bff1386",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  },
+  {
+    "screen": "HUD / hình ảnh gameplay",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 9,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\demo-final-1366\\03_hud_lobby.png",
+    "capture_sha256": "1bb047a4d1806d5b33ac42e8c79446ec872f6c2dafc91b4235a385c8322000d5",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  },
+  {
+    "screen": "Kết quả hoàn thành",
+    "design_pdf": "[Game PrjE] UI Design Full.pdf",
+    "pdf_page": 27,
+    "existing_capture_source": "C:\\Users\\DELL\\AppData\\Local\\Temp\\claude\\s\\975078009225\\scratchpad\\run\\i4-1920x1080\\r13_complete.png",
+    "capture_sha256": "b0b60709bd2b43448e0e126988941af38dd4c985b9036bea7822da66e1e5e749",
+    "evidence_note": "Existing capture from previous work; independently inspected and cross-checked against current source. Not captured successfully in this review."
+  }
+]

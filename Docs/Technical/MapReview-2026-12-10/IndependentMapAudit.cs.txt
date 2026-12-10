@@ -1,0 +1,67 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+namespace ProjectEcho.Editor
+{
+    public static class IndependentMapAudit
+    {
+        public static void Run()
+        {
+            EditorSceneManager.OpenScene("Assets/_ProjectECHO/Scenes/Office_Level01.unity");
+            EditorApplication.delayCall += Capture;
+        }
+        private static void Capture()
+        {
+            string dir=Path.GetFullPath("Docs/Technical/MapReview-2026-12-10");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var log=new StringBuilder();
+                var rs=Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+                var mats=rs.SelectMany(r=>r.sharedMaterials).Where(m=>m!=null).Distinct().ToArray();
+                log.AppendLine($"MeshRenderers={rs.Length}; uniqueMaterials={mats.Length}; lightmaps={LightmapSettings.lightmaps.Length}; reflectionProbes={Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None).Length}; lightProbes={LightmapSettings.lightProbes?.count ?? 0}");
+                foreach(var m in mats.OrderBy(m=>m.name))
+                {
+                    string maps=string.Join("; ",m.GetTexturePropertyNames().Select(p=>$"{p}={m.GetTexture(p)?.name ?? "NULL"}"));
+                    string objects=string.Join(",",rs.Where(r=>r.sharedMaterials.Contains(m)).Select(r=>r.name).Distinct().Take(6));
+                    log.AppendLine($"MAT {m.name} shader={m.shader.name}; objects={objects}; {maps}");
+                }
+                foreach(var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l=>l.enabled))
+                    log.AppendLine($"LIGHT {l.name}; type={l.type}; mode={l.lightmapBakeType}; shadows={l.shadows}; intensity={l.intensity}; position={l.transform.position}");
+                File.WriteAllText(Path.Combine(dir,"scene-audit.txt"),log.ToString(),new UTF8Encoding(false));
+                var camera=Camera.main;
+                camera.aspect=16f/9;
+                camera.fieldOfView=60;
+                var points=new[] {("spawn",new Vector3(-12,1.5f,-40.3f),0f),("server",new Vector3(22.3f,1.6f,-25.6f),0f),("north",new Vector3(-9.5f,1.6f,3),0f),("corridor",new Vector3(10,1.6f,-3),0f)};
+                foreach(var (name,pos,yaw) in points)
+                {
+                    camera.transform.SetPositionAndRotation(pos,Quaternion.Euler(8,yaw,0));
+                    var target=new RenderTexture(1600,900,24,RenderTextureFormat.ARGB32);
+                    target.Create();
+                    camera.targetTexture=target;
+                    var req=new RenderPipeline.StandardRequest{destination=target};
+                    if(RenderPipeline.SupportsRenderRequest(camera,req)) RenderPipeline.SubmitRenderRequest(camera,req); else camera.Render();
+                    RenderTexture.active=target;
+                    var image=new Texture2D(1600,900,TextureFormat.RGB24,false);
+                    image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();
+                    File.WriteAllBytes(Path.Combine(dir,name+".png"),image.EncodeToPNG());
+                    log.AppendLine($"SHOT {name} camera={pos}; postProcessing={camera.GetUniversalAdditionalCameraData().renderPostProcessing}; bloom={VolumeManager.instance.stack.GetComponent<Bloom>().intensity.value}; exposure={VolumeManager.instance.stack.GetComponent<ColorAdjustments>().postExposure.value}");
+                    camera.targetTexture=null;RenderTexture.active=null;
+                    Object.DestroyImmediate(image);Object.DestroyImmediate(target);
+                }
+                log.AppendLine("AUDIT COMPLETED; scene was not saved.");
+                File.WriteAllText(Path.Combine(dir,"scene-audit.txt"),log.ToString(),new UTF8Encoding(false));
+                Debug.Log("INDEPENDENT MAP AUDIT COMPLETE: "+dir);
+                EditorApplication.Exit(0);
+            }
+            catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}
+        }
+    }
+}

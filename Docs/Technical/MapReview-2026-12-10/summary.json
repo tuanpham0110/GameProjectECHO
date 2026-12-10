@@ -1,0 +1,20 @@
+{
+  "scene": "MeshRenderers=6546; uniqueMaterials=594; lightmaps=0; reflectionProbes=0; lightProbes=0",
+  "materials_with_base_map": 11,
+  "textured_materials": [
+    "MAT Black metal.001 shader=Universal Render Pipeline/Lit",
+    "MAT Material.011 shader=Universal Render Pipeline/Lit",
+    "MAT Material.015 shader=Universal Render Pipeline/Lit",
+    "MAT material_0.001 shader=Universal Render Pipeline/Lit",
+    "MAT material_2 shader=Universal Render Pipeline/Lit",
+    "MAT material_2.002 shader=Universal Render Pipeline/Lit",
+    "MAT material_6 shader=Universal Render Pipeline/Lit",
+    "MAT material_6.002 shader=Universal Render Pipeline/Lit",
+    "MAT material_9 shader=Universal Render Pipeline/Lit",
+    "MAT material_9.002 shader=Universal Render Pipeline/Lit",
+    "MAT numbers shader=Universal Render Pipeline/Lit"
+  ],
+  "enabled_lights": 56,
+  "lights_with_shadows": 6,
+  "all_completed": "AUDIT COMPLETED; scene was not saved."
+}

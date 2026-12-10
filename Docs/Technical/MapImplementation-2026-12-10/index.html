@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project ECHO — Hoàn thiện map Office: kết quả và bằng chứng</title>
+<style>body{font:16px/1.65 system-ui,sans-serif;background:#101b25;color:#e2edf2;max-width:1180px;margin:32px auto;padding:0 22px}h1,h2,h3{line-height:1.3}h2{margin-top:40px;border-bottom:1px solid #426071;padding-bottom:10px}a{color:#7cdce9}code{color:#ffdb8c;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;margin:16px 0}th,td{border:1px solid #426071;padding:9px 11px;text-align:left;vertical-align:top}img{max-width:100%;height:auto;border:1px solid #2c4656}figure{margin:16px 0}figcaption,small{color:#a6bdc9}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.five{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.note{padding:16px 18px;background:#1b3140;border-left:4px solid #7cdce9;margin:16px 0}.warn{border-left-color:#e6b55b}.ok{color:#8ef0a8;font-weight:600}@media(max-width:800px){.pair,.five{grid-template-columns:1fr}}</style>
+<h1>Project ECHO — Hoàn thiện map Office: kết quả và bằng chứng</h1>
+<p>10/12/2026 · Unity 6000.3.29f1 · Commit <code>5307f9cb</code> (map), <code>b342a4b5</code> (loading), <code>4ff2601b</code> (HUD) trên nền <code>828b5db4</code> · Build: <code>Builds/Map-2026-12-10-final/ProjectECHO.exe</code> (dựng từ clone sạch của repository)</p>
+<p>Trả lời <a href="../MapReview-2026-12-10/index.html">MapReview-2026-12-10</a>. Hướng mỹ thuật đã được chốt như ảnh dưới; <strong>không tăng sáng toàn map</strong>. Các khu không có đèn vẫn tối hơn hẳn khu có đèn để giữ không khí lén lút.</p>
+
+<h2>1. Trạng thái</h2>
+<table>
+<tr><th>Mục</th><th>Trạng thái</th><th>Tóm tắt</th></tr>
+<tr><td>M01 · Ánh sáng</td><td class="ok">Đã xử lý</td><td>Probe GI (Adaptive Probe Volume), 51 reflection probe, đèn chính/phụ Mixed, đèn vùng FBX bake, 128 đèn dội chỉ dùng khi bake; đèn nhân vật riêng cho TAY/Hunter. <a href="#m01">§2</a></td></tr>
+<tr><td>M02 · Vật liệu</td><td class="ok">Đã xử lý</td><td>Độ kim loại/độ nhám theo loại vật liệu khi import FBX. Không thêm texture, không đổi phong cách. <a href="#m02">§3</a></td></tr>
+<tr><td>M03 · Đối tượng gameplay</td><td class="ok">Đã xử lý</td><td>Dữ liệu, vật phẩm, Relay, cổng thoát dựng lại; collider và vùng tương tác giữ nguyên. <a href="#m03">§4</a></td></tr>
+<tr><td>U01 · Startup/loading</td><td class="ok">Đã xử lý</td><td>Dựng menu qua 16 frame sau màn loading có thanh tiến độ; Enter/Space/Esc/mũi tên bị chặn khi màn loading hiện. <a href="#u01">§5</a></td></tr>
+<tr><td>Khung hình 429 ms</td><td class="ok">Đã tìm nguyên nhân và sửa</td><td>Ký tự “⚠” không có trong font SUSE Mono → Unity tìm font hệ thống lần đầu bị phát hiện. <a href="#spike">§6</a></td></tr>
+<tr><td>Build tái lập từ repository</td><td class="ok">Đạt</td><td>Clone sạch (kèm LFS) → import → build → chạy đo; dữ liệu bake và .meta đầy đủ. <a href="#repo">§7</a></td></tr>
+</table>
+
+<h2 id="m01">2. M01 · Ánh sáng</h2>
+<ul>
+<li><b>Gián tiếp theo điểm ảnh:</b> Adaptive Probe Volume (URP <code>m_LightProbeSystem: 1</code>) thay cho ambient phẳng; tường, sàn và mái lớn của FBX nhận bóng/độ dội theo vị trí thay vì một màu chung.</li>
+<li><b>Đèn có sẵn:</b> đèn rig Office chuyển Mixed (trực tiếp realtime, dội bake); 25 đèn vùng Rectangle/Disc thiết kế sẵn trong FBX được bake lại (URP realtime bỏ qua loại đèn này).</li>
+<li><b>Đèn dội chỉ để bake:</b> lưới 5 m, 128 đèn Point mờ xám-xanh sát trần trong nhà, tự căn vào giữa hai mặt tường (bản đầu đặt sát tường in đốm sáng). Không tồn tại lúc chơi.</li>
+<li><b>Phản xạ:</b> 51 reflection probe dạng hộp, đặt tự động theo phòng (raycast), 128 px HDR.</li>
+<li><b>TAY/Hunter:</b> một đèn spot mềm gắn camera, chỉ chiếu rendering layer của nhân vật (<code>CharacterLight</code>), không làm sáng map.</li>
+<li>Log bake: <a href="logs/bake.log">29 mixed, 27 mixed fill, 25 baked area, 128 baked bounce, 51 reflection probes</a>. Bake lại: menu <code>Tools/Project ECHO/Bake Office Lighting</code> (~70–90 s).</li>
+</ul>
+<p>Đo điểm ảnh sàn hành lang cùng góc: trước <code>(13, 20, 30)</code>, sau <code>(23, 29, 34)</code> — sáng hơn vừa đủ đọc sàn/tường, vẫn tối hơn nhiều so với khu có đèn.</p>
+<figure><img src="img/before-after-spawn.jpg" alt="Khu xuất phát trước và sau"><figcaption>Khu xuất phát, cùng góc camera review. Ảnh render Editor (URP StandardRequest, 1600×900, post-processing bật).</figcaption></figure>
+<figure><img src="img/before-after-spawn_side.jpg" alt="TAY góc 3/4"><figcaption>TAY góc 3/4: áo, viền vàng/cam và găng tay đọc được.</figcaption></figure>
+<figure><img src="img/before-after-south_hall.jpg" alt="Hành lang phía nam"><figcaption>Hành lang phía nam (trên tuyến tới Relay): đọc được sàn và khối tường, vẫn tối.</figcaption></figure>
+<figure><img src="img/before-after-corridor.jpg" alt="Hành lang"><figcaption>Góc “corridor” của review: vật phẩm cũ (trụ vàng) → thiết bị trên bệ chiếu.</figcaption></figure>
+<figure><img src="img/before-after-exit.jpg" alt="Cổng thoát"><figcaption>Sảnh lễ tân và cổng thoát.</figcaption></figure>
+<figure><img src="img/before-after-server.jpg" alt="Phòng server"><figcaption>Phòng server: giữ tối có chủ đích; ánh sáng nằm ở dải đèn rack và Relay.</figcaption></figure>
+<figure><img src="img/before-after-north.jpg" alt="Phòng phía bắc"><figcaption>Phòng phía bắc (góc review; vật cản sát camera là do điểm chụp cố định).</figcaption></figure>
+<div class="pair"><figure><img src="img/after-mid_room.jpg" alt="Phòng giữa"><figcaption>Phòng giữa phía nam (góc mới, tự chọn đường nhìn không bị che).</figcaption></figure><figure><img src="img/after-tech_room.jpg" alt="Phòng kỹ thuật"><figcaption>Phòng kỹ thuật (góc mới).</figcaption></figure></div>
+
+<h2 id="m02">3. M02 · Vật liệu</h2>
+<p>Thực hiện trong <code>OfficeLook.Tune</code>, gọi từ <code>AssetPostprocessor</code> của FBX Office (không sửa file FBX). Phân loại theo tên material; số liệu kiểm tra lại bằng dump material sau import.</p>
+<table><tr><th>Loại</th><th>Metallic</th><th>Smoothness</th><th>Ghi chú</th></tr>
+<tr><td>Sàn</td><td>0</td><td>0,62</td><td>màu (0,16; 0,20; 0,22), có phản chiếu nhẹ</td></tr>
+<tr><td>Tường / vách</td><td>0</td><td>0,18</td><td>nhám</td></tr>
+<tr><td>Tấm tiêu âm</td><td>0</td><td>0,06</td><td></td></tr>
+<tr><td>Thép sơn</td><td>0,35</td><td>0,62</td><td></td></tr>
+<tr><td>Sơn tĩnh điện</td><td>0,25</td><td>0,45</td><td></td></tr>
+<tr><td>Kim loại trần</td><td>0,85</td><td>0,66</td><td></td></tr>
+<tr><td>Kính</td><td>0</td><td>0,95</td><td></td></tr>
+<tr><td>Gỗ / mặt bàn</td><td>0</td><td>0,42</td><td></td></tr>
+<tr><td>Vải / ghế</td><td>0</td><td>0,06</td><td></td></tr>
+<tr><td>Cao su / cáp</td><td>0</td><td>0,22</td><td></td></tr>
+<tr><td>Màn hình (ảnh nhúng)</td><td>0</td><td>0,90</td><td>tự phát sáng theo ảnh màn hình</td></tr>
+<tr><td>Neon / vật phát sáng</td><td colspan="2">giữ nguyên</td><td>góp ánh sáng khi bake (Baked Emissive)</td></tr></table>
+
+<h2 id="m03">4. M03 · Đối tượng gameplay</h2>
+<p>Mesh vát cạnh dựng bằng code (<code>OfficeProps</code>, menu <code>Tools/Project ECHO/Upgrade Gameplay Props</code>); collider, kích thước tương tác và luật chơi giữ nguyên. Marker có chủ đích được giữ: cột sáng mờ dần của dữ liệu, bệ chiếu lục giác của vật phẩm.</p>
+<div class="five">
+<figure><img src="img/prop-pickup_emp.jpg" alt="EMP"><figcaption>EMP (cyan)</figcaption></figure>
+<figure><img src="img/prop-pickup_stun.jpg" alt="Lựu đạn choáng"><figcaption>Lựu đạn choáng (cyan)</figcaption></figure>
+<figure><img src="img/prop-pickup_decoy.jpg" alt="Decoy"><figcaption>Decoy (hồng)</figcaption></figure>
+<figure><img src="img/prop-pickup_smoke.jpg" alt="Smoke"><figcaption>Bom khói (trắng)</figcaption></figure>
+<figure><img src="img/prop-pickup_armor.jpg" alt="Giáp"><figcaption>Giáp (xanh lá)</figcaption></figure>
+</div>
+<p><small>Decoy, khói, giáp dùng chung prefab “Stun Grenade Pickup”; <code>SupportPickup</code> chỉ tô các phần tên “Accent”. Ảnh vật phẩm và Relay ở mục này render khi probe GI đang tắt trên bản sao, chỉ dùng để xem hình dạng và màu.</small></p>
+<div class="pair">
+<figure><img src="img/prop-relay-side-bug.jpg" alt="Relay lỗi"><figcaption>Lỗi đã sửa trong lượt này: mặt điều khiển của Relay xoay sai trục, thành tấm vây che mất màn hình (nhìn nghiêng).</figcaption></figure>
+<figure><img src="img/prop-relay-side.jpg" alt="Relay đã sửa"><figcaption>Sau khi sửa: mặt điều khiển ngả 25°, màn hình nằm trên mặt.</figcaption></figure>
+</div>
+<figure><img src="img/prop-relay-front.jpg" alt="Relay mặt trước"><figcaption>Relay mặt trước (Editor; trong game màn hình đổi màu theo bước nhiệm vụ).</figcaption></figure>
+<h3>Trên executable cuối (build từ clone sạch)</h3>
+<div class="pair">
+<figure><img src="img/exe-03_hud_lobby.jpg" alt="Xuất phát"><figcaption>Xuất phát, có HUD.</figcaption></figure>
+<figure><img src="img/exe-05_relay_ready.jpg" alt="Relay sẵn sàng"><figcaption>Relay ở Lockdown, màn hình xanh khi đủ dữ liệu.</figcaption></figure>
+<figure><img src="img/exe-07_data_scanned.jpg" alt="Dữ liệu"><figcaption>Gói dữ liệu với vòng hologram và cột sáng.</figcaption></figure>
+<figure><img src="img/exe-10_exit_gate.jpg" alt="Cổng thoát"><figcaption>Cổng thoát đang khóa (màn năng lượng đỏ).</figcaption></figure>
+</div>
+<figure><img src="img/exe-04_server_room.jpg" alt="Phòng server exe" style="max-width:640px"><figcaption>Phòng server trên exe.</figcaption></figure>
+
+<h2 id="u01">5. U01 · Startup và màn loading</h2>
+<p>Các màn menu được dựng trước, mỗi frame một màn (16 frame), sau màn loading có tên game và thanh tiến độ. Trên exe cuối: <b>1.923 ms công việc dựng, màn loading hiện 2,71 s</b>; các lượt chạy khác trong ngày 2,61–3,88 s. Mở menu lần đầu sau đó 22–71 ms (đo ở build U01).</p>
+<figure><img src="img/loading-screen.jpg" alt="Màn loading" style="max-width:720px"><figcaption>Màn loading trên exe (1920×1080).</figcaption></figure>
+<h3>Enter / Space / Esc trong lúc loading</h3>
+<p>Kiểm tra trên exe bằng probe tạm: nhấn từng phím khi màn loading đang hiện (giữa quá trình dựng), ghi trạng thái game, màn phụ và số lần màn loading ẩn/hiện. Hồ sơ người chơi được cách ly sang thư mục tạm.</p>
+<table><tr><th>Phím</th><th>Trước sửa</th><th>Sau sửa</th></tr>
+<tr><td>Enter</td><td><b>Lỗi:</b> kích hoạt nút “BẮT ĐẦU CHƠI” phía sau → mở màn chuẩn bị giữa chừng; quay về sảnh thì màn loading hiện lại. <a href="logs/loading-keys-before-Enter.log">log</a></td><td>Bị bỏ qua; vẫn ở sảnh, loading chạy hết, không hiện lại. <a href="logs/loading-keys-after-Enter.log">log</a></td></tr>
+<tr><td>Space</td><td>Không tác dụng. <a href="logs/loading-keys-before-Space.log">log</a></td><td>Không tác dụng. <a href="logs/loading-keys-after-Space.log">log</a></td></tr>
+<tr><td>Esc</td><td>Không tác dụng. <a href="logs/loading-keys-before-Escape.log">log</a></td><td>Không tác dụng. <a href="logs/loading-keys-after-Escape.log">log</a></td></tr></table>
+<p>Cách sửa: tắt <code>EventSystem.sendNavigationEvents</code> khi màn loading hiện (chuột vốn đã bị nền loading chặn). Sau khi loading xong, mũi tên/Enter/Esc ở sảnh, Cài đặt và Pause vẫn hoạt động (probe review toàn vòng, 70 ảnh, không exception). Test <code>KeyboardArrowsEnterAndEscapeDriveTheLobby</code> được cập nhật: kiểm tra Enter bị bỏ qua khi loading, rồi đợi loading xong mới điều hướng.</p>
+<div class="pair"><figure><img src="img/keys-before-enter.jpg" alt="Trước sửa"><figcaption>Trước sửa: ngay sau Enter trong lúc loading → màn chuẩn bị nhiệm vụ.</figcaption></figure><figure><img src="img/keys-after-enter.jpg" alt="Sau sửa"><figcaption>Sau sửa: màn loading vẫn chạy.</figcaption></figure></div>
+
+<h2 id="spike">6. Khung hình 429 ms</h2>
+<p><b>Hiện tượng:</b> chỉ ở chặng 3 vòng đầu của tuyến đo (lúc Hunter đuổi lần đầu), không lặp ở vòng 2; lớn nhỏ khác nhau giữa các lần: 388 ms, 429 ms, 1.217 ms (bản development có profiler), có lần 75 ms.</p>
+<p><b>Nguyên nhân:</b> nhãn trạng thái Hunter dùng font SUSE Mono và hiện “⚠ BỊ PHÁT HIỆN” khi Hunter vào Chase. SUSE Mono không có glyph U+26A0 (kiểm bằng bảng cmap của font; Inter có). Lần đầu gặp ký tự thiếu, Unity tìm font dự phòng của hệ điều hành ngay trên main thread trong <code>Font.CacheFontForText</code>. Thời gian phụ thuộc cache ổ đĩa và cache font, nên dao động. Profiler của bản development ghi riêng chặng 3: <a href="logs/profiler-spike-frame.txt">frame 75 ms, trong đó 69 ms là <code>Font.CacheFontForText</code></a>.</p>
+<p><b>Sửa:</b> dùng “!” (có trong font) thay cho “⚠”. Không còn ký tự thiếu glyph nào khác trên màn hình (quét mọi chuỗi trong Runtime với cmap của 4 font; hai ký tự ○/● thiếu trong SUSE nằm ở hàm <code>BriefingSkillInfo</code> không được gọi).</p>
+<table><tr><th>Hết tuyến (72 s, 2 vòng, Lockdown)</th><th>Khung nặng nhất</th><th>&gt; 25 ms</th><th>&gt; 33 ms</th><th>p99</th></tr>
+<tr><td>Trước sửa · <a href="logs/perf-before-font-fix.md">perf</a></td><td>428,8 ms</td><td>10</td><td>6</td><td>17,1 ms</td></tr>
+<tr><td>Sau sửa, lần 1 · <a href="logs/perf-after-font-fix-run1.md">perf</a></td><td>24,2 ms</td><td>0</td><td>0</td><td>16,1 ms</td></tr>
+<tr><td>Sau sửa, lần 2 · <a href="logs/perf-after-font-fix-run2.md">perf</a></td><td>26,1 ms</td><td>1</td><td>0</td><td>14,9 ms</td></tr>
+<tr><td>Build cuối từ repository · <a href="logs/perf-final-repo-build.md">perf</a></td><td>23,4 ms</td><td>0</td><td>0</td><td>16,3 ms</td></tr></table>
+<p>Hiệu năng chung trên build cuối (GTX 1650, 1920×1080 cửa sổ): sảnh 110 FPS, phòng server 94 FPS, Relay 98 FPS, hết tuyến 95 FPS, vòng chạy theo luật thật 99 FPS. So với trước khi làm map: 111 / 101 / 104 / 89 / 100 FPS.</p>
+
+<h2 id="repo">7. Build tái lập từ repository</h2>
+<ol>
+<li><code>git clone file:///…/ProjectECHO D:\EchoClone</code> ở commit <code>4ff2601b</code>: 134 file LFS tải đủ, <code>git lfs fsck</code> OK.</li>
+<li>So clone với thư mục làm việc: <code>Assets</code>, <code>Packages</code>, <code>ProjectSettings</code> giống nhau (chỉ khác xuống dòng do <code>eol=lf</code>); <code>LightingData.asset</code>, dữ liệu probe <code>*.bytes</code> và scene trùng SHA-256.</li>
+<li>Mọi file/thư mục mới trong <code>Assets</code> có <code>.meta</code> đi kèm (kiểm bằng script trước khi commit).</li>
+<li>Unity batch mở clone lần đầu (không có Library), import và chạy <code>OfficeLevelTools.BuildWindows</code>: 675 s, “Build Finished, Result: Success”. <code>level0</code> và <code>sharedassets0</code> cùng kích thước byte với build từ bản sao kiểm thử.</li>
+<li>Chạy <code>-echoPerf</code> trên exe này: ảnh có đủ ánh sáng bake, không exception, số đo ở §6.</li>
+</ol>
+<div class="note warn"><b>Phát hiện trong lúc kiểm:</b> <code>.gitattributes</code> chưa có quy tắc cho <code>*.bytes</code>; một tệp dữ liệu probe (3 MB) không có byte NUL nên git có thể coi là text và đổi xuống dòng khi bake lại. Đã thêm <code>*.bytes</code> vào nhóm nhị phân qua LFS (commit map). <code>LightingData.asset</code> và <code>*.exr</code> đã có quy tắc LFS từ trước.</div>
+<p><small>Build trong clone còn để lại thay đổi không thuộc lượt này: <code>BuildWindows</code> bật <code>bakeCollisionMeshes</code>/static batching trong ProjectSettings, URP điền danh sách runtime settings khi import lần đầu, <code>CheckScene</code> ghi <code>Docs/Technical/OfficeMap/</code>. Không commit các thay đổi này.</small></p>
+
+<h2>8. Kiểm thử</h2>
+<ul>
+<li>EditMode <b>101/101</b> đạt · PlayMode <b>95/95</b> đạt (<a href="logs/EditMode.xml">XML</a>, <a href="logs/PlayMode.xml">XML</a>) trên mã cuối.</li>
+<li>Probe review toàn vòng trên exe (sảnh → chuẩn bị → chơi → bị bắt → Relay → thoát → kết quả → mua nâng cấp → menu, Cài đặt, Pause): 70 ảnh, không exception.</li>
+<li>Hồ sơ lưu thật không bị ghi (SHA-256 không đổi sau mọi lượt chạy); PlayerPrefs khôi phục từ bản sao lưu.</li>
+</ul>
+
+<h2>9. Giới hạn / chưa kiểm chứng</h2>
+<ul>
+<li>Chưa có lượt chơi tay bằng chuột/bàn phím thật trên máy trình chiếu; tương tác được kiểm bằng phím giả qua Input System.</li>
+<li>Chỉ đo trên máy này (GTX 1650, Windows 10), chế độ cửa sổ.</li>
+<li>Ảnh trước/sau là render Editor cố định; ảnh exe là ảnh do bộ đo chụp, góc theo kịch bản đo.</li>
+<li>Phòng server và các phòng phụ vẫn tối theo hướng đã chốt; nếu cần sáng hơn chỉ tăng cường độ đèn dội rồi bake lại, không đổi luật chơi.</li>
+</ul>
+</html>

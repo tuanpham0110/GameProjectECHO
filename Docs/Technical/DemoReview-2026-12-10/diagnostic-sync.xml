@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-10 08:12:10Z" end-time="2026-12-10 08:12:25Z" duration="14.7267742">
+  <test-suite type="TestSuite" id="1123" name="ProjectECHO" fullname="ProjectECHO" runstate="Runnable" testcasecount="96" result="Passed" start-time="2026-12-10 08:12:10Z" end-time="2026-12-10 08:12:25Z" duration="14.726774" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1117" name="Echo.PlayMode.Tests.dll" fullname="D:/Game lỏ bà Yến/Project/ProjectECHO/Library/ScriptAssemblies/Echo.PlayMode.Tests.dll" runstate="Runnable" testcasecount="96" result="Passed" start-time="2026-12-10 08:12:10Z" end-time="2026-12-10 08:12:25Z" duration="14.706069" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="24580" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1118" name="ProjectEcho" fullname="ProjectEcho" runstate="Runnable" testcasecount="96" result="Passed" start-time="2026-12-10 08:12:10Z" end-time="2026-12-10 08:12:25Z" duration="14.703035" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1119" name="Tests" fullname="ProjectEcho.Tests" runstate="Runnable" testcasecount="96" result="Passed" start-time="2026-12-10 08:12:10Z" end-time="2026-12-10 08:12:25Z" duration="14.700619" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1007" name="IndependentReviewDiagnostics" fullname="ProjectEcho.Tests.IndependentReviewDiagnostics" classname="ProjectEcho.Tests.IndependentReviewDiagnostics" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-10 08:12:10Z" end-time="2026-12-10 08:12:25Z" duration="14.675211" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1008" name="ReviewRaycastsScaleAndUiTiming" fullname="ProjectEcho.Tests.IndependentReviewDiagnostics.ReviewRaycastsScaleAndUiTiming" methodname="ReviewRaycastsScaleAndUiTiming" classname="ProjectEcho.Tests.IndependentReviewDiagnostics" runstate="Runnable" seed="1532262427" result="Passed" start-time="2026-12-10 08:12:10Z" end-time="2026-12-10 08:12:25Z" duration="14.647504" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[The GameObject 'Cyan screen spill' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.001' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.002' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.003' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.004' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.005' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.006' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.007' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.008' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.009' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.010' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan screen spill.011' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan wall bounce' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan wall lamp' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan wall lamp.001' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Cyan wall lamp.002' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'HUNTER_Main_0_0' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'HUNTER_Main_2_0' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Lobby_Red' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Lobby_Red.001' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Pink screen spill' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'Pink screen spill.001' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'SecurityPurple' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'ServerRed' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+The GameObject 'ServerRed.002' is an area light type, but the mode is not set to baked. URP only supports baked area lights, not realtime or mixed ones.
+Project ECHO: Hunter navigation ready.
+Saving results to: C:/Users/DELL/AppData/LocalLow/DefaultCompany/ProjectECHO\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
