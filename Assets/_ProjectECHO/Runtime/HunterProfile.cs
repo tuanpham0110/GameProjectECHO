@@ -35,6 +35,8 @@ namespace ProjectEcho
         [Min(0.1f)] public float captureRange = 1.5f;
         [Tooltip("Q04: \"vùng tấn công\" (GDD 4.3.6) chưa có số; 3 m là số tài liệu cũ. Đang đuổi và TAY trong bán kính này thì Hunter lao thẳng vào TAY.")]
         [Min(0.1f)] public float attackRange = 3;
+        [Tooltip("GDD 2.4.1.2: bật đèn pin (T) khiến Hunter dễ nhận biết TAY hơn nhưng không ghi số; ×1,5 tầm nhìn là số tạm, chờ chốt.")]
+        [Min(1)] public float lightSightMultiplier = 1.5f;
         [Min(0.1f)] public float eyeHeight = 1.55f;
         [Min(0.1f)] public float investigateSeconds = 4;
         [Tooltip("Thời gian tối đa Hunter cấp 4 phục kích tại Relay/cổng trước khi quay lại tìm kiếm.")]

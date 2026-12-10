@@ -191,8 +191,12 @@ namespace ProjectEcho
             if (confused > 0 || Current is HunterState.Stunned or HunterState.Recovery) return false;
             HunterTier tier = profile.ForLevel(Threat);
             return !level.player.IsSafelyHidden &&
-                HunterPerception.HasSight(Eye, transform.forward, level.player.Eye, tier.sight, tier.angle, Obstacles);
+                HunterPerception.HasSight(Eye, transform.forward, level.player.Eye, SightRange(tier), tier.angle, Obstacles);
         }
+
+        /// <summary>GDD 2.4.1.2: đèn pin đang bật làm TAY lộ diện từ xa hơn (<see cref="HunterProfile.lightSightMultiplier"/>).</summary>
+        internal float SightRange(HunterTier tier) =>
+            tier.sight * (level.player.equipment != null && level.player.equipment.ScannerOn ? profile.lightSightMultiplier : 1);
 
         /// <summary>
         /// Gameplay Specification tr. 14: "Tốc độ truy đuổi" tính theo % tốc độ người chơi. Khi đuổi, mốc là tốc độ chạy của TAY

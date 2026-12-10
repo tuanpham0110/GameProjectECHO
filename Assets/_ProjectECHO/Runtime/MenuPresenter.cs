@@ -122,7 +122,7 @@ namespace ProjectEcho
             var items = new List<BagItem>
             {
                 new(null, "Đèn Scanner", "scanner",
-                    $"Luôn mang theo (phím T). Soi vật phẩm; bật liên tục {t.scannerExposure:0} s thì phát tín hiệu điện từ cho Hunter.")
+                    $"Luôn mang theo (phím T). Soi vật phẩm; đèn sáng làm Hunter thấy TAY từ xa hơn, bật liên tục {t.scannerExposure:0} s thì phát tín hiệu điện từ cho Hunter.")
             };
             foreach (var item in new[] { SupportItem.Smoke, SupportItem.Stun, SupportItem.Emp, SupportItem.Decoy, SupportItem.Armor })
                 items.Add(new BagItem(item, PlayerEquipment.ItemName(item), ItemIcon(item), ItemEffect(item, t)));
