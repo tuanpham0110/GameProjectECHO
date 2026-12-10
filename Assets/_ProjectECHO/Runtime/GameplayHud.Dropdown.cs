@@ -65,7 +65,8 @@ namespace ProjectEcho
             var list = Rect("List", layer, Center, Vector2.zero, new Vector2(width, height));
             list.pivot = new Vector2(0.5f, up ? 0 : 1);
             list.position = up ? above : below;
-            Plate(list, UiKit.Inset).raycastTarget = true;
+            // Nền đặc (Full tr. 33, 38): không để thanh trượt/chữ phía sau hiện xuyên qua các dòng lựa chọn.
+            Plate(list, UiKit.InsetSolid).raycastTarget = true;
 
             var viewport = Stretched("Viewport", list);
             viewport.offsetMax = new Vector2(options.Length > visible ? -14 : 0, 0);

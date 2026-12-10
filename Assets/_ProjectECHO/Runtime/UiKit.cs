@@ -40,6 +40,8 @@ namespace ProjectEcho
         public static Sprite Plate => Sliced("plate", 2, new Color(0.012f, 0.063f, 0.086f, 0.80f), new Color(0.25f, 0.85f, 0.9f, 0.9f));
         /// <summary>Khung tối nhẹ hơn cho thẻ con bên trong bảng.</summary>
         public static Sprite Inset => Sliced("inset", 2, new Color(0.02f, 0.10f, 0.13f, 0.85f), new Color(0.25f, 0.85f, 0.9f, 0.55f));
+        /// <summary>Khung đặc cho lớp nổi (danh sách dropdown): che hẳn nội dung phía sau.</summary>
+        public static Sprite InsetSolid => Sliced("inset-solid", 2, new Color(0.012f, 0.055f, 0.072f, 1f), new Color(0.25f, 0.85f, 0.9f, 0.9f));
         /// <summary>Khung vàng của thẻ đang nhấn mạnh (vd "Nhiệm vụ của bạn").</summary>
         public static Sprite InsetGold => Sliced("inset-gold", 2, new Color(0.06f, 0.07f, 0.04f, 0.85f), new Color(1f, 0.82f, 0.25f, 0.95f));
 
@@ -71,8 +73,8 @@ namespace ProjectEcho
                 case Style.BannerGold: Banner(p, w, h, Rgb(255, 205, 70), Rgb(255, 190, 50, 0.45f), Rgb(40, 34, 10, 0.95f)); break;
                 case Style.BannerRed: Banner(p, w, h, Rgb(255, 96, 80), Rgb(255, 70, 60, 0.5f), Rgb(52, 12, 12, 0.95f)); break;
                 case Style.Field: Rounded(p, w, h, state, 8, false); break;
-                case Style.Option: Rounded(p, w, h, state, 6, false); break;
-                case Style.OptionActive: Rounded(p, w, h, state, 6, true); break;
+                case Style.Option: Rounded(p, w, h, state, 6, false, true); break;
+                case Style.OptionActive: Rounded(p, w, h, state, 6, true, true); break;
                 case Style.Slot: Slot(p, w, h, state, false); break;
                 case Style.SlotActive: Slot(p, w, h, state, true); break;
                 case Style.Nav: Nav(p, w, h); break;
@@ -258,10 +260,11 @@ namespace ProjectEcho
         }
 
         /// <summary>Ô dropdown và dòng lựa chọn (tr. 31–33): bo góc, viền cyan, nền tối gradient; dòng đang chọn viền cam.</summary>
-        private static void Rounded(Painter p, float w, float h, State state, float r, bool active)
+        private static void Rounded(Painter p, float w, float h, State state, float r, bool active, bool solid = false)
         {
             var shape = Shape.Round(1, 1, w - 1, h - 1, r);
-            Color top = Rgb(8, 36, 44, 0.94f), bottom = Rgb(3, 16, 20, 0.94f), edge = Rgb(64, 224, 236, 0.9f);
+            float alpha = solid ? 1 : 0.94f;
+            Color top = Rgb(8, 36, 44, alpha), bottom = Rgb(3, 16, 20, alpha), edge = Rgb(64, 224, 236, 0.9f);
             if (state == State.Hover) { top = Rgb(18, 78, 88, 0.96f); bottom = Rgb(8, 40, 48, 0.96f); edge = Rgb(160, 248, 255); }
             if (state == State.Pressed) { top = Rgb(24, 100, 110, 0.96f); bottom = Rgb(12, 56, 64, 0.96f); edge = Rgb(180, 250, 255); }
             if (active) { edge = Rgb(255, 196, 60); top = Color.Lerp(top, Rgb(70, 50, 10, 0.95f), 0.35f); }
