@@ -160,6 +160,52 @@ namespace ProjectEcho
             button.onClick.AddListener(() => action());
         }
 
+        /// <summary>Dựng menu ngay (không đợi frame sau) để đo riêng thời gian dựng.</summary>
+        internal void RebuildForProbe()
+        {
+            menuDirty = false;
+            RebuildMenu();
+        }
+
+        private bool menusWarmed;
+        internal static double WarmMilliseconds { get; private set; }
+
+        /// <summary>
+        /// Lần đầu sảnh hiện (trong frame khởi động), dựng thử một lượt mọi màn phụ rồi bỏ đi: vẽ sẵn sprite UiKit, nạp ảnh,
+        /// dựng glyph font và chạy lần đầu các hàm dựng. Nhờ vậy lần mở đầu tiên Arc/Cửa hàng/Túi đồ/Cài đặt không khựng
+        /// hàng trăm ms (review 2026-12-10, R01); chi phí dồn vào lúc tải game. Trạng thái xem của sảnh được giữ nguyên.
+        /// </summary>
+        private void WarmMenus()
+        {
+            menusWarmed = true;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var keep = (overlay, returnTo, arcIndex, arcLevel, bagItem, shopTab, shopSkill, bagTab, loreCategory, serviceTitle);
+            serviceTitle ??= "";
+            void Warm(Overlay screen)
+            {
+                overlay = screen;
+                RebuildMenu();
+                Canvas.ForceUpdateCanvases();
+            }
+            foreach (var screen in new[] { Overlay.Arc, Overlay.Bag, Overlay.Audio, Overlay.Display, Overlay.Graphics, Overlay.Controls,
+                         Overlay.Account, Overlay.Quit, Overlay.Guide, Overlay.Service })
+                Warm(screen);
+            for (shopTab = 0; shopTab < 2; shopTab++) Warm(Overlay.Shop);
+            for (bagTab = 0; bagTab < 3; bagTab++) if (bagTab != keep.bagTab) Warm(Overlay.Bag);
+            // Briefing và Tạm dừng chỉ đọc luật Level và kỹ năng; màn kết quả cần kết quả thật nên không dựng thử.
+            var state = visibleState;
+            foreach (var other in game.level != null ? new[] { GameState.Briefing, GameState.Paused } : new GameState[0])
+            {
+                visibleState = other;
+                Warm(Overlay.None);
+            }
+            visibleState = state;
+            (overlay, returnTo, arcIndex, arcLevel, bagItem, shopTab, shopSkill, bagTab, loreCategory, serviceTitle) = keep;
+            RebuildMenu();
+            WarmMilliseconds = clock.Elapsed.TotalMilliseconds;
+            Debug.Log($"[ui] menus warmed in {WarmMilliseconds:0} ms");
+        }
+
         /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: mở một màn sảnh để chụp ảnh kiểm tra trong bản build.</summary>
         internal void OpenScreenForProbe(string name)
         {

@@ -190,6 +190,7 @@ namespace ProjectEcho
             {
                 menuDirty = false;
                 RebuildMenu();
+                if (!menusWarmed && visibleState == GameState.MainMenu && overlay == Overlay.None) WarmMenus();
             }
             FitMenu();
             if (visibleState == GameState.Briefing) UpdateBriefing();
