@@ -779,7 +779,7 @@ namespace ProjectEcho
 
         /// <summary>
         /// Thẻ chính của popup/kết quả (Full tr. 27, 48): nền tối vát góc có quầng màu, khung trong mảnh, vạch cam ở góc và banner
-        /// lục giác mang tiêu đề trên mép trên (cyan; đỏ cho Game Over).
+        /// lục giác cyan mang tiêu đề trên mép trên. Khung ngoài theo <paramref name="edge"/> (đỏ cho Game Over).
         /// </summary>
         private RectTransform Card(Vector2 size, string tab, Color edge, float tabWidth, int tabFont)
         {
@@ -794,10 +794,10 @@ namespace ProjectEcho
             Image(Rect("Accent", card, TopLeft, new Vector2(70, -14), new Vector2(80, 3)), orange);
             Image(Rect("Accent", card, TopLeft, new Vector2(14, -54), new Vector2(3, 80)), orange);
             Image(Rect("Accent", card, Vector2.right, new Vector2(-70, 14), new Vector2(80, 3)), orange);
-            bool alert = edge == red;
+            // Banner tiêu đề luôn cyan, kể cả GAME OVER (mockup UI tr. 35: chỉ khung ngoài đỏ).
             var title = Rect("Tab", card, Top, Vector2.zero, new Vector2(tabWidth, 70));
-            Kit(title, alert ? UiKit.Style.BannerRed : UiKit.Style.Banner);
-            Mono(Label(title, Center, new Vector2(0, 1), new Vector2(tabWidth - 50, 52), tab, Mathf.Max(tabFont, 28), alert ? new Color(1, 0.55f, 0.5f) : new Color(0.55f, 0.94f, 1f), TextAnchor.MiddleCenter, true));
+            Kit(title, UiKit.Style.Banner);
+            Mono(Label(title, Center, new Vector2(0, 1), new Vector2(tabWidth - 50, 52), tab, Mathf.Max(tabFont, 28), new Color(0.55f, 0.94f, 1f), TextAnchor.MiddleCenter, true));
             return card;
         }
 
