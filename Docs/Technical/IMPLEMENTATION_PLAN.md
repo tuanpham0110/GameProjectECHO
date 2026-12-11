@@ -164,7 +164,7 @@ Bảng thông số GDD 4.3.5, so với `Hunter_Office_Profile.asset`:
 | Decoy | "Có thể chuyển hướng… nếu công cụ được giữ trong phiên bản cuối" | Có; Hunter tới phá trong 6 s (nguồn cũ) | ❓`Q06` |
 | Giáp (Armor) | 4.4.4: **tự động khi thu thập**, bảo vệ 1 lần | Tự động dùng khi bị bắt | ✅ (❓`Q14` 6.5.4 ghi "đang chọn vật phẩm này") |
 
-Tên hiển thị trong game (2026-12-11, `f0c0b6cd`): Bẫy EMP, Bom choáng, Bom khói, Mồi nhử, Giáp (theo GDD 4.4.4 và mockup Túi đồ tr. 16; "Mồi nhử" là tên đã chốt cho Decoy).
+Tên hiển thị trong game (2026-12-11, `f0c0b6cd`): Đèn pin, Bẫy EMP, Bom choáng, Bom khói, Mồi nhử, Giáp (theo GDD 2.2.3.2, 4.4.4 và mockup Túi đồ tr. 16; "Mồi nhử" là tên đã chốt cho Decoy và giữ trong Túi đồ dù mockup không vẽ ô này). Trong code đèn pin vẫn tên là Scanner.
 
 ✅ Nhặt bao nhiêu dùng bấy nhiêu lần. Bị bắt không mất công cụ chưa dùng (2.6.4): `InventorySystem`.
 ✅ Vật phẩm hỗ trợ không tính vào tỷ lệ Hunter (4.4.4, 6.5.4).
