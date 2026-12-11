@@ -13,18 +13,20 @@ Ký hiệu trạng thái: ✅ ĐÃ ĐÚNG GDD · 🔧 CẦN SỬA / CẬP NHẬT
 
 ## 1. Tóm tắt
 
+Cập nhật 2026-12-11: bảng và mục 2 đã đối chiếu lại với code hiện tại. Điểm đã sửa ghi ✅ kèm Phase hoặc commit; chỉ còn các câu hỏi ❓ ở mục 5.
+
 | Nhóm | Kết luận |
 |---|---|
-| Vòng lặp lõi (thu thập → Relay → cổng, bị bắt, hết giờ) | Khớp GDD gần như hoàn toàn. |
-| Hunter: 4 cấp, tốc độ, tầm nhìn, góc nhìn, nghe, bắt | Khớp bảng thông số 4.3.5. Còn 3 điểm lệch: EMP chặn bắt, miễn choáng khi Enrage, mốc tốc độ. |
-| Kỹ năng | Burst và Sensor khớp. **Dash hồi chiêu 18 s, GDD là 40 s.** Chưa có nâng cấp kỹ năng. |
-| Điều khiển | Khớp, nhưng thừa phím **G** (GDD chỉ dùng Q). |
-| Sao, Xu, nâng cấp, Arc/Level, mở khóa theo Arc | **Chưa có.** |
-| Tủ, ngăn kéo, hộp chứa vật phẩm; trạng thái Exit Gate; đèn trạng thái cửa khóa | **Chưa có.** |
-| Phản hồi Hunter (nhiễu màn hình, nhịp tim theo cấp, âm cơ khí) | Thiếu một phần. |
+| Vòng lặp lõi (thu thập → Relay → cổng, bị bắt, hết giờ) | Khớp GDD. Còn ❓`Q01` thời lượng màn, ❓`Q15` thời gian bị bắt. |
+| Hunter: 4 cấp, tốc độ, tầm nhìn, góc nhìn, nghe, bắt | Khớp bảng 4.3.5. EMP không ngăn bắt và không miễn choáng (đã chốt `Q06`, `Q07`). Còn ❓`Q04` mốc tốc độ khi đuổi. |
+| Kỹ năng | Khớp GDD (Dash hồi 40 s). Có nâng cấp bằng xu (400 xu). Chọn kỹ năng là trang bị luôn, không có bước xác nhận (mockup tr. 14). Còn ❓`Q03` hệ số Burst. |
+| Điều khiển | Khớp: chỉ Q dùng vật phẩm (`Q12`); menu dùng phím mũi tên, Enter, Esc. |
+| Sao, Xu, nâng cấp, Arc/Level, mở khóa theo Arc | ✅ Có (Phase 2, 9, 10). Bản dựng mới có 1 Level (Office). |
+| Tủ, ngăn kéo, hộp chứa vật phẩm; trạng thái Exit Gate; đèn trạng thái cửa khóa | ✅ Có (Phase 4, 5). |
+| Phản hồi Hunter (nhiễu màn hình, nhịp tim theo cấp, âm cơ khí) | ✅ Có (Phase 6). Âm thanh vẫn là clip tổng hợp tạm. |
 | Animation TAY (GDD 4.1.9: 30 clip) | (2026-12-03) Chỉ có 3 clip FBX. TAY hiện là mesh tĩnh + hoạt ảnh thủ tục. **Cập nhật 2026-12-11:** TAY có rig Humanoid, 13 FBX hoạt ảnh; clip còn thiếu xem mục 6.3. |
-| FBX Hunter mới | **Không dùng thẳng được:** file chứa cả rig TAY, nội thất văn phòng, và không có clip Idle/Walk. |
-| Các chương GDD còn trống: 3 (AI), 4.6.2–4.6.5, 4.7 (Audio), 4.8 (VFX), 7 (Menu/UI) | Giữ nguyên hiện trạng code; cần GDD bổ sung. |
+| FBX Hunter | (2026-12-03) File đầu tiên chứa cả rig TAY và nội thất văn phòng, không có Idle/Walk. **Cập nhật 2026-12-05:** dùng `Hunter_Locomotion.fbx` + `Hunter_Actions.fbx` (mục 6.1). |
+| Các chương GDD còn trống: 3 (AI), 4.6.2–4.6.5, 4.7 (Audio), 4.8 (VFX), 7 (Menu/UI) | Giữ nguyên hiện trạng code; cần GDD bổ sung. UI theo mockup `UI.pdf` (mục 2.11, 6). |
 
 ---
 
@@ -63,28 +65,26 @@ Ký hiệu trạng thái: ✅ ĐÃ ĐÚNG GDD · 🔧 CẦN SỬA / CẬP NHẬT
 - Camera TPS sau vai, xoay độc lập: `ThirdPersonCamera` + Cinemachine.
 
 🔧 **CẦN SỬA / CẬP NHẬT**
-- `PlayerInput.cs:41-42`: `UseItem` gắn cả **G** và Q. GDD 2.2.3.2 chỉ có **Q**. Bỏ G và sửa các chuỗi "G để dùng" (`PlayerEquipment.Select`, `MissionGuide.Controls`). ❓`Q12` nếu muốn giữ G làm phím phụ.
+- ~~`UseItem` gắn cả **G** và Q.~~ ✅ Đã bỏ G (`Q12` chốt chỉ Q): `PlayerInput.UseItem = "q"`.
 - ❓`Q02` Các giá trị GDD không quy định: tốc độ ngang (`strafeSpeed 3.5`), tốc độ cúi (`crouchSpeed 1.7`, GDD chỉ ghi "thấp hơn thông thường, cần xác định"), tốc độ chạy Shift (`sprintSpeed 5`, GDD mới không ghi), `interactionRange 2.2`.
 - ❓`Q11` Nằm/ngồi (C): code chỉ cho nằm/ngồi tại `HideSpot` tương đối, khớp 4.1.9 ("chủ yếu giữ nguyên vị trí… không cần bò tự do"). Nhưng 2.2.2 mô tả Prone là "nằm sát mặt đất để ẩn mình sau vật cản thấp", nghe như dùng tự do ở bất kỳ đâu.
-- Menu: GDD 2.2.3.1 yêu cầu Enter xác nhận, phím mũi tên di chuyển lựa chọn. Cần kiểm tra lại EventSystem của `GameplayHud` với bàn phím (chưa xác minh trong Editor).
+- ✅ Menu: Enter xác nhận, phím mũi tên di chuyển lựa chọn, Esc đóng (2.2.3.1). Có test PlayMode `KeyboardArrowsEnterAndEscapeDriveTheLobby`.
 
 ### 2.3. Kỹ năng chuyên biệt (GDD 2.3.2–2.3.3, 4.1.7, 6.6, 6.8.4)
 
 | Kỹ năng | Thông số GDD (thường / nâng cấp) | Code hiện tại | Trạng thái |
 |---|---|---|---|
-| Dash | Hiệu lực tức thời; **hồi 40 s / 30 s**; **3 m / 5 m** | `dashCooldown 18`, `dashDistance 3` | 🔧 hồi chiêu sai |
+| Dash | Hiệu lực tức thời; **hồi 40 s / 30 s**; **3 m / 5 m** | `dashCooldown 40`, `dashDistance 3` | ✅ (Phase 1) |
 | Burst Sprint | **Hiệu lực 4 s / 8 s; hồi 25 s / 20 s** | `burstDuration 4`, `burstCooldown 25`, `burstMultiplier 1.45` | ✅ (hệ số tốc độ ❓`Q03`) |
 | Hunter Sensor | **5 s / 10 s; hồi 30 s / 20 s; 15 m / 20 m; cập nhật 1 s** | 5 / 30 / 15 / 1 | ✅ |
 
-✅ Chỉ trang bị 1 kỹ năng mỗi lượt, chọn trước Level, không đổi giữa chừng, chỉ chọn kỹ năng đã mở: `GameManager.Select/Confirm/StartRun`.
+✅ Chỉ trang bị 1 kỹ năng mỗi lượt, chọn trước Level, không đổi giữa chừng, chỉ chọn kỹ năng đã mở: `GameManager.Select/StartRun`. Từ 2026-12-11 chọn kỹ năng là trang bị luôn, bỏ bước XÁC NHẬN (GDD 6.6.3 và mockup tr. 14 không có bước này); lần sau vào màn chuẩn bị tự chọn sẵn kỹ năng dùng gần nhất.
 ✅ Dash không xuyên tường hay cửa kín, chỉ vượt vật cản thấp: `PlayerController.TryDash`.
-✅ Burst mở sau Level đầu tiên của Arc 1: `Office_Level01_Rules.completionUnlock = BurstSprint`.
-
-🔧 **CẦN SỬA**: `TAY_Tuning.asset` và default trong `PlayerTuning.cs:164` đổi `dashCooldown` 18 → **40**.
+✅ Burst mở sau Level đầu tiên của Arc 1: Office (Level 3) coi như đã có Burst (`Campaign.EarnedBefore`), xem mục 6.3.
+✅ Nâng cấp kỹ năng bằng xu (4.1.7): Phase 10, giá 400 xu, một bậc.
+✅ Mở Dash từ Arc 2 và Sensor từ Arc 3 (6.8.4): `Campaign.UnlockCondition`, Phase 9. Arc 2–5 chưa có Level nên hiện chỉ mở được qua `playtestSkills`.
 
 🆕 **CHƯA CÓ**
-- Nâng cấp kỹ năng bằng xu (4.1.7). Đã có các giá trị nâng cấp ở bảng trên; còn thiếu giá xu, cách mua, số bậc (❓`Q05`).
-- Mở Dash từ Arc 2 và Sensor từ Arc 3 theo tiến trình. Hiện chỉ mở được qua `playtestSkills` (xem 2.10).
 - Sensor hiển thị "trên bản đồ nhỏ" (4.1.7). Code có radar tròn riêng (`GameplayHud` "Hunter Sensor"). ❓`Q18` radar hiện tại có được coi là "bản đồ nhỏ" không, hay cần minimap thật.
 
 ### 2.4. Phát hiện và ẩn nấp (GDD 2.4, 4.3.6, 4.5.5)
@@ -128,9 +128,9 @@ Bảng thông số GDD 4.3.5, so với `Hunter_Office_Profile.asset`:
 - Smoke: mất tầm nhìn khi đường nhìn đi qua khói, dò tìm 3–4 s (`smokeConfuseSeconds 3.5`), vẫn nghe được.
 
 🔧 **CẦN SỬA / CẬP NHẬT**
-- `HunterBrain.cs:246` `TryCapture`: `if (... || emp > 0) return false;`. Trong lúc EMP, Hunter **không bắt được TAY** (nguồn cũ "Spec tr. 38"). GDD 4.3.9 và 4.4.4 chỉ nói EMP giảm 50% tốc độ và khóa leo trèo/Glitch Dash. Đề xuất bỏ điều kiện này để bám GDD. ❓`Q06`
-- `HunterBrain.cs:655` `ApplyStun`: Hunter **miễn choáng** khi đang Recovery hoặc Enrage. GDD không có luật này. ❓`Q07`
-- `HunterBrain.cs:195` `SpeedReference`: khi Chase dùng tốc độ chạy Shift của TAY (5 m/s) làm mốc, ngoài Chase dùng tốc độ đi (3,5 m/s). Lv4 khi đuổi đạt 6 m/s, nhanh hơn TAY chạy. GDD chỉ ghi "% tốc độ di chuyển của TAY". ❓`Q04`
+- ~~`TryCapture`: trong lúc EMP, Hunter không bắt được TAY.~~ ✅ Đã bỏ (`Q06` chốt EMP không ngăn bắt): `HunterBrain.TryCapture`.
+- ~~`ApplyStun`: Hunter miễn choáng khi đang Recovery hoặc Enrage.~~ ✅ Đã bỏ (`Q07` chốt không miễn choáng): `HunterBrain.ApplyStun`.
+- `HunterBrain.SpeedReference`: khi Chase dùng tốc độ chạy Shift của TAY (5 m/s) làm mốc, ngoài Chase dùng tốc độ đi (3,5 m/s). Lv4 khi đuổi đạt 6 m/s, nhanh hơn TAY chạy. GDD chỉ ghi "% tốc độ di chuyển của TAY". ❓`Q04`
 - `HunterProfile.attackRange 3` ("vùng tấn công" 4.3.6): GDD có khái niệm nhưng không có số. ❓`Q04`
 - Âm thanh tín hiệu Scanner (`scannerSignalRadius 15`) và tiếng ồn Relay (`relayNoiseRadius 15`): GDD chỉ nói "phát tín hiệu", không có bán kính. ❓`Q08`
 - Scanner có hồi 2 s sau khi tắt và độ phơi nhiễm giảm dần 1 s/s (`scannerCooldown`, `scannerDecayRate`): đây là quyết định playtest, GDD không có. GDD chỉ nói "phát tín hiệu sau 20 s quét liên tục". ❓`Q08`
@@ -149,11 +149,9 @@ Bảng thông số GDD 4.3.5, so với `Hunter_Office_Profile.asset`:
 - Phản hồi từ đèn pin quét (cyan): `DataPickup.SetScanned`.
 
 🔧 **CẦN SỬA / CẬP NHẬT**
-- 6 gói dữ liệu Office chưa có `category`, `loreTitle`, `logSnippet` trong layout, scene và prefab, nên đều thành `ResearchFile` (`LevelLayout.cs`, `Editor/LevelLayouts.cs`). Cần gán loại cho từng gói. ❓`Q13` nội dung lore và phân bổ loại cho 6 gói do Design cung cấp.
-- Dấu hiệu nhận diện "viền sáng" (4.4.3): hiện chỉ tăng emission khi bị quét, chưa có viền khi ở gần.
-
-🆕 **CHƯA CÓ**
-- Đặt vật phẩm **bên trong** tủ, ngăn kéo, hộp lưu trữ (4.4.3, 4.5.4) kèm animation mở/đóng. Xem 2.8.
+- ✅ 6 gói dữ liệu Office đã có `category` (đủ 5 loại), `loreTitle`, `logSnippet` (Phase 3, `Office_Level01_Layout.asset`). Nội dung vẫn là placeholder đánh số (❓`Q13`), chờ nhóm cung cấp (mục 6.3).
+- ✅ "Viền sáng" khi ở gần (4.4.3): `DataPickup.SetNearby` (`NearGlow`), gọi từ `InteractionSystem`.
+- ✅ Vật phẩm đặt **bên trong** tủ, ngăn kéo, hộp lưu trữ, chỉ nhặt được khi đã mở (4.4.3, 4.5.4): `ContainerInteractable`, Phase 4. Chuyển động mở/đóng là placeholder thủ tục cho tới khi có clip.
 
 ### 2.7. Vật phẩm hỗ trợ (GDD 2.6, 4.4.4, 6.5.4)
 
@@ -161,7 +159,7 @@ Bảng thông số GDD 4.3.5, so với `Hunter_Office_Profile.asset`:
 |---|---|---|---|
 | Đèn pin quét (Item Scanner) | Mặc định, 1 cái, có sẵn mọi Level; tín hiệu sau 20 s quét liên tục | Luôn có, phím T, `scannerExposure 20` | ✅ (❓`Q14` 6.5.4 lại ghi "đã nhặt và đang chọn") |
 | Stun Grenade | Ném, 3–5 s, sau đó Enrage +15% trong 4 s | `stunSeconds 5`, ném, `stunRadius 3.2` | ✅ (bán kính ❓`Q06`) |
-| EMP Mine | Đặt trên sàn, Hunter đi vào vùng thì kích hoạt, 8 s, −50% tốc độ, khóa vượt vật cản đặc biệt | Có; `empRadius 2`; **thêm chặn bắt** | 🔧 (xem 2.5) |
+| EMP Mine | Đặt trên sàn, Hunter đi vào vùng thì kích hoạt, 8 s, −50% tốc độ, khóa vượt vật cản đặc biệt | Có; `empRadius 2`; không ngăn bắt | ✅ (bán kính ❓`Q06`) |
 | Smoke Bomb | Ném, che tầm nhìn, Hunter dò tìm 3–4 s, không vô hiệu thính giác | Có; `smokeRadius 3`, mây tồn tại `smokeSeconds 3.5` | ✅ (bán kính, thời gian mây ❓`Q06`) |
 | Decoy | "Có thể chuyển hướng… nếu công cụ được giữ trong phiên bản cuối" | Có; Hunter tới phá trong 6 s (nguồn cũ) | ❓`Q06` |
 | Giáp (Armor) | 4.4.4: **tự động khi thu thập**, bảo vệ 1 lần | Tự động dùng khi bị bắt | ✅ (❓`Q14` 6.5.4 ghi "đang chọn vật phẩm này") |
@@ -176,38 +174,42 @@ Tên hiển thị trong game (2026-12-11, `f0c0b6cd`): Bẫy EMP, Bom choáng, B
 | Đối tượng | GDD | Code | Trạng thái |
 |---|---|---|---|
 | Cửa thường | Mở/đóng bằng F; cản Hunter 3 s; va chạm thật; `Door_Open/Close` | `OfficeDoor`, cánh xoay thủ tục | ✅ |
-| Cửa khóa | Trạng thái Khóa / Đang mở khóa / Đã mở khóa / Mở / Đóng; **giữ F**; thanh tiến độ, **âm thanh và đèn trạng thái**; thời gian do Level Design đặt; hủy thì làm lại | Giữ F, thanh tiến độ, hủy khi di chuyển, nhảy, Dash; `unlockSeconds 3` | 🔧 thiếu đèn trạng thái và âm thanh mở khóa |
-| Tủ đồ / Ngăn kéo / Hộp lưu trữ | Chứa vật phẩm; `Locker_Open/Close`, `Drawer_Open/Close`, `Container_Open/Close`; chỉ một số tủ cho trốn | Chỉ có `HideSpot` tủ kín; không có container chứa đồ | 🆕 |
+| Cửa khóa | Trạng thái Khóa / Đang mở khóa / Đã mở khóa / Mở / Đóng; **giữ F**; thanh tiến độ, **âm thanh và đèn trạng thái**; thời gian do Level Design đặt; hủy thì làm lại | Giữ F, thanh tiến độ, hủy khi di chuyển, nhảy, Dash; `unlockSeconds 3`; `OfficeDoor.LockState`, đèn `statusLight`, âm mở khóa/hủy | ✅ (Phase 5) |
+| Tủ đồ / Ngăn kéo / Hộp lưu trữ | Chứa vật phẩm; `Locker_Open/Close`, `Drawer_Open/Close`, `Container_Open/Close`; chỉ một số tủ cho trốn | `ContainerInteractable` mở/đóng bằng F, vật phẩm bên trong; `HideSpot` cho tủ trốn | ✅ (Phase 4; chuyển động placeholder) |
 | Chỗ nấp | Tuyệt đối / tương đối (bảng 4.5.5) | `HideSpot.absolute`, `prone` | ✅ |
 | Data Relay | 1 trạm; F; tiến độ 0–100%; **15–30 s**; Lv4; rời vùng thì tạm dừng và giữ tiến độ; quay lại thì tiếp tục; xong thì mở cổng | `relaySeconds 20`, `relayRadius 3` | ✅ (bán kính vùng ❓`Q06`) |
-| Exit Gate | Trạng thái **Locked → Opening → Open → Extraction**; nhận diện nổi bật | Chỉ có bool `IsOpen`, bật/tắt barrier tức thì | 🔧 thiếu Opening (hoạt ảnh) và Extraction |
+| Exit Gate | Trạng thái **Locked → Opening → Open → Extraction**; nhận diện nổi bật | `ExitGateState` Locked / Opening / Open / Extraction; tấm cổng hạ dần khi Opening | ✅ (Phase 5) |
 
 ### 2.9. Phản hồi cảnh báo, Audio, VFX (GDD 2.7.4, 4.3.9, 6.9.5)
 
 ✅ Màu cảnh báo đổi theo cấp, chỉ báo cấp trên HUD, banner và âm báo khi Hunter tăng cấp, Lockdown, thanh tiến độ Relay, hiệu ứng bắt giữ (fade), tiếng bước chân Hunter: `GameplayHud`, `AudioFeedback`.
 
-🔧 / 🆕
-- 🔧 Nhịp tim TAY: hiện chỉ tăng theo **khoảng cách** tới Hunter (`heartbeatRange 12`). GDD 4.3.9 yêu cầu tăng **theo mức nguy hiểm** (cấp Hunter).
-- 🆕 Hiệu ứng **nhiễu màn hình** khi Hunter tiếp cận (4.3.9, 6.9.5).
-- 🆕 Hiệu ứng **nhiễu âm thanh** khi Hunter đến gần, và âm cơ khí đặc trưng của Hunter (4.3.9).
-- 🆕 Thông báo bị bắt phải có "mất 2 dữ liệu" (đã có) **và "đồng hồ tiếp tục chạy"** (6.9.5): bổ sung câu chữ.
+✅ Phase 6 (`HunterFeedback`, `AudioFeedback`):
+- Nhịp tim TAY tăng theo cả khoảng cách và cấp Hunter (0,7 × độ gần + 0,3 × cấp, 4.3.9).
+- Nhiễu màn hình khi Hunter tiếp cận (4.3.9, 6.9.5).
+- Nhiễu âm thanh khi Hunter đến gần, và âm cơ khí 3D của Hunter (4.3.9).
+- Thông báo bị bắt có "mất 2 dữ liệu" và "Đồng hồ vẫn chạy." (6.9.5): `GameManager.TryCapture`.
+
+Còn lại:
 - Âm thanh hiện là placeholder tổng hợp lúc chạy. GDD 4.7 (Audio) và 4.8 (VFX) còn trống, nên không thay asset cho tới khi có thiết kế.
 
 ### 2.10. Tiến trình, phần thưởng, lưu (GDD 2.9, 4.4.5, 6.1, 6.8)
 
 ✅ Lưu Level đã hoàn thành, thời gian còn lại tốt nhất, kỹ năng đã mở, kỹ năng dùng gần nhất. Có `.bak` và xử lý lỗi ghi: `SaveSystem`.
 
-🆕 **CHƯA CÓ**
+✅ Đã có (Phase 2, 9, 10):
 - **Đánh giá sao** (6.8.7). 1★: hoàn thành. 2★: thời gian còn lại ≥ 0,3 × tổng thời gian **và** bị bắt ≤ 2 lần. 3★: còn ≥ 0,5 × tổng thời gian **và** 0 lần bị bắt. Bắt có Giáp không tính. Lưu kết quả tốt nhất. Hết giờ thì không có sao.
-- **Xu** (4.4.5): mỗi lần hoàn thành nhận `100 + số giây còn lại`. ❓`Q05` làm tròn và có nhận lại khi chơi lại không.
-- Cấu trúc **Game → Arc → Level** (6.1). Mở khóa tuyến tính Level, rồi Arc. Mở Dash ở Arc 2, Sensor ở Arc 3 (6.8.4). Màn chọn Level.
-- Save mở rộng (2.9.1): Arc progression, xu (Resources), sao. "Item Inventory" và "Current Game Progress" (lưu giữa Level) GDD ghi "nếu hệ thống hỗ trợ" nên chưa bắt buộc. ❓`Q05`
-- Nâng cấp kỹ năng bằng xu (4.1.7). ❓`Q05`
-- Phần thưởng cốt truyện: xem tài liệu và lore sau nhiệm vụ (6.8.2). Đã có nhật ký bằng chứng trong Pause; còn thiếu nội dung (❓`Q13`).
+- **Xu** (4.4.5): mỗi lần hoàn thành nhận `100 + số giây còn lại`, làm tròn xuống (`Q05` chốt một phần).
+- Cấu trúc **Game → Arc → Level** (6.1), màn Arc, mở Arc theo sao (≥ 3/4, đã chốt), mở Dash ở Arc 2 và Sensor ở Arc 3 (6.8.4).
+- Save v3: xu, sao, nâng cấp, lore, có migrate từ v1/v2. "Item Inventory" và "Current Game Progress" (lưu giữa Level) GDD ghi "nếu hệ thống hỗ trợ": chưa làm, túi vật phẩm hỗ trợ làm mới mỗi lượt.
+- Nâng cấp kỹ năng bằng xu (4.1.7), giá 400 xu.
+
+Còn lại:
+- Phần thưởng cốt truyện: xem tài liệu và lore sau nhiệm vụ (6.8.2). Đã có nhật ký bằng chứng trong Pause; nội dung vẫn là placeholder (❓`Q13`).
 
 ### 2.11. Menu và UI (GDD 7)
 
-GDD chương 7 (7.1–7.9) chỉ có tiêu đề, chưa có nội dung. Code đã có: Main Menu, Briefing chọn kỹ năng, HUD, Pause kèm nhật ký bằng chứng, màn Complete/Failed (`GameplayHud`). **Giữ nguyên, không tự thiết kế lại** cho tới khi GDD 7 có nội dung. Các thay đổi UI trong roadmap chỉ để hiển thị dữ liệu GDD đã quy định (sao, xu, Arc).
+GDD chương 7 (7.1–7.9) chỉ có tiêu đề, chưa có nội dung. Từ 2026-12-05, bố cục và luồng màn hình theo mockup `UI.pdf` (mục 6): sảnh, Arc, chuẩn bị, Thông tin kỹ năng, Túi đồ, Cửa hàng, Cài đặt, HUD, Tạm dừng, Complete/Failed. Đối chiếu 2026-12-11: khớp mockup, trừ các ngoại lệ đã chốt ở mục 6.2; còn thiếu màn logo khởi động (chờ ảnh logo, mục 6.3).
 
 ---
 
