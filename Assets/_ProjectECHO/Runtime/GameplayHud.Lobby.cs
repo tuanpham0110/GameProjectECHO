@@ -281,6 +281,9 @@ namespace ProjectEcho
             menuDirty = true;
         }
 
+        /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: mở hộp Thông tin kỹ năng của <paramref name="skill"/> ở màn chuẩn bị.</summary>
+        internal void OpenSkillInfoForProbe(Skill skill) => OpenSkillInfo(skill);
+
         private void OpenScreen(Overlay value)
         {
             overlay = value;

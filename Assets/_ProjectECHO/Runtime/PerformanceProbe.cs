@@ -102,7 +102,20 @@ namespace ProjectEcho
             }
             game.OpenBriefing();
             yield return null;
-            if (screenshots) yield return Capture("02_briefing");
+            if (screenshots)
+            {
+                yield return Capture("02_briefing");
+                // Hộp Thông tin kỹ năng (UI tr. 37–39): một kỹ năng đã mở và một kỹ năng còn khóa.
+                var hud = FindFirstObjectByType<GameplayHud>();
+                foreach (var skill in new[] { Skill.BurstSprint, Skill.Dash })
+                {
+                    hud.OpenSkillInfoForProbe(skill);
+                    yield return null;
+                    yield return Capture("02_skill_info_" + skill.ToString().ToLowerInvariant());
+                }
+                hud.OpenScreenForProbe(null);
+                yield return null;
+            }
             game.Select(Skill.BurstSprint);
             game.Confirm();
             game.StartRun();
