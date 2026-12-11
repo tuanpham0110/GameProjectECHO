@@ -91,7 +91,7 @@ namespace ProjectEcho
                 if (InRange(hunter, position, tuning.empRadius))
                 {
                     hunter.ApplyEmp(tuning.empSeconds);
-                    level.game.Notify($"EMP kích hoạt: Hunter chậm {(1 - tuning.empSlow) * 100:0}% và không vượt vật cản trong {tuning.empSeconds:0} s.", 3);
+                    level.game.Notify($"Bẫy EMP kích hoạt: Hunter chậm {(1 - tuning.empSlow) * 100:0}% và không vượt vật cản trong {tuning.empSeconds:0} s.", 3);
                     Destroy(gameObject);
                 }
                 return;
@@ -121,7 +121,7 @@ namespace ProjectEcho
             {
                 case SupportItem.Decoy:
                     Settle();
-                    level.game.Notify("Decoy phát tín hiệu giả. Hunter sẽ bỏ hướng đi để tới phá thiết bị.", 3);
+                    level.game.Notify("Mồi nhử phát tín hiệu giả. Hunter sẽ bỏ hướng đi để tới phá thiết bị.", 3);
                     return;
                 case SupportItem.Smoke:
                     Settle();

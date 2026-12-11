@@ -126,7 +126,7 @@ namespace ProjectEcho
             if (lured && SpotsPlayerWhileLured(tier))
             {
                 FinishDecoy(false);
-                level.game.Notify("Hunter thấy TAY ở cự ly gần, bỏ Decoy.", 2.5f);
+                level.game.Notify("Hunter thấy TAY ở cự ly gần, bỏ mồi nhử.", 2.5f);
                 lured = false;
             }
             if (lured) IsTrackingPlayer = false;
@@ -340,7 +340,7 @@ namespace ProjectEcho
             Vector3 spot = decoy.transform.position;
             Destroy(decoy.gameObject);
             decoy = null;
-            if (destroyed) level.game.Notify("Hunter đã phá Decoy và quay lại tìm kiếm.", 2.5f);
+            if (destroyed) level.game.Notify("Hunter đã phá mồi nhử và quay lại tìm kiếm.", 2.5f);
             searchOrigin = spot;
             Enter(HunterState.Search, spot);
         }

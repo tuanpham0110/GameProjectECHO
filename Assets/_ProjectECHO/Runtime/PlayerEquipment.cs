@@ -131,10 +131,11 @@ namespace ProjectEcho
 
         public static string SkillName(Skill skill) => skill == Skill.None ? "Kỹ năng" : MenuPresenter.SkillLabel(skill);
 
+        /// <summary>Tên hiển thị tiếng Việt theo GDD 4.4.4 và mockup Túi đồ (UI tr. 16): Bẫy EMP, Bom choáng, Bom khói, Giáp.</summary>
         public static string ItemName(SupportItem item) => item switch
         {
-            SupportItem.Emp => "EMP Mine", SupportItem.Stun => "Stun Grenade", SupportItem.Decoy => "Decoy",
-            SupportItem.Smoke => "Smoke Bomb", _ => "Giáp"
+            SupportItem.Emp => "Bẫy EMP", SupportItem.Stun => "Bom choáng", SupportItem.Decoy => "Mồi nhử",
+            SupportItem.Smoke => "Bom khói", _ => "Giáp"
         };
 
         private void Select(SupportItem item)
@@ -225,7 +226,7 @@ namespace ProjectEcho
                     !Physics.Raycast(start, Vector3.down, out var ground, 2.5f, level.worldMask, QueryTriggerInteraction.Ignore) ||
                     ground.normal.y < 0.6f)
                 {
-                    level.game.Notify("Không thể đặt EMP tại đây.");
+                    level.game.Notify("Không thể đặt Bẫy EMP tại đây.");
                     return;
                 }
                 SupportDevice.Spawn(level, player.tuning, SelectedItem, ground.point + ground.normal * 0.08f, Vector3.zero);
@@ -238,7 +239,7 @@ namespace ProjectEcho
             inventory.Use(SelectedItem);
             player.Perform(SelectedItem == SupportItem.Emp ? TayGesture.PlaceMine : TayGesture.Throw);
             level.game.Notify(SelectedItem == SupportItem.Emp
-                ? $"Đã đặt EMP Mine. Hunter đi qua trong {player.tuning.empRadius:0} m sẽ chậm {(1 - player.tuning.empSlow) * 100:0}% trong {player.tuning.empSeconds:0} s."
+                ? $"Đã đặt Bẫy EMP. Hunter đi qua trong {player.tuning.empRadius:0} m sẽ chậm {(1 - player.tuning.empSlow) * 100:0}% trong {player.tuning.empSeconds:0} s."
                 : $"Đã ném {ItemName(SelectedItem)}.", 2.5f);
         }
 
