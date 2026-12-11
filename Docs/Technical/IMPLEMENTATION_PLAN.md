@@ -396,6 +396,6 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - Âm thanh: âm nền đô thị và các âm khác đang dùng clip tổng hợp thay thế (`AudioFeedback`, vd. `CityPlaceholder`); cần clip thật và nghe thử trên máy demo.
 - Chân xuyên sàn tối đa ~6,7 cm ở clip Land và PickLow (đo bằng mesh bake), chưa sửa.
 - Chỉ có 1 Level (Office) nên Arc 2 chưa thể mở bằng sao (tối đa 3/15, cần 12); Arc 2–5 cũng chưa có nội dung.
-- Burst Sprint vẫn mở khi hoàn thành Office (`completionUnlock`); GDD ghi "sau Level đầu tiên của Arc 1", sẽ chuyển về Level 1 khi Level đó có.
+- Burst Sprint: từ `8f83a921`, Office (Level 3 Arc 1) coi như người chơi đã có Burst Sprint (`Campaign.EarnedBefore`, GDD 6.6.2 "sau Level đầu tiên của Arc 1"), nên hoàn thành Office không mở thêm kỹ năng (`completionUnlock: None`). Khi có Level 1 thì đặt `completionUnlock = BurstSprint` cho Level đó.
 - Đã chốt 2026-12-05: Q22 giữ 400 xu; Q23 3/4 tổng sao; Q24 trang phục và Q25 dịch vụ trực tuyến ngoài phạm vi; nhạc nền/lời thoại làm ở hậu kỳ. Còn Q26: bổ sung clip TAY ở trên.
 
