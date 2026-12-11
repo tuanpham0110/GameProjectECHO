@@ -787,7 +787,7 @@ namespace ProjectEcho
 
         /// <summary>
         /// Thẻ chính của popup/kết quả (Full tr. 27, 48): nền tối vát góc có quầng màu, khung trong mảnh, vạch cam ở góc và banner
-        /// lục giác mang tiêu đề trên mép trên (cyan; đỏ cho Game Over/Thoát).
+        /// lục giác mang tiêu đề trên mép trên (cyan; đỏ cho Game Over).
         /// </summary>
         private RectTransform Card(Vector2 size, string tab, Color edge, float tabWidth, int tabFont)
         {

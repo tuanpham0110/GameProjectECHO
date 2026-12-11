@@ -886,7 +886,8 @@ namespace ProjectEcho
 
         private void BuildQuit()
         {
-            var card = Card(new Vector2(1000, 440), "THOÁT GAME", red, 420, 30);
+            // Khung cyan như mockup (UI tr. 23); khung đỏ chỉ dành cho Game Over.
+            var card = Card(new Vector2(1000, 440), "THOÁT GAME", cyan, 420, 30);
             var text = Label(card, Top, new Vector2(0, -180), new Vector2(880, 100), "Bạn có muốn thoát game và trở về màn hình máy tính không?", 24, ink, TextAnchor.MiddleCenter);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             AddButton(card, Top, new Vector2(-220, -340), ButtonSize, "Ở LẠI", "retry", true, () => CloseOverlay());
