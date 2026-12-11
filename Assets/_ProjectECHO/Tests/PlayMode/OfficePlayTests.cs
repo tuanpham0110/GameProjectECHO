@@ -103,20 +103,17 @@ namespace ProjectEcho.Tests
             if (Directory.Exists(saveDirectory)) Directory.Delete(saveDirectory, true);
         }
 
-        [Test] public void EC01_EC02_LockedOrUnconfirmedSelectionCannotStart()
+        [Test] public void EC01_EC02_LockedOrMissingSelectionCannotStart()
         {
             rules.playtestSkills = new[] { Skill.Dash };
             game.OpenBriefing();
             game.Select(Skill.BurstSprint);
-            game.Confirm();
             game.StartRun();
             Assert.That(game.Selected, Is.EqualTo(Skill.None));
+            Assert.That(game.CanStart, Is.False, "A skill is unlocked, so one must be chosen.");
             Assert.That(game.State.Current, Is.EqualTo(GameState.Briefing));
             game.Select(Skill.Dash);
-            game.StartRun();
-            Assert.That(game.CanStart, Is.False);
-            game.Confirm();
-            Assert.That(game.CanStart, Is.True);
+            Assert.That(game.CanStart, Is.True, "Choosing a skill equips it; there is no confirm step.");
         }
 
         [Test] public void EC03_EC06_NoUnlocksAndRepeatedStart()
@@ -130,22 +127,20 @@ namespace ProjectEcho.Tests
             Assert.That(game.Mission.ValidData, Is.EqualTo(1));
         }
 
-        [Test] public void EC04_EC05_ChangedSelectionRequiresConfirmationAndCancelRestoresConfirmed()
+        [Test] public void EC04_EC05_ChangedSelectionEquipsAndIsKeptAfterLeavingBriefing()
         {
             rules.playtestSkills = new[] { Skill.Dash, Skill.BurstSprint };
             game.OpenBriefing();
             game.Select(Skill.Dash);
-            game.Confirm();
-            game.Select(Skill.BurstSprint);
-            Assert.That(game.CanStart, Is.False);
-            game.Select(Skill.Dash);
-            Assert.That(game.CanStart, Is.False, "Changing back still requires confirmation.");
-            game.OpenMainMenu();
-            Assert.That(game.Selected, Is.EqualTo(Skill.Dash));
-            game.OpenBriefing();
             Assert.That(game.CanStart, Is.True);
             game.Select(Skill.BurstSprint);
-            game.Confirm();
+            Assert.That(game.Selected, Is.EqualTo(Skill.BurstSprint));
+            Assert.That(game.CanStart, Is.True);
+            game.OpenMainMenu();
+            Assert.That(game.Selected, Is.EqualTo(Skill.BurstSprint));
+            game.OpenBriefing();
+            Assert.That(game.Selected, Is.EqualTo(Skill.BurstSprint));
+            Assert.That(game.CanStart, Is.True);
             game.StartRun();
             Assert.That(game.Equipped, Is.EqualTo(Skill.BurstSprint));
             Assert.That(player.equipment.SkillActive, Is.False);
@@ -163,9 +158,7 @@ namespace ProjectEcho.Tests
             if (armored) game.Inventory.Add(SupportItem.Armor);
             Assert.That(game.TryCapture(), Is.True);
             Assert.That(game.TryCapture(), Is.False);
-            game.Select(Skill.BurstSprint);
-            game.Confirm();
-            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);            game.OpenBriefing();
             Assert.That(game.State.Current, Is.EqualTo(GameState.Captured));
             Assert.That(game.Equipped, Is.EqualTo(Skill.Dash));
             Assert.That(game.Timer.Remaining, Is.EqualTo(remaining));
@@ -179,9 +172,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.Timer.Remaining, Is.EqualTo(remaining - rules.captureSeconds).Within(0.001f));
             Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
             Assert.That(player.transform.position, Is.EqualTo(level.playerSpawn.position));
-            game.Select(Skill.BurstSprint);
-            game.Confirm();
-            Assert.That(game.Equipped, Is.EqualTo(Skill.Dash));
+            game.Select(Skill.BurstSprint);            Assert.That(game.Equipped, Is.EqualTo(Skill.Dash));
             game.TogglePause();
             game.Select(Skill.BurstSprint);
             Assert.That(game.Selected, Is.EqualTo(Skill.Dash));
@@ -195,9 +186,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.State.Current, Is.EqualTo(GameState.Failed));
             rules.playtestSkills = new[] { Skill.Dash, Skill.BurstSprint };
             game.OpenBriefing();
-            game.Select(Skill.BurstSprint);
-            game.Confirm();
-            game.StartRun();
+            game.Select(Skill.BurstSprint);            game.StartRun();
             Assert.That(game.Equipped, Is.EqualTo(Skill.BurstSprint));
             Assert.That(game.Timer.Remaining, Is.EqualTo(rules.timeLimit));
         }
@@ -324,7 +313,7 @@ namespace ProjectEcho.Tests
             game.OpenBriefing();
             game.Select(Skill.Dash);
             game.OpenMainMenu();
-            Assert.That(game.Selected, Is.EqualTo(Skill.None));
+            Assert.That(game.Selected, Is.EqualTo(Skill.Dash), "Choosing equips at once and is kept for this session.");
             Assert.That(game.IsRunning, Is.False);
             Assert.That(game.Timer.Remaining, Is.Zero);
             Assert.That(File.Exists(Path.Combine(saveDirectory, "echo-profile.json")), Is.False);
@@ -336,9 +325,7 @@ namespace ProjectEcho.Tests
             game.OpenBriefing();
             game.Select((Skill)999);
             Assert.That(game.Selected, Is.EqualTo(Skill.None));
-            game.Select(Skill.Dash);
-            game.Confirm();
-            rules.playtestSkills = Array.Empty<Skill>();
+            game.Select(Skill.Dash);            rules.playtestSkills = Array.Empty<Skill>();
             game.StartRun();
             Assert.That(game.CanStart, Is.False);
             Assert.That(game.State.Current, Is.EqualTo(GameState.Briefing));
@@ -1197,7 +1184,7 @@ namespace ProjectEcho.Tests
         {
             if (skill != Skill.None) rules.playtestSkills = new[] { skill };
             game.OpenBriefing();
-            if (skill != Skill.None) { game.Select(skill); game.Confirm(); }
+            if (skill != Skill.None) game.Select(skill);
             game.StartRun();
             Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
             Physics.SyncTransforms();

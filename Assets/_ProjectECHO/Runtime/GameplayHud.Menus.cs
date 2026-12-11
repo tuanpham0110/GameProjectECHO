@@ -19,7 +19,6 @@ namespace ProjectEcho
         private GameSettings.Values pending;
         private Button firstButton;
         private Button startButton;
-        private Button confirmButton;
         private Text briefingSelection;
         private readonly Button[] skillButtons = new Button[3];
         private readonly Image[] skillFrames = new Image[3];
@@ -133,8 +132,8 @@ namespace ProjectEcho
 
         /// <summary>
         /// Chuẩn bị nhiệm vụ theo Full tr. 24: bảng CHỌN KỸ NĂNG bên trái (3 thẻ tranh, dòng nâng cấp có radio và giá trị trước → sau),
-        /// TAY trên bệ ở giữa (ảnh nền tĩnh), bảng NHIỆM VỤ MÀN thấp và lệch xuống bên phải, VÀO GAME góc dưới phải. Bước XÁC NHẬN
-        /// kỹ năng (Spec EC-01…EC-05) nằm ngay dưới bảng trái.
+        /// TAY trên bệ ở giữa (ảnh nền tĩnh), bảng NHIỆM VỤ MÀN thấp và lệch xuống bên phải, VÀO GAME góc dưới phải. Chọn kỹ năng
+        /// là trang bị luôn (mockup UI tr. 14 không có bước xác nhận); dòng trạng thái nằm ngay dưới bảng trái.
         /// </summary>
         private void BuildBriefing()
         {
@@ -159,7 +158,7 @@ namespace ProjectEcho
                 normalColor = Color.white, highlightedColor = new Color(1, 0.75f, 0.35f), selectedColor = new Color(1, 0.75f, 0.35f),
                 pressedColor = new Color(0.85f, 0.55f, 0.2f), disabledColor = Color.gray, colorMultiplier = 1, fadeDuration = 0.1f
             };
-            infoButton.onClick.AddListener(() => OpenSkillInfo(game.Selected != Skill.None ? game.Selected : game.Confirmed));
+            infoButton.onClick.AddListener(() => OpenSkillInfo(game.Selected));
             for (int i = 0; i < Available.Length; i++)
             {
                 Skill choice = Available[i];
@@ -190,8 +189,7 @@ namespace ProjectEcho
             briefingRows = Rect("Upgrade rows", skills, Top, new Vector2(0, -512), new Vector2(560, 200));
             briefingFocus = (Skill)(-2);
 
-            confirmButton = AddButton(root, Center, new Vector2(-735, -334), new Vector2(308, 66), "XÁC NHẬN", "check", false, game.Confirm);
-            briefingSelection = Label(root, Center, new Vector2(-404, -334), new Vector2(330, 66), "", 17, muted, TextAnchor.MiddleLeft);
+            briefingSelection = Label(root, Center, new Vector2(-559, -326), new Vector2(640, 40), "", 18, muted, TextAnchor.MiddleLeft);
             briefingSelection.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // Giữa: để trống cho ảnh TAY đứng trên bệ ở nền sảnh (Full tr. 24); không vẽ thêm gì đè lên nhân vật.
@@ -394,52 +392,46 @@ namespace ProjectEcho
             {
                 Skill value = Available[i];
                 bool unlocked = game.IsUnlocked(value);
-                bool choosing = unlocked && game.Selected == value && game.NeedsSkillConfirmation;
-                bool equipped = unlocked && game.Confirmed == value;
+                bool equipped = unlocked && game.Selected == value;
                 skillButtons[i].interactable = unlocked;
-                // Spec mục 6: kỹ năng khóa vẫn hiện tranh mờ kèm khóa và điều kiện mở; đang chọn viền cam, đã trang bị viền vàng có dấu ✓.
+                // Spec mục 6: kỹ năng khóa vẫn hiện tranh mờ kèm khóa và điều kiện mở; kỹ năng đã chọn (= trang bị) viền vàng có dấu ✓.
                 if (skillArts[i] != null) skillArts[i].color = unlocked ? Color.white : new Color(0.3f, 0.34f, 0.37f, 1);
                 skillIcons[i].enabled = !unlocked;
                 skillStatus[i].enabled = !unlocked;
                 if (!unlocked) skillStatus[i].text = $"Mở {Campaign.UnlockCondition(value)}";
                 skillNames[i].color = unlocked ? ink : muted;
-                var style = choosing || equipped ? UiKit.Style.FrameActive : UiKit.Style.Frame;
+                var style = equipped ? UiKit.Style.FrameActive : UiKit.Style.Frame;
                 var sprite = UiKit.Get(style, skillFrames[i].rectTransform.sizeDelta);
                 if (skillFrames[i].sprite != sprite)
                 {
                     skillFrames[i].sprite = sprite;
                     var swap = skillButtons[i].spriteState;
-                    swap.highlightedSprite = swap.selectedSprite = choosing || equipped ? sprite : UiKit.Get(style, skillFrames[i].rectTransform.sizeDelta, UiKit.State.Hover);
+                    swap.highlightedSprite = swap.selectedSprite = equipped ? sprite : UiKit.Get(style, skillFrames[i].rectTransform.sizeDelta, UiKit.State.Hover);
                     skillButtons[i].spriteState = swap;
                 }
-                skillFrames[i].color = choosing ? new Color(1, 0.72f, 0.4f) : Color.white;
                 skillBadges[i].SetActive(equipped);
                 skillLevels[i].enabled = unlocked && game.IsUpgraded(value);
             }
-            // Dòng nâng cấp: kỹ năng đang chọn (hoặc đã trang bị); chỉ dựng lại khi đổi kỹ năng.
-            Skill focus = game.Selected != Skill.None ? game.Selected : game.Confirmed;
+            // Dòng nâng cấp: kỹ năng đã chọn; chỉ dựng lại khi đổi kỹ năng.
+            Skill focus = game.Selected;
             if (focus != briefingFocus)
             {
                 briefingFocus = focus;
                 BuildUpgradeRows(game.IsUnlocked(focus) ? focus : Skill.None, tuning);
             }
-            briefingSelection.text = game.Confirmed == Skill.None
-                ? game.IsUnlocked(Skill.BurstSprint) || game.IsUnlocked(Skill.Dash) || game.IsUnlocked(Skill.HunterSensor)
-                    ? "Chưa trang bị kỹ năng. Chọn một kỹ năng rồi xác nhận."
-                    : "Chưa mở kỹ năng nào. Có thể vào game với thao tác cơ bản."
-                : $"Đã trang bị {SkillLabel(game.Confirmed)}.";
-            if (game.NeedsSkillConfirmation && game.IsUnlocked(game.Selected))
-                briefingSelection.text = $"Đang chọn {SkillLabel(game.Selected)}. Bấm XÁC NHẬN để trang bị.";
-            if (game.Confirmed != Skill.None && !game.IsUnlocked(game.Confirmed))
-                briefingSelection.text = "Kỹ năng đã xác nhận không còn hợp lệ. Chọn và xác nhận lại.";
-            briefingSelection.color = game.NeedsSkillConfirmation && game.IsUnlocked(game.Selected) ? orange : game.Confirmed != Skill.None ? cyan : muted;
-            SetInteractable(confirmButton, game.IsUnlocked(game.Selected) && game.NeedsSkillConfirmation);
+            bool ready = game.Selected != Skill.None && game.IsUnlocked(game.Selected);
+            briefingSelection.text = ready ? $"Đã trang bị {SkillLabel(game.Selected)}."
+                : game.Selected != Skill.None ? "Kỹ năng đã chọn không còn hợp lệ. Hãy chọn lại."
+                : game.IsUnlocked(Skill.BurstSprint) || game.IsUnlocked(Skill.Dash) || game.IsUnlocked(Skill.HunterSensor)
+                    ? "Chưa trang bị kỹ năng. Chọn một kỹ năng để vào game."
+                    : "Chưa mở kỹ năng nào. Có thể vào game với thao tác cơ bản.";
+            briefingSelection.color = ready ? cyan : game.Selected != Skill.None ? orange : muted;
             SetInteractable(startButton, game.CanStart);
             var current = eventSystem.currentSelectedGameObject;
             if (current == null || (current.TryGetComponent<Button>(out var selected) && !selected.interactable))
             {
                 Button available = System.Array.Find(skillButtons, button => button.interactable);
-                eventSystem.SetSelectedGameObject((game.CanStart ? startButton : available ?? confirmButton).gameObject);
+                eventSystem.SetSelectedGameObject((game.CanStart ? startButton : available ?? startButton).gameObject);
             }
         }
 

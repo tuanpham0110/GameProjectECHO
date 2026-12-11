@@ -117,7 +117,6 @@ namespace ProjectEcho
                 yield return null;
             }
             game.Select(Skill.BurstSprint);
-            game.Confirm();
             game.StartRun();
             level.player.input.enabled = false;
             var hunter = level.hunter;

@@ -11,14 +11,13 @@ namespace ProjectEcho
         public MissionManager Mission { get; private set; }
         public InventorySystem Inventory { get; private set; }
         public TimerSystem Timer { get; } = new();
+        /// <summary>Kỹ năng đang chọn ở màn chuẩn bị; chọn là trang bị luôn (GDD 6.6.3, mockup UI tr. 14 không có bước xác nhận).</summary>
         public Skill Selected { get; private set; }
-        public Skill Confirmed { get; private set; }
         public Skill Equipped { get; private set; }
-        public bool NeedsSkillConfirmation { get; private set; }
         public bool IsRunning => State.Current is GameState.Playing or GameState.Captured;
         public bool CanAct => State.Current == GameState.Playing;
         public bool CanStart => State.Current == GameState.Briefing &&
-            (Confirmed != Skill.None ? !NeedsSkillConfirmation && Confirmed == Selected && IsUnlocked(Confirmed) : !HasUnlockedSkill());
+            (Selected != Skill.None ? IsUnlocked(Selected) : !HasUnlockedSkill());
         public bool CanBeCaptured => CanAct && !captureSuppressed && spawnProtection <= 0 && !level.player.IsSafelyHidden;
         /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: Hunter vẫn đuổi nhưng không bắt, để đo hết tuyến ở Lockdown.</summary>
         internal bool captureSuppressed;
@@ -151,11 +150,8 @@ namespace ProjectEcho
         public void OpenBriefing()
         {
             if (!State.MoveTo(GameState.Briefing)) return;
-            // Spec EC-05: rời sảnh rồi quay lại vẫn giữ kỹ năng đã xác nhận (nếu còn hợp lệ, EC-12). Chưa có thì chọn sẵn kỹ năng
-            // dùng gần nhất (Spec mục 8, đề xuất) nhưng vẫn phải xác nhận.
-            if (!IsUnlocked(Confirmed)) Confirmed = Skill.None;
-            Selected = Confirmed != Skill.None ? Confirmed : IsUnlocked(profile.lastSkill) ? profile.lastSkill : Skill.None;
-            NeedsSkillConfirmation = Selected != Confirmed;
+            // Rời sảnh rồi quay lại vẫn giữ kỹ năng đã chọn nếu còn hợp lệ (EC-12). Chưa có thì chọn sẵn kỹ năng dùng gần nhất.
+            if (!IsUnlocked(Selected)) Selected = IsUnlocked(profile.lastSkill) ? profile.lastSkill : Skill.None;
             SyncCursor();
         }
 
@@ -163,8 +159,7 @@ namespace ProjectEcho
         {
             if (!State.MoveTo(GameState.MainMenu)) return;
             if (profileDirty) Persist(); // ghi lại phần chưa lưu được (ví dụ lore khi đĩa lỗi tạm thời)
-            Selected = IsUnlocked(Confirmed) ? Confirmed : Skill.None;
-            NeedsSkillConfirmation = false;
+            if (!IsUnlocked(Selected)) Selected = Skill.None;
             SyncCursor();
         }
 
@@ -212,22 +207,14 @@ namespace ProjectEcho
 
         public void Select(Skill skill)
         {
-            if (State.Current != GameState.Briefing || !IsUnlocked(skill) || Selected == skill) return;
+            if (State.Current != GameState.Briefing || !IsUnlocked(skill)) return;
             Selected = skill;
-            NeedsSkillConfirmation = true;
-        }
-
-        public void Confirm()
-        {
-            if (State.Current != GameState.Briefing || !IsUnlocked(Selected)) return;
-            Confirmed = Selected;
-            NeedsSkillConfirmation = false;
         }
 
         public void StartRun()
         {
             if (!CanStart || !State.MoveTo(GameState.Playing)) return;
-            Equipped = Confirmed;
+            Equipped = Selected;
             Status = null;
             EvidenceReadout = null;
             evidenceReadoutRemaining = 0;
@@ -248,7 +235,7 @@ namespace ProjectEcho
             SyncCursor();
         }
 
-        /// <summary>Chơi lại ngay với kỹ năng đã xác nhận; nếu cần chọn lại kỹ năng thì dừng ở màn chuẩn bị.</summary>
+        /// <summary>Chơi lại ngay với kỹ năng đã chọn; nếu cần chọn lại kỹ năng thì dừng ở màn chuẩn bị.</summary>
         public void Restart()
         {
             if (State.Current is not (GameState.Paused or GameState.Complete or GameState.Failed)) return;

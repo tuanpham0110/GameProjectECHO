@@ -129,12 +129,12 @@ namespace ProjectEcho.Tests
             Assert.That(game.State.Current, Is.EqualTo(GameState.Briefing));
             if (!game.CanStart)
             {
-                // Scene có kỹ năng playtest đã mở: chọn và xác nhận như người chơi.
+                // Scene có kỹ năng playtest đã mở: chọn là trang bị luôn, không có bước xác nhận (mockup UI tr. 14).
                 foreach (var skill in new[] { Skill.BurstSprint, Skill.Dash, Skill.HunterSensor })
                     if (game.IsUnlocked(skill)) { game.Select(skill); break; }
                 yield return null;
-                yield return Click("XÁC NHẬN");
             }
+            Assert.That(Has("XÁC NHẬN"), Is.False);
             yield return Click("VÀO GAME");
             Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
             game.TogglePause();
