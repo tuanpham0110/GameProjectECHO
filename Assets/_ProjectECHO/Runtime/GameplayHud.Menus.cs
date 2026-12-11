@@ -13,6 +13,8 @@ namespace ProjectEcho
         private static readonly Vector2 Top = new(0.5f, 1);
         private static readonly Vector2 TopLeft = new(0, 1);
         private static readonly Vector2 ButtonSize = new(360, 82);
+        /// <summary>Cỡ chữ tab điều hướng lớn (Âm thanh/Đồ họa/Điều khiển, tab Túi đồ/Cửa hàng) theo UI Design Full tr. 22.</summary>
+        private const int TabFontSize = 32;
 
         private Overlay overlay;
         private bool menuDirty;
@@ -845,7 +847,8 @@ namespace ProjectEcho
             var button = rect.gameObject.AddComponent<Button>();
             Skin(button, fill, primary ? UiKit.Style.Primary : UiKit.Style.Secondary, size);
             Color color = primary ? UiKit.OrangeInk : ink;
-            int fontSize = Mathf.Clamp(Mathf.RoundToInt(size.y * (primary ? 0.3f : 0.34f)), 16, primary ? 28 : 24);
+            // Chữ trên nút 28 px (UI Design Full tr. 22); nút thấp hơn 78 px thì thu nhỏ theo chiều cao.
+            int fontSize = Mathf.Clamp(Mathf.RoundToInt(size.y * 0.36f), 16, 28);
             float iconSize = primary ? Mathf.Round(size.y * 0.36f) : Mathf.Round(fontSize * 1.15f);
             float shift = icon != null ? (iconSize + 12) * 0.5f : 0;
             // Nút chính: vùng chữ lệch trái vì góc dưới phải là phần vát có sọc.
@@ -925,7 +928,8 @@ namespace ProjectEcho
         }
 
         /// <summary>Tab (Full tr. 12/13/29): vát góc trên trái, tab đang chọn tô cam chữ nâu.</summary>
-        private Button AddTab(RectTransform parent, Vector2 anchor, Vector2 position, Vector2 size, string text, string icon, bool active, System.Action action, int fontSize = 22)
+        /// <summary>Tab vát góc; tab điều hướng lớn dùng chữ 32 px (UI Design Full tr. 22), danh sách nhỏ truyền cỡ riêng.</summary>
+        private Button AddTab(RectTransform parent, Vector2 anchor, Vector2 position, Vector2 size, string text, string icon, bool active, System.Action action, int fontSize = TabFontSize)
         {
             var rect = Rect(text, parent, anchor, position, size);
             var fill = Image(rect, Color.white);

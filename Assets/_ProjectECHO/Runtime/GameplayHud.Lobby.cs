@@ -726,7 +726,7 @@ namespace ProjectEcho
                 {
                     pick(index);
                     menuDirty = true;
-                }, 24);
+                });
             }
         }
 
@@ -921,14 +921,14 @@ namespace ProjectEcho
                 {
                     overlay = tab;
                     menuDirty = true;
-                }, 24);
+                });
                 if (tab == overlay) firstButton = button;
             }
             AddTab(column, Top, new Vector2(0, -114 - SettingsTabs.Length * 105), new Vector2(357, 81), "THOÁT", "exit", false, () =>
             {
                 returnTo = overlay;
                 OpenScreen(Overlay.Quit);
-            }, 24);
+            });
         }
 
         private void SliderRow(RectTransform panel, float y, string name, float value, System.Action<float> changed)
