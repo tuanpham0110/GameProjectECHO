@@ -578,7 +578,7 @@ namespace ProjectEcho
             };
             (string, string[])[] right =
             {
-                ("Cúi", new[] { "CTRL" }), ("Nằm / Ngồi", new[] { "C" }), ("Đèn Scanner", new[] { "T" }),
+                ("Cúi", new[] { "CTRL" }), ("Nằm / Ngồi", new[] { "C" }), ("Đèn pin", new[] { "T" }),
                 ("Tương tác", new[] { "F" }), ("Chọn vật phẩm", new[] { "1", "2", "3", "4" })
             };
             float[] rows = { -226, -309, -390, -471, -553 };

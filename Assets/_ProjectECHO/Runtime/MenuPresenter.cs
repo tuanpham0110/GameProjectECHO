@@ -158,12 +158,12 @@ namespace ProjectEcho
             SupportItem.Emp => "emp", SupportItem.Stun => "stun", SupportItem.Decoy => "decoy", SupportItem.Smoke => "smoke", _ => "armor"
         };
 
-        /// <summary>Ô vật phẩm của Túi đồ: đèn Scanner (luôn mang) rồi các vật phẩm hỗ trợ nhặt trong màn.</summary>
+        /// <summary>Ô vật phẩm của Túi đồ: đèn pin (Scanner trong code, luôn mang) rồi các vật phẩm hỗ trợ nhặt trong màn.</summary>
         public static List<BagItem> BagItems(PlayerTuning t)
         {
             var items = new List<BagItem>
             {
-                new(null, "Đèn Scanner", "scanner",
+                new(null, "Đèn pin", "scanner",
                     $"Luôn mang theo (phím T). Soi vật phẩm; đèn sáng làm Hunter thấy TAY từ xa hơn, bật liên tục {t.scannerExposure:0} s thì phát tín hiệu điện từ cho Hunter.")
             };
             foreach (var item in new[] { SupportItem.Smoke, SupportItem.Stun, SupportItem.Emp, SupportItem.Decoy, SupportItem.Armor })

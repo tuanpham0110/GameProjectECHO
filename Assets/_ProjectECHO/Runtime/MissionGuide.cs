@@ -25,7 +25,7 @@ namespace ProjectEcho
             {
                 MissionStage.Collect => signal != null
                     ? $"1/3  Tìm dữ liệu {mission.ValidData}/{mission.RequiredData}  ·  tín hiệu gần nhất {signal}"
-                    : $"1/3  Tìm dữ liệu {mission.ValidData}/{mission.RequiredData}  ·  T bật Scanner để dò tín hiệu",
+                    : $"1/3  Tìm dữ liệu {mission.ValidData}/{mission.RequiredData}  ·  T bật đèn pin để dò tín hiệu",
                 MissionStage.Relay => $"2/3  Đến Data Relay ({rules.relayLocation}){tail}",
                 MissionStage.Transmit => inRelay
                     ? "2/3  Giữ trong vùng Relay. Hunter tới thì rời vùng, tiến độ được giữ"
@@ -35,11 +35,11 @@ namespace ProjectEcho
         }
 
         public static string Briefing(LevelRules rules) =>
-            $"1. Tìm {rules.requiredData} gói dữ liệu, F để nhặt. T bật Scanner dò tín hiệu; bật lâu Hunter sẽ bắt sóng.\n" +
+            $"1. Tìm {rules.requiredData} gói dữ liệu, F để nhặt. T bật đèn pin dò tín hiệu; bật lâu Hunter sẽ bắt sóng.\n" +
             $"2. Đủ dữ liệu, Hunter chuyển LOCKDOWN. Tới Data Relay ({rules.relayLocation}), F rồi ở trong vùng {rules.relaySeconds:0} giây. Rời vùng vẫn giữ tiến độ.\n" +
             $"3. Về cổng thoát ({rules.exitLocation}) trước khi hết {Clock(rules.timeLimit)}. Bị bắt mất {rules.captureLoss} gói và về điểm xuất phát.";
 
-        public const string Controls = "WASD, chuột  ·  Shift chạy  ·  Ctrl cúi  ·  Space nhảy  ·  F tương tác, tủ kín  ·  C nằm/ngồi nấp  ·  E kỹ năng  ·  T đèn Scanner  ·  1–4 chọn vật phẩm, Q dùng  ·  Esc";
+        public const string Controls = "WASD, chuột  ·  Shift chạy  ·  Ctrl cúi  ·  Space nhảy  ·  F tương tác, tủ kín  ·  C nằm/ngồi nấp  ·  E kỹ năng  ·  T đèn pin  ·  1–4 chọn vật phẩm, Q dùng  ·  Esc";
 
         public static string Clock(float seconds)
         {

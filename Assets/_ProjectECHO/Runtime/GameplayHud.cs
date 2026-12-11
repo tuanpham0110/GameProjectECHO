@@ -472,8 +472,9 @@ namespace ProjectEcho
             scannerFill.anchorMax = new Vector2(Mathf.Clamp01(exposure), 1);
             scannerFill.GetComponent<Image>().color = exposure > 0.75f ? red : equipment.ScannerOn ? cyan : muted;
             scannerIcon.color = equipment.ScannerOn ? cyan : muted;
-            scannerLabel.text = equipment.ScannerCooldown > 0 ? $"SCANNER · HỒI {Mathf.CeilToInt(equipment.ScannerCooldown)}s"
-                : equipment.ScannerSignalled ? "SCANNER · ĐÃ PHÁT SÓNG" : equipment.ScannerOn ? "SCANNER · BẬT" : "SCANNER · TẮT";
+            // Tên hiển thị "Đèn pin" theo GDD 2.2.3.2 và mockup (UI tr. 16, 21, 33); trong code vẫn gọi là Scanner.
+            scannerLabel.text = equipment.ScannerCooldown > 0 ? $"ĐÈN PIN · HỒI {Mathf.CeilToInt(equipment.ScannerCooldown)}s"
+                : equipment.ScannerSignalled ? "ĐÈN PIN · ĐÃ PHÁT SÓNG" : equipment.ScannerOn ? "ĐÈN PIN · BẬT" : "ĐÈN PIN · TẮT";
             scannerLabel.color = equipment.ScannerSignalled ? red : equipment.ScannerOn ? ink : muted;
         }
 

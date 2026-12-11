@@ -85,7 +85,7 @@ namespace ProjectEcho
                 {
                     scannerTime %= player.tuning.scannerExposure;
                     player.Level.hunter.ReceiveScannerSignal(player.transform.position, player.tuning.scannerSignalRadius);
-                    player.Level.game.Notify(scannerAlert ? "Scanner tiếp tục phát tín hiệu điện từ." : "Scanner đã phát tín hiệu điện từ.");
+                    player.Level.game.Notify(scannerAlert ? "Đèn pin tiếp tục phát tín hiệu điện từ." : "Đèn pin đã phát tín hiệu điện từ.");
                     scannerAlert = true;
                 }
             }
@@ -180,7 +180,7 @@ namespace ProjectEcho
             }
             if (scannerRest > 0)
             {
-                player.Level.game.Notify($"Scanner đang hồi, bật lại sau {Mathf.CeilToInt(scannerRest)} s.");
+                player.Level.game.Notify($"Đèn pin đang hồi, bật lại sau {Mathf.CeilToInt(scannerRest)} s.");
                 return;
             }
             SetScanner(true);
