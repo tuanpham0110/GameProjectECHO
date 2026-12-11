@@ -166,6 +166,8 @@ Bảng thông số GDD 4.3.5, so với `Hunter_Office_Profile.asset`:
 | Decoy | "Có thể chuyển hướng… nếu công cụ được giữ trong phiên bản cuối" | Có; Hunter tới phá trong 6 s (nguồn cũ) | ❓`Q06` |
 | Giáp (Armor) | 4.4.4: **tự động khi thu thập**, bảo vệ 1 lần | Tự động dùng khi bị bắt | ✅ (❓`Q14` 6.5.4 ghi "đang chọn vật phẩm này") |
 
+Tên hiển thị trong game (2026-12-11, `f0c0b6cd`): Bẫy EMP, Bom choáng, Bom khói, Mồi nhử, Giáp (theo GDD 4.4.4 và mockup Túi đồ tr. 16; "Mồi nhử" là tên đã chốt cho Decoy).
+
 ✅ Nhặt bao nhiêu dùng bấy nhiêu lần. Bị bắt không mất công cụ chưa dùng (2.6.4): `InventorySystem`.
 ✅ Vật phẩm hỗ trợ không tính vào tỷ lệ Hunter (4.4.4, 6.5.4).
 
@@ -368,6 +370,7 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - **Vật phẩm cốt truyện** lưu theo ID và ghi hồ sơ xuống đĩa ngay khi nhặt, giữ cả khi thua hoặc rời lượt. Nếu lần ghi đó lỗi (đĩa đầy, không có quyền ghi), hồ sơ được đánh dấu "chưa lưu" và ghi lại ở lần lưu kế tiếp (thua/hết giờ, về sảnh, chơi lại, thắng, thoát game).
 - **Chiến dịch**: `Campaign` có 5 Arc theo GDD (tên, bối cảnh, mục tiêu, thời lượng, danh sách Level 6.1.1). Office là Level 3 của Arc 1 (thay vị trí "Ga tàu"); các Level khác hiện tên, ghi "Chưa có trong bản dựng". Arc kế tiếp mở khi đạt ≥ 3/4 tổng sao của Arc trước (tổng = 3 × số Level dự kiến; Arc 1: 12/15). `levelId` vẫn là `office-01` để giữ save.
 - **UI theo mockup**: Sảnh (tr. 13, ảnh nền lấy từ mockup), Arc (tr. 11, đếm vật phẩm cốt truyện theo loại từ DataPickup trong màn), Cửa hàng (tr. 24–26), Túi đồ (tr. 15–17), Cài đặt nhiều tab (tr. 18–23: Âm thanh, Hiển thị, Đồ họa, Điều khiển, Tài khoản, Thoát có hộp xác nhận), Hướng dẫn chơi. Pause giữ bố cục tr. 31 (Hiển thị, Điều khiển).
+- **Thông tin kỹ năng** (tr. 37–39, 2026-12-11, `bb7f22d1`): nút ⓘ ở màn chuẩn bị mở hộp gồm danh sách kỹ năng, tranh (khóa thì hiện điều kiện mở), Mô tả/Công dụng (GDD 4.1.7, 6.6.2), chỉ số đang áp dụng và hướng nâng cấp, đọc từ `PlayerTuning`. Esc hoặc nút X quay về màn chuẩn bị. Chế độ chụp ảnh của `PerformanceProbe` chụp hộp này cho Burst Sprint và Dash (`ac617318`).
 - **Cài đặt mới**: âm lượng tổng/tắt tiếng (AudioListener), hiệu ứng (AudioFeedback), chất lượng tổng thể/bề mặt (chỉ áp dụng trong build), bóng đổ Cao/Thấp/Tắt, khử răng cưa Tắt/FXAA/SMAA, làm mờ chuyển động (bản sao Volume lúc chạy, không sửa asset).
 - Build: `-echoBuildDir <thư mục>` cho `BuildWindows` để xuất ra thư mục mới.
 
@@ -383,6 +386,8 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 | Ngưỡng mở Arc (GDD 6.1.3 "hoàn thành mọi Level" và 4.4.5 "tích lũy sao") | ≥ 3/4 tổng sao của Arc trước, làm tròn lên | Chốt 2026-12-05. |
 | Office thay "Ga tàu" ở vị trí Level 3 | Tên 4 Level còn lại giữ theo GDD | Chốt Office = Level 3; GDD chưa có Level văn phòng. |
 | "Kéo để xoay" ở sảnh | Không làm | Ảnh nền mockup có TAY vẽ sẵn; chưa có xem trước 3D. |
+| Tên tiếng Việt của Decoy (GDD và mockup không ghi) | "Mồi nhử" | Chốt 2026-12-11. |
+| Tiêu đề góc trên trái sảnh: mockup ghi "HUNTER" | Giữ "PROJECT ECHO" | Chốt 2026-12-11. |
 
 ### 6.3. Còn thiếu / bị chặn
 - Clip TAY chưa có (GDD 4.1.9): đi lùi/đi ngang khi đứng, nằm/chuyển nằm, nấp (vào/ra tủ), ném, Dash, bắt đầu chạy, dùng Scanner/Sensor, bị bắt, hồi sinh, RightTurn. Bị bắt đang dùng tư thế cúi + nghiêng thủ tục; ném vật phẩm không có hoạt ảnh.
@@ -394,6 +399,7 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - Clip TAY: ném (Throw), bị bắt (Captured), Dash, vào/ra chỗ nấp (HideEnter/HideExit), cùng các clip còn thiếu ở dòng đầu mục này.
 - Nội dung 6 manh mối Office (`Office_Level01_Layout.asset`): đang là tiêu đề đánh số và mô tả chung; hai Research File trùng mô tả.
 - Âm thanh: âm nền đô thị và các âm khác đang dùng clip tổng hợp thay thế (`AudioFeedback`, vd. `CityPlaceholder`); cần clip thật và nghe thử trên máy demo.
+- Màn logo khởi động trong mockup chưa làm: cần ảnh logo chính thức.
 - Chân xuyên sàn tối đa ~6,7 cm ở clip Land và PickLow (đo bằng mesh bake), chưa sửa.
 - Chỉ có 1 Level (Office) nên Arc 2 chưa thể mở bằng sao (tối đa 3/15, cần 12); Arc 2–5 cũng chưa có nội dung.
 - Burst Sprint: từ `8f83a921`, Office (Level 3 Arc 1) coi như người chơi đã có Burst Sprint (`Campaign.EarnedBefore`, GDD 6.6.2 "sau Level đầu tiên của Arc 1"), nên hoàn thành Office không mở thêm kỹ năng (`completionUnlock: None`). Khi có Level 1 thì đặt `completionUnlock = BurstSprint` cho Level đó.
