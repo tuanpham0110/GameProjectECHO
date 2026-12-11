@@ -22,7 +22,7 @@ Ký hiệu trạng thái: ✅ ĐÃ ĐÚNG GDD · 🔧 CẦN SỬA / CẬP NHẬT
 | Sao, Xu, nâng cấp, Arc/Level, mở khóa theo Arc | **Chưa có.** |
 | Tủ, ngăn kéo, hộp chứa vật phẩm; trạng thái Exit Gate; đèn trạng thái cửa khóa | **Chưa có.** |
 | Phản hồi Hunter (nhiễu màn hình, nhịp tim theo cấp, âm cơ khí) | Thiếu một phần. |
-| Animation TAY (GDD 4.1.9: 30 clip) | Chỉ có 3 clip FBX. TAY hiện là mesh tĩnh + hoạt ảnh thủ tục. |
+| Animation TAY (GDD 4.1.9: 30 clip) | (2026-12-03) Chỉ có 3 clip FBX. TAY hiện là mesh tĩnh + hoạt ảnh thủ tục. **Cập nhật 2026-12-11:** TAY có rig Humanoid, 13 FBX hoạt ảnh; clip còn thiếu xem mục 6.3. |
 | FBX Hunter mới | **Không dùng thẳng được:** file chứa cả rig TAY, nội thất văn phòng, và không có clip Idle/Walk. |
 | Các chương GDD còn trống: 3 (AI), 4.6.2–4.6.5, 4.7 (Audio), 4.8 (VFX), 7 (Menu/UI) | Giữ nguyên hiện trạng code; cần GDD bổ sung. |
 
@@ -48,7 +48,8 @@ Ký hiệu trạng thái: ✅ ĐÃ ĐÚNG GDD · 🔧 CẦN SỬA / CẬP NHẬT
 - Trạng thái nhiệm vụ (6.3.2: Not Started / In Progress / Collection Completed / Data Uploading / Escape Available / Completed / Failed): hiện được ghép từ `GameState` và `MissionStage`, chưa có enum riêng. Đủ dùng cho gameplay. Chỉ cần thêm một ánh xạ rõ ràng nếu HUD hoặc Save cần (Phase 2).
 
 🆕 **CHƯA CÓ**
-- Hiệu ứng "bắt đầu nhiệm vụ, thế giới ngưng đọng": âm nền đô thị tắt hoặc giảm (6.3.1 bước 1, 6.9.5). Dân thường bất động (4.2.5) cũng chưa có (thuộc level art).
+- ~~Hiệu ứng "bắt đầu nhiệm vụ, thế giới ngưng đọng": âm nền đô thị tắt hoặc giảm (6.3.1 bước 1, 6.9.5).~~ ✅ Xong 2026-12-11 (`0ac47e8b`): `AudioFeedback.UpdateCity` phát âm nền ở sảnh/màn chuẩn bị, tắt dần khi nhiệm vụ bắt đầu. Clip hiện là placeholder tổng hợp (`CityPlaceholder`) khi chưa gán `cityAmbience`.
+- Dân thường bất động (4.2.5) vẫn chưa có (thuộc level art).
 
 ### 2.2. Điều khiển và di chuyển TAY (GDD 2.2, 2.3.1, 4.1.5, 4.1.6)
 
@@ -101,7 +102,7 @@ Ký hiệu trạng thái: ✅ ĐÃ ĐÚNG GDD · 🔧 CẦN SỬA / CẬP NHẬT
 - ❓`Q10` Nấp tương đối "quá lâu" bị kiểm tra: code dùng `relativeHideCheckSeconds 30` (nguồn cũ). GDD 4.5.5 không ghi con số.
 
 🆕 **CHƯA CÓ**
-- Phát hiện bằng ánh sáng (2.4.1.2): bật đèn pin làm Hunter dễ nhận ra TAY hơn. Code chỉ có tín hiệu điện từ sau 20 s quét. ❓`Q08` cần cơ chế và con số (ví dụ: tăng tầm nhìn bao nhiêu khi đèn bật).
+- ~~Phát hiện bằng ánh sáng (2.4.1.2): bật đèn pin làm Hunter dễ nhận ra TAY hơn.~~ 🔧 Đã làm 2026-12-11 (`e7d3af4e`): đèn bật thì tầm nhìn Hunter × `HunterProfile.lightSightMultiplier` (`HunterBrain.SightRange`). Hệ số **1,5 là số tạm**, GDD không cho số: ❓`Q08` chờ chốt sau khi chơi thử. Tín hiệu điện từ sau 20 s quét giữ nguyên.
 - Tín hiệu "dấu vết môi trường" (2.4.1.4) ngoài Relay và Scanner. GDD không định nghĩa cụ thể, nên tạm không làm.
 
 ### 2.5. Hunter AI: cấp độ, trạng thái, tương tác (GDD 2.5.4, 2.7, 4.3.5–4.3.9)
@@ -322,7 +323,7 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 - Bậc nâng cấp dùng bảng 4.1.7 (Dash 30 s / 5 m; Burst 8 s / 20 s; Sensor 10 s / 20 s / 20 m). Lưu trong hồ sơ. UI mua.
 - Kiểm tra: test áp dụng đúng thông số nâng cấp, trừ xu, lưu và đọc lại.
 
-### Phase 11: Phát hiện bằng ánh sáng, chuẩn hóa âm thanh (❓`Q08`, `Q09`)
+### Phase 11: Phát hiện bằng ánh sáng, chuẩn hóa âm thanh (❓`Q08`, `Q09`) 🔧 Một phần 2026-12-11 (đèn: tầm nhìn ×1,5 tạm; bán kính tiếng động chưa chuẩn hóa)
 - Đèn pin bật thì Hunter dễ nhận ra TAY hơn (theo số được chốt). Chuẩn hóa bán kính tiếng động.
 - Kiểm tra: test tầm phát hiện khi đèn bật/tắt; test bán kính tiếng động.
 
@@ -339,7 +340,7 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 | Q05 | ✅ **Chốt một phần: xu = 100 + giây còn lại, làm tròn xuống** (phần còn lại vẫn chờ). Xu: làm tròn giây? Chơi lại có nhận xu nữa không? Giá và số bậc nâng cấp kỹ năng? Sao có dùng để mở Arc không (4.4.5 "tích lũy mở khóa Arc") hay chỉ cần hoàn thành Level (6.1.3)? Có lưu giữa Level không? | Chưa có | 4.4.5, 4.1.7, 6.1.3, 2.9.1 |
 | Q06 | ✅ **Chốt: EMP không ngăn bắt** (phần còn lại vẫn chờ). EMP có làm Hunter **không bắt được** TAY không? Bán kính kích hoạt EMP, bán kính Stun, bán kính và thời gian tồn tại của khói, bán kính vùng Relay? **Decoy có giữ trong bản cuối không?** Nếu có: Hunter phản ứng bao lâu? | EMP chặn bắt; 2 m; 3,2 m; 3 m / 3,5 s; 3 m; Decoy 6 s | 4.3.9, 4.4.4, 4.5.6 |
 | Q07 | ✅ **Chốt: không miễn choáng.** Hunter có **miễn choáng** khi đang Enrage hoặc Recovery không? | Đã bỏ miễn choáng | Không có trong GDD |
-| Q08 | Đèn pin tăng khả năng bị phát hiện cụ thể thế nào (tầm nhìn +?, tín hiệu?)? Bán kính tín hiệu điện từ Scanner và tín hiệu Relay? Có giữ hồi 2 s và giảm dần phơi nhiễm của Scanner? | Chỉ tín hiệu 15 m sau 20 s; hồi 2 s; giảm 1 s/s; Relay 15 m | 2.4.1.2, 4.4.4 |
+| Q08 | Đèn pin tăng khả năng bị phát hiện cụ thể thế nào (tầm nhìn +?, tín hiệu?)? Bán kính tín hiệu điện từ Scanner và tín hiệu Relay? Có giữ hồi 2 s và giảm dần phơi nhiễm của Scanner? | Đèn bật: tầm nhìn Hunter ×1,5 (tạm, từ 2026-12-11); tín hiệu 15 m sau 20 s; hồi 2 s; giảm 1 s/s; Relay 15 m | 2.4.1.2, 4.4.4 |
 | Q09 | Bán kính tiếng động từng hành động (đi, chạy, cúi, nhảy, Dash, cửa, nổ)? | 6 / 13 / 2 / 7 / 12 / 6 / 15 m (nguồn cũ) | 2.4.1.3 "Chưa xác định" |
 | Q10 | Nấp tương đối bao lâu thì Hunter tới kiểm tra? | 30 s | 4.5.5 (không có số) |
 | Q11 | Nằm (C) tự do ở bất kỳ đâu, hay chỉ ở chỗ nấp được quy định? | Chỉ ở HideSpot | 2.2.2 ↔ 4.1.9 |
@@ -384,7 +385,15 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 | "Kéo để xoay" ở sảnh | Không làm | Ảnh nền mockup có TAY vẽ sẵn; chưa có xem trước 3D. |
 
 ### 6.3. Còn thiếu / bị chặn
-- Clip TAY chưa có (GDD 4.1.9): đi lùi, đi ngang, nằm/chuyển nằm, nấp (vào/ra tủ), ném, Dash, bắt đầu chạy, dùng Scanner/Sensor, bị bắt, hồi sinh, quay người. Bị bắt đang dùng tư thế cúi + nghiêng thủ tục; ném vật phẩm không có hoạt ảnh. Clip TurnLeft và CrouchStrafe đã import nhưng chưa dùng.
+- Clip TAY chưa có (GDD 4.1.9): đi lùi/đi ngang khi đứng, nằm/chuyển nằm, nấp (vào/ra tủ), ném, Dash, bắt đầu chạy, dùng Scanner/Sensor, bị bắt, hồi sinh, RightTurn. Bị bắt đang dùng tư thế cúi + nghiêng thủ tục; ném vật phẩm không có hoạt ảnh.
+- Cập nhật 2026-12-11 (`47f696eb`): khi cúi, CrouchBack/CrouchLeft/CrouchRight đã nối vào blend 2D theo `MoveX`/`MoveZ`. Khi đứng, TAY quay theo hướng đi nên không cần clip đi lùi/ngang đứng.
+- Clip TurnLeft đã import nhưng chưa dùng: TAY chỉ xoay khi đang di chuyển (780°/s, quay 180° trong ~0,23 s) và vừa xoay vừa bước, nên không có lúc nào quay tại chỗ để phát clip 0,5 s. Chốt 2026-12-11: giữ TurnLeft chưa dùng, không thêm hành vi tự quay theo camera (sẽ đổi cảm giác điều khiển và hướng TAY lúc ẩn nấp). Chỉ bổ sung khi chơi thử cho thấy cần; nếu làm RightTurn bằng cách lật gương TurnLeft thì phải kiểm tra lại clip sau khi lật.
+- Q08 vẫn mở: `lightSightMultiplier 1.5` là giá trị thử nghiệm, nhóm chốt sau khi chơi thử.
+
+**Chờ nhóm cung cấp (danh sách bàn giao, 2026-12-11)**
+- Clip TAY: ném (Throw), bị bắt (Captured), Dash, vào/ra chỗ nấp (HideEnter/HideExit), cùng các clip còn thiếu ở dòng đầu mục này.
+- Nội dung 6 manh mối Office (`Office_Level01_Layout.asset`): đang là tiêu đề đánh số và mô tả chung; hai Research File trùng mô tả.
+- Âm thanh: âm nền đô thị và các âm khác đang dùng clip tổng hợp thay thế (`AudioFeedback`, vd. `CityPlaceholder`); cần clip thật và nghe thử trên máy demo.
 - Chân xuyên sàn tối đa ~6,7 cm ở clip Land và PickLow (đo bằng mesh bake), chưa sửa.
 - Chỉ có 1 Level (Office) nên Arc 2 chưa thể mở bằng sao (tối đa 3/15, cần 12); Arc 2–5 cũng chưa có nội dung.
 - Burst Sprint vẫn mở khi hoàn thành Office (`completionUnlock`); GDD ghi "sau Level đầu tiên của Arc 1", sẽ chuyển về Level 1 khi Level đó có.
