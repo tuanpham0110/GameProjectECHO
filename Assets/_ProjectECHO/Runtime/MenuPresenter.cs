@@ -76,6 +76,48 @@ namespace ProjectEcho
             _ => $"Định vị Hunter trong {tuning.SensorRange(upgraded):0} m, {tuning.SensorDuration(upgraded):0.#} s, hồi {tuning.SensorCooldown(upgraded):0} s"
         };
 
+        /// <summary>"Mô tả" của hộp Thông tin kỹ năng (UI tr. 37–39), theo GDD 4.1.7 và 6.6.2.</summary>
+        public static string SkillSummary(Skill value) => value switch
+        {
+            Skill.Dash => "Lướt nhanh một đoạn ngắn về phía trước, vượt qua vật cản thấp hoặc khe hở hợp lệ. Không xuyên qua tường, cửa đóng hay Hunter.",
+            Skill.BurstSprint => "Tăng tốc độ di chuyển trong thời gian ngắn. Không duy trì liên tục được.",
+            Skill.HunterSensor => "Quét khu vực quanh TAY và hiện vị trí Hunter trên bản đồ nhỏ nếu Hunter nằm trong phạm vi.",
+            _ => ""
+        };
+
+        /// <summary>"Công dụng" của hộp Thông tin kỹ năng: vai trò trong gameplay (GDD 6.6.2, 6.6.3).</summary>
+        public static string SkillUse(Skill value) => value switch
+        {
+            Skill.Dash => "Tạo khoảng cách với Hunter, né tránh và đi tắt qua chỗ hẹp. Hợp với màn nhiều vật cản.",
+            Skill.BurstSprint => "Vượt đoạn đường nguy hiểm và thoát khỏi Hunter khi bị truy đuổi. Hợp với màn có tuyến đường dài.",
+            Skill.HunterSensor => "Nắm hướng di chuyển của Hunter để chọn tuyến đường an toàn hơn. Không khống chế được Hunter.",
+            _ => ""
+        };
+
+        /// <summary>Thông số ở bậc hiện tại cho dải chỉ số của hộp Thông tin kỹ năng (biểu tượng, tên, giá trị).</summary>
+        public static (string icon, string name, string value)[] SkillInfoStats(Skill skill, PlayerTuning t, bool upgraded) => skill switch
+        {
+            Skill.Dash => new[]
+            {
+                ("timer", "Hồi chiêu", $"{t.DashCooldown(upgraded):0} s"),
+                ("run", "Khoảng cách", $"{t.DashDistance(upgraded):0.#} m"),
+                ("diamond", "Hiệu lực", "Tức thời")
+            },
+            Skill.BurstSprint => new[]
+            {
+                ("timer", "Hồi chiêu", $"{t.BurstCooldown(upgraded):0} s"),
+                ("run", "Tốc độ tăng", $"{(t.burstMultiplier - 1) * 100:0}%"),
+                ("diamond", "Hiệu lực", $"{t.BurstDuration(upgraded):0.#} s")
+            },
+            _ => new[]
+            {
+                ("timer", "Hồi chiêu", $"{t.SensorCooldown(upgraded):0} s"),
+                ("signal", "Phạm vi", $"{t.SensorRange(upgraded):0} m"),
+                ("diamond", "Hiệu lực", $"{t.SensorDuration(upgraded):0.#} s"),
+                ("retry", "Cập nhật", $"mỗi {t.sensorInterval:0.#} s")
+            }
+        };
+
         /// <summary>Thông số đổi khi mua bậc nâng cấp (GDD 4.1.7; một nút mua cả bậc).</summary>
         public static Stat[] UpgradeStats(Skill skill, PlayerTuning t) => skill switch
         {

@@ -5,7 +5,7 @@ namespace ProjectEcho
 {
     public sealed partial class GameplayHud
     {
-        private enum Overlay { None, Display, Controls, Audio, Graphics, Account, Quit, Arc, Shop, Bag, Guide, Service }
+        private enum Overlay { None, Display, Controls, Audio, Graphics, Account, Quit, Arc, Shop, Bag, Guide, Service, SkillInfo }
 
         private static readonly Skill[] Available = MenuPresenter.Skills;
         /// <summary>Kích thước thiết kế của mọi màn menu (mockup 1920×1080).</summary>
@@ -32,6 +32,8 @@ namespace ProjectEcho
         private readonly GameObject[] skillBadges = new GameObject[3];
         private readonly Text[] skillLevels = new Text[3];
         private Skill briefingFocus = (Skill)(-1);
+        /// <summary>Kỹ năng đang xem trong hộp Thông tin kỹ năng.</summary>
+        private Skill infoSkill = Skill.Dash;
 
         private void RebuildMenu()
         {
@@ -76,6 +78,7 @@ namespace ProjectEcho
                 case Overlay.Bag: BuildBag(); break;
                 case Overlay.Guide: BuildGuide(); break;
                 case Overlay.Service: BuildService(); break;
+                case Overlay.SkillInfo: BuildSkillInfo(); break;
                 default:
                     switch (visibleState)
                     {
@@ -120,7 +123,7 @@ namespace ProjectEcho
             // Esc khi đang mở danh sách dropdown chỉ đóng danh sách, không đóng màn Cài đặt.
             if (CloseDropdown()) return true;
             if (overlay == Overlay.None) return false;
-            overlay = overlay is Overlay.Quit or Overlay.Service ? returnTo : Overlay.None;
+            overlay = overlay is Overlay.Quit or Overlay.Service or Overlay.SkillInfo ? returnTo : Overlay.None;
             returnTo = Overlay.None;
             menuDirty = true;
             return true;
@@ -144,7 +147,19 @@ namespace ProjectEcho
             Plate(skills, UiKit.Plate);
             PanelTab(skills, "CHỌN KỸ NĂNG", 324);
             Label(skills, TopLeft, new Vector2(300, -78), new Vector2(520, 30), "Chọn 1 trong 3 kỹ năng để trang bị cho TAY", 21, ink);
-            Sprite(Rect("Info", skills, Vector2.one, new Vector2(-42, -78), Vector2.one * 24), UiArt.Icon("info"), ink);
+            // ⓘ mở hộp Thông tin kỹ năng (UI tr. 37–39) cho kỹ năng đang chọn, hoặc Tốc biến nếu chưa chọn.
+            var info = Rect("Info", skills, Vector2.one, new Vector2(-42, -78), Vector2.one * 44);
+            var infoHit = Image(info, new Color(0, 0, 0, 0));
+            infoHit.raycastTarget = true;
+            var infoIcon = Sprite(Rect("Icon", info, Center, Vector2.zero, Vector2.one * 24), UiArt.Icon("info"), ink);
+            var infoButton = info.gameObject.AddComponent<Button>();
+            infoButton.targetGraphic = infoIcon;
+            infoButton.colors = new ColorBlock
+            {
+                normalColor = Color.white, highlightedColor = new Color(1, 0.75f, 0.35f), selectedColor = new Color(1, 0.75f, 0.35f),
+                pressedColor = new Color(0.85f, 0.55f, 0.2f), disabledColor = Color.gray, colorMultiplier = 1, fadeDuration = 0.1f
+            };
+            infoButton.onClick.AddListener(() => OpenSkillInfo(game.Selected != Skill.None ? game.Selected : game.Confirmed));
             for (int i = 0; i < Available.Length; i++)
             {
                 Skill choice = Available[i];
@@ -232,6 +247,97 @@ namespace ProjectEcho
                 Sprite(Rect("Radio", row, new Vector2(0, 0.5f), new Vector2(30, 0), Vector2.one * 24), UiArt.Icon(upgraded ? "radio-on" : "radio-off"), upgraded ? orange : ink);
                 Label(row, new Vector2(0, 0.5f), new Vector2(214, 0), new Vector2(320, 40), stats[i].name, 20, ink);
                 var value = Label(row, new Vector2(1, 0.5f), new Vector2(-110, 0), new Vector2(200, 40), $"{stats[i].from} → <color=#4FE3F2>{stats[i].to}</color>", 20, ink, TextAnchor.MiddleRight, true);
+                value.supportRichText = true;
+            }
+        }
+
+        private void OpenSkillInfo(Skill skill)
+        {
+            infoSkill = System.Array.IndexOf(Available, skill) >= 0 ? skill : Available[0];
+            returnTo = overlay;
+            overlay = Overlay.SkillInfo;
+            menuDirty = true;
+        }
+
+        /// <summary>
+        /// Hộp THÔNG TIN KỸ NĂNG (UI tr. 37–39): cột chọn kỹ năng bên trái, tranh kỹ năng, khung Mô tả/Công dụng, dải chỉ số ở bậc
+        /// hiện tại và HƯỚNG NÂNG CẤP (trước → sau). Số lấy từ <see cref="PlayerTuning"/> theo GDD 4.1.7, không dùng số minh họa
+        /// của mockup. Kỹ năng chưa mở vẫn xem được, kèm điều kiện mở.
+        /// </summary>
+        private void BuildSkillInfo()
+        {
+            var tuning = game.level.player.tuning;
+            Skill skill = infoSkill;
+            bool unlocked = game.IsUnlocked(skill);
+            bool upgraded = unlocked && game.IsUpgraded(skill);
+            var card = Card(new Vector2(1440, 860), "THÔNG TIN KỸ NĂNG", cyan, 480, 30);
+            AddChip(card, Vector2.one, new Vector2(-74, -74), new Vector2(72, 72), "", "close", () => CloseOverlay(), 30);
+
+            var list = Rect("Skills", card, TopLeft, new Vector2(200, -455), new Vector2(290, 690));
+            Plate(list, UiKit.Inset);
+            Mono(Label(list, Top, new Vector2(0, -44), new Vector2(250, 36), "KỸ NĂNG", 26, ink, TextAnchor.MiddleCenter, true));
+            for (int i = 0; i < Available.Length; i++)
+            {
+                Skill choice = Available[i];
+                var tab = AddTab(list, Top, new Vector2(0, -122 - i * 96), new Vector2(240, 72), MenuPresenter.SkillLabel(choice).ToUpperInvariant(), null,
+                    choice == skill, () =>
+                    {
+                        infoSkill = choice;
+                        menuDirty = true;
+                    }, 24);
+                if (choice == skill) firstButton = tab;
+            }
+
+            var art = Rect("Art", card, TopLeft, new Vector2(560, -255), new Vector2(330, 290));
+            Plate(art, UiKit.Inset);
+            ArtImage(art, SkillArt(skill), Center, Vector2.zero, new Vector2(318, 278), unlocked ? Color.white : new Color(0.3f, 0.34f, 0.37f, 1), true);
+            if (!unlocked)
+            {
+                Sprite(Rect("Lock", art, Center, new Vector2(0, 22), Vector2.one * 48), UiArt.Icon("lock"), ink);
+                Shade(Label(art, Center, new Vector2(0, -30), new Vector2(300, 30), $"Mở {Campaign.UnlockCondition(skill)}", 19, ink, TextAnchor.MiddleCenter, true));
+            }
+
+            var about = Rect("About", card, TopLeft, new Vector2(1060, -255), new Vector2(620, 290));
+            Plate(about, UiKit.Inset);
+            Sprite(Rect("Icon", about, TopLeft, new Vector2(40, -40), Vector2.one * 28), UiArt.Icon("book"), ink);
+            Mono(Label(about, TopLeft, new Vector2(220, -36), new Vector2(320, 36), "Mô tả", 28, cyan, TextAnchor.MiddleLeft, true));
+            Label(about, TopLeft, new Vector2(330, -100), new Vector2(560, 96), MenuPresenter.SkillSummary(skill), 22, ink, TextAnchor.UpperLeft)
+                .horizontalOverflow = HorizontalWrapMode.Wrap;
+            Sprite(Rect("Icon disc", about, TopLeft, new Vector2(40, -170), Vector2.one * 32), UiArt.Disc, orange);
+            Sprite(Rect("Icon", about, TopLeft, new Vector2(40, -170), Vector2.one * 22), UiArt.Icon("crosshair"), UiKit.OrangeInk);
+            Mono(Label(about, TopLeft, new Vector2(220, -170), new Vector2(320, 36), "Công dụng", 28, gold, TextAnchor.MiddleLeft, true));
+            Label(about, TopLeft, new Vector2(330, -234), new Vector2(560, 96), MenuPresenter.SkillUse(skill), 22, ink, TextAnchor.UpperLeft)
+                .horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            // Dải chỉ số ở bậc hiện tại (mockup: Hồi chiêu | Phạm vi | Thời gian hiệu ứng), canh theo tranh và khung Mô tả, không đè cột trái.
+            var stats = MenuPresenter.SkillInfoStats(skill, tuning, upgraded);
+            var bar = Rect("Stats", card, TopLeft, new Vector2(882, -465), new Vector2(975, 70));
+            Kit(bar, UiKit.Style.Field);
+            float cell = bar.sizeDelta.x / stats.Length;
+            for (int i = 0; i < stats.Length; i++)
+            {
+                float x = -bar.sizeDelta.x * 0.5f + cell * (i + 0.5f);
+                if (i > 0) Image(Rect("Divider", bar, Center, new Vector2(x - cell * 0.5f, 0), new Vector2(2, 38)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
+                var text = Label(bar, Center, new Vector2(x + 16, 0), new Vector2(cell - 44, 50), $"{stats[i].name}: <color=#4FE3F2>{stats[i].value}</color>", 21, ink, TextAnchor.MiddleCenter);
+                text.supportRichText = true;
+                float width = Mathf.Min(text.preferredWidth, cell - 44);
+                Sprite(Rect("Icon", bar, Center, new Vector2(x + 16 - width * 0.5f - 20, 0), Vector2.one * 24), UiArt.Icon(stats[i].icon), cyan);
+            }
+            Image(Rect("Line", card, TopLeft, new Vector2(882, -537), new Vector2(975, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.45f));
+
+            Mono(Label(card, TopLeft, new Vector2(560, -594), new Vector2(330, 44), "HƯỚNG NÂNG CẤP", 32, ink, TextAnchor.MiddleLeft, true));
+            string status = !unlocked ? $"Khóa · mở {Campaign.UnlockCondition(skill)}"
+                : upgraded ? "Đã nâng cấp lên CẤP 2 (tối đa)." : $"Đang ở CẤP 1. Nâng cấp {tuning.upgradePrice} xu ở Cửa hàng.";
+            Label(card, TopLeft, new Vector2(560, -668), new Vector2(330, 90), status, 20, !unlocked ? muted : upgraded ? gold : cyan, TextAnchor.UpperLeft)
+                .horizontalOverflow = HorizontalWrapMode.Wrap;
+            var upgrades = MenuPresenter.UpgradeStats(skill, tuning);
+            for (int i = 0; i < upgrades.Length; i++)
+            {
+                var row = Rect(upgrades[i].name, card, TopLeft, new Vector2(1060, -594 - i * 68), new Vector2(620, 56));
+                Kit(row, UiKit.Style.Field);
+                Label(row, new Vector2(0, 0.5f), new Vector2(200, 0), new Vector2(340, 40), upgrades[i].name, 22, ink);
+                var value = Label(row, new Vector2(1, 0.5f), new Vector2(-120, 0), new Vector2(210, 40),
+                    $"{upgrades[i].from} → <color=#4FE3F2>{upgrades[i].to}</color>", 22, ink, TextAnchor.MiddleRight, true);
                 value.supportRichText = true;
             }
         }
