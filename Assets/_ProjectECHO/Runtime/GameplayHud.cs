@@ -535,9 +535,24 @@ namespace ProjectEcho
                 hideChip.anchoredPosition = interact ? interactChip.anchoredPosition + new Vector2(0, -72) : Project(hide.Point + Vector3.up * 0.3f, new Vector2(0, -90));
                 hideLabel.text = hide.Prompt;
             }
+            // Điểm tương tác ở sát/dưới mép màn hình (vd. đứng trong vùng Relay nhìn thẳng) không được kéo nhắc phím xuống đè
+            // dòng trạng thái và dòng tài liệu cốt truyện ở đáy HUD.
+            float floor = PromptFloor(hud.rect.height), lowest = showHide ? hideChip.anchoredPosition.y : interactChip.anchoredPosition.y;
+            if ((interact || showHide) && lowest < floor)
+            {
+                var lift = new Vector2(0, floor - lowest);
+                if (interact) interactChip.anchoredPosition += lift;
+                if (showHide) hideChip.anchoredPosition += lift;
+            }
             hidePromptChip.gameObject.SetActive(player.HidePrompt != null && visibleState == GameState.Playing);
             hidePromptText.text = player.HidePrompt ?? "";
         }
+
+        /// <summary>
+        /// Tâm thấp nhất (gốc ở giữa HUD) của một nhắc phím: chip (cao 58) và nhãn bên phải nằm trên dòng tài liệu cốt truyện
+        /// (đáy ≤ 243), chip GIÁP (đáy + 225…267) và ô vật phẩm lớn (đáy + 190…302) ở góc phải dưới.
+        /// </summary>
+        internal static float PromptFloor(float hudHeight) => -hudHeight * 0.5f + 330;
 
         /// <summary>Toạ độ trên HUD (gốc ở giữa) của một điểm trong thế giới, kẹp trong màn hình.</summary>
         private Vector2 Project(Vector3 world, Vector2 fallback)
