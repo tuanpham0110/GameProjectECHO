@@ -5,7 +5,7 @@
 - Code đối chiếu: `Assets/_ProjectECHO` tại commit `b1580d4` (Runtime, Editor, Settings, Prefabs, Scenes, Tests).
 - Nguyên tắc: mọi thông số lấy theo GDD. Chỗ GDD không ghi, hoặc ghi mâu thuẫn, được đưa vào mục **5. Cần xác nhận** và **không được tự quyết** khi code.
 
-> Lưu ý quan trọng: code hiện tại có nhiều comment trích "Gameplay Specification", "GDD Draft 0.4", "báo cáo giữa kỳ". Các tài liệu đó **không còn trong Docs/Design**. Từ nay GDD mới là chuẩn; mọi giá trị chỉ có nguồn từ tài liệu cũ được đánh dấu bên dưới là *"nguồn cũ"* và cần xác nhận lại.
+> Lưu ý quan trọng: code hiện tại có nhiều comment trích "Gameplay Specification", "GDD Draft 0.4", "báo cáo giữa kỳ". Các tài liệu đó **không còn trong Docs/Design**. Từ nay GDD mới là chuẩn; mọi giá trị chỉ có nguồn từ tài liệu cũ được đánh dấu bên dưới là *"nguồn cũ"* và cần xác nhận lại. **Cập nhật 2026-12-12:** comment trong Runtime/Editor đã đổi sang dẫn mục GDD (hoặc mã Qxx nếu còn mở).
 
 Ký hiệu trạng thái: ✅ ĐÃ ĐÚNG GDD · 🔧 CẦN SỬA / CẬP NHẬT · 🆕 CHƯA CÓ · ❓ phụ thuộc mục Cần xác nhận (mã `Qxx`).
 
@@ -85,7 +85,7 @@ Cập nhật 2026-12-11: bảng và mục 2 đã đối chiếu lại với code
 ✅ Mở Dash từ Arc 2 và Sensor từ Arc 3 (6.8.4): `Campaign.UnlockCondition`, Phase 9. Arc 2–5 chưa có Level nên hiện chỉ mở được qua `playtestSkills`.
 
 🆕 **CHƯA CÓ**
-- Sensor hiển thị "trên bản đồ nhỏ" (4.1.7). Code có radar tròn riêng (`GameplayHud` "Hunter Sensor"). ❓`Q18` radar hiện tại có được coi là "bản đồ nhỏ" không, hay cần minimap thật.
+- Sensor hiển thị "trên bản đồ nhỏ" (4.1.7). ✅ `Q18` đóng 2026-12-12: HUD có minimap thật (`MinimapPlan` + `GameplayHud.UpdateMinimap`), Hunter hiện trên minimap khi Sensor bật.
 
 ### 2.4. Phát hiện và ẩn nấp (GDD 2.4, 4.3.6, 4.5.5)
 
@@ -293,7 +293,7 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 - `ContainerInteractable` (Locker/Drawer/Container): trạng thái mở/đóng, F để mở, vật phẩm bên trong chỉ nhặt được khi đã mở; hoạt ảnh mở thủ tục cho tới khi có clip.
 - Editor: đặt container trong layout, gắn DataPickup làm con.
 - Kiểm tra: PlayMode test chưa mở thì không nhặt được, mở rồi thì nhặt được, Reset Run đóng lại.
-- Kết quả: `Runtime/ContainerInteractable.cs` (Locker/Drawer/Container, hoạt ảnh thủ tục 0,35 s). Đang mở mà còn vật phẩm thì F ưu tiên nhặt. Layout: `DataPoint.container`, `containerYaw`; Setup Gameplay dựng vỏ placeholder. Mới đặt ở map Sandbox (gói 04 trong Hộp lưu trữ); Office chưa đặt vì cần Level Designer chọn chỗ không chồng nội thất.
+- Kết quả: `Runtime/ContainerInteractable.cs` (Locker/Drawer/Container, hoạt ảnh thủ tục 0,35 s). Đang mở mà còn vật phẩm thì F ưu tiên nhặt. Layout: `DataPoint.container`, `containerYaw`; Setup Gameplay dựng vỏ placeholder. Mới đặt ở map Sandbox (gói 04 trong Hộp lưu trữ); Office chưa đặt vì cần Level Designer chọn chỗ không chồng nội thất. **Cập nhật 2026-12-12:** Office có 3 container (mục 7).
 
 ### Phase 5: Cửa khóa và Exit Gate đủ trạng thái (4.5.3, 4.5.7) ✅ Xong 2026-12-03
 - Cửa khóa: đèn trạng thái (đỏ: khóa, vàng: đang mở khóa, xanh: đã mở), âm thanh mở khóa và hủy.
@@ -353,8 +353,8 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 | Q14 | Giáp tự kích hoạt (4.4.4) hay phải đang chọn (6.5.4)? Đèn pin có sẵn (4.4.4) hay phải nhặt và chọn (6.5.4)? | Giáp tự động; đèn pin có sẵn, phím T | 4.4.4 ↔ 6.5.4 |
 | Q15 | Thời gian khóa điều khiển khi bị bắt và khi hồi sinh: theo clip 2 s + 1 s? | 1,2 s + bảo vệ 1,5 s | 4.1.9 |
 | Q16 | Hunter có kỹ năng riêng (Glitch Dash, leo trèo) ở Arc 1 không? Thông số? | Chưa có | 4.3.9, chương 3.5 (trống) |
-| Q17 | (a) File Hunter.fbx mới có phải bản chính thức không? Artist xuất lại chỉ Hunter + clip được không? (b) Ánh xạ clip: `Jump_Scary` → Capture? `hit2` → Stunned? `Crouch Walk` dùng khi nào? (c) Bao giờ có clip Walk/Run/Crouch cho TAY? Có chuyển TAY sang model có xương khi mới có Idle không? (d) `Button Pushing` là Interact hay UseRelay? | Hunter dùng FBX cũ (Idle/Walk); TAY mesh tĩnh | 4.1.9, 4.3 |
-| Q18 | Radar của Hunter Sensor hiện tại có được coi là "bản đồ nhỏ" không, hay cần minimap? | Radar tròn | 4.1.7 |
+| Q17 | ✅ **Đóng 2026-12-12** (Phase 7, 8 xong): Hunter dùng `Hunter_Locomotion.fbx` + `Hunter_Actions.fbx` (`jump_scary` → Capture, `hit2` → Stunned, đi cúi → Prowl); TAY có rig Humanoid và 13 FBX clip; Button Pushing → `PushButton` (Relay/cổng). File `Hunter/Hunter.fbx` cũ đã xóa. Clip TAY còn thiếu theo dõi ở Q26 và mục 6.3. Câu hỏi gốc: (a) File Hunter.fbx mới có phải bản chính thức không? Artist xuất lại chỉ Hunter + clip được không? (b) Ánh xạ clip: `Jump_Scary` → Capture? `hit2` → Stunned? `Crouch Walk` dùng khi nào? (c) Bao giờ có clip Walk/Run/Crouch cho TAY? Có chuyển TAY sang model có xương khi mới có Idle không? (d) `Button Pushing` là Interact hay UseRelay? | Hunter dùng FBX cũ (Idle/Walk); TAY mesh tĩnh | 4.1.9, 4.3 |
+| Q18 | ✅ **Đóng 2026-12-12: có minimap thật.** Radar của Hunter Sensor hiện tại có được coi là "bản đồ nhỏ" không, hay cần minimap? | Minimap góc trên phải (UI Design Full tr. 9): sơ đồ phòng/tường dựng từ level (`MinimapPlan`), chấm mục tiêu, chấm Hunter khi Sensor bật | 4.1.7 |
 | Q19 | ✅ **Chốt 2026-12-05: Office là Level 3 của Arc 1.** Level Office (công ty AETHER) tương ứng Level nào của Arc 1 (Trung tâm thương mại, Bệnh viện, Ga tàu, Kho vận, Cơ sở clone)? | "Office · Level 03" | 6.1.1 |
 | Q20 | ✅ **Chốt: ≥.** Ngưỡng sao "còn dư 0,3 × tổng thời gian" tính là ≥ hay >? | ≥ | 6.8.7 |
 | Q21 | Số liệu GDD chưa ghi, đang dùng placeholder: thời lượng Opening của Exit Gate; tỷ lệ nhịp tim theo khoảng cách/cấp và độ đậm nhiễu màn hình; thời lượng hoạt ảnh tủ/ngăn kéo/hộp. | 1,5 s; 70/30, tối đa 30%; 0,35 s | 4.5.4, 4.5.7, 4.3.9 |
@@ -405,8 +405,33 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - Nội dung 6 manh mối Office (`Office_Level01_Layout.asset`): đang là tiêu đề đánh số và mô tả chung; hai Research File trùng mô tả.
 - Âm thanh: âm nền đô thị và các âm khác đang dùng clip tổng hợp thay thế (`AudioFeedback`, vd. `CityPlaceholder`); cần clip thật và nghe thử trên máy demo.
 - Ảnh màn khởi động (logo studio, logo game, key art) và tranh Bom khói/Giáp ở Túi đồ đang lấy từ mockup `UI.pdf` (tr. 1, 9, 10, 16): key art gốc trong PDF chỉ 1024×576 nên hơi mờ ở 1080p; cần bản gốc độ phân giải cao nếu muốn nét hơn. Mồi nhử chưa có tranh trong mockup nên vẫn dùng biểu tượng vẽ.
-- Chân xuyên sàn tối đa ~6,7 cm ở clip Land và PickLow (đo bằng mesh bake), chưa sửa.
+- Chân xuyên sàn ở clip Land và PickLow: đã sửa 2026-12-12 (mục 7).
 - Chỉ có 1 Level (Office) nên Arc 2 chưa thể mở bằng sao (tối đa 3/15, cần 12); Arc 2–5 cũng chưa có nội dung.
 - Burst Sprint: từ `8f83a921`, Office (Level 3 Arc 1) coi như người chơi đã có Burst Sprint (`Campaign.EarnedBefore`, GDD 6.6.2 "sau Level đầu tiên của Arc 1"), nên hoàn thành Office không mở thêm kỹ năng (`completionUnlock: None`). Khi có Level 1 thì đặt `completionUnlock = BurstSprint` cho Level đó.
 - Đã chốt 2026-12-05: Q22 giữ 400 xu; Q23 3/4 tổng sao; Q24 trang phục và Q25 dịch vụ trực tuyến ngoài phạm vi; nhạc nền/lời thoại làm ở hậu kỳ. Còn Q26: bổ sung clip TAY ở trên.
 
+---
+
+## 7. Review bàn giao 2026-12-12
+
+Đối chiếu GDD, `IMPLEMENTATION_PLAN.md`, hai PDF mockup và FBX trong `Docs/Design` với project; sửa theo quyết định của nhóm. Q02–Q04, Q08–Q11, Q14–Q16, Q21, Q26 giữ nguyên thông số.
+
+### 7.1. Kết quả audit
+- 16 FBX trong `Art` trùng từng byte với `Docs/Design` (Map office, mainChar-finalModel, 13 FBX hoạt ảnh TAY, 2 FBX Hunter). Không có GUID hay script bị mất.
+- Comment cũ dẫn "Gameplay Specification", "GDD Draft", "D09"… đã đổi sang mục GDD hoặc mã Qxx.
+- Tên Arc 5 sửa thành "Cơ sở nguồn" (Origin Facility); Level 4 của Arc 5: "Lõi hệ thống và khu vực đối diện Original Subject A" (GDD 6.1.1).
+
+### 7.2. Đã sửa
+- **Office có 3 container** (GDD 4.4.3, 4.5.4): gói 02 trong Ngăn kéo (13; −6,3, quay 90°), gói 04 trong Hộp lưu trữ (−1,65; −44, quay 270°), gói 05 trong Tủ đồ (7,45; −41,1, quay 180°); 3 gói còn lại để ngoài. Ghi trong `Office_Level01_Layout.asset` và `LevelLayouts.FillOffice`. Kiểm tra: không chồng collider hay mesh nội thất, điểm đứng trước tủ nằm trên NavMesh, với tới được bằng F, có đường đi từ điểm xuất phát của TAY và của Hunter. Test `OfficeContainersHoldDataClearOfFurnitureAndReachable`.
+- **Chân xuyên sàn**: Land và PickLow đổi sang "Based Upon Feet" (`heightFromFeet`, cờ `feet` trong `CharacterModels.TayClips`, nên `ConfigureTayImport` không ghi đè). Đo trên prefab TAY: Land 1,7 → 0,1 cm, PickLow 8,4 → 1,6 cm. Clip khác giữ cấu hình root cũ. Test `TayLandAndPickLowKeepFeetOnTheFloor`. Còn lún 8–9,5 cm ở StandUp, Crouch, PickHigh (chưa thuộc phạm vi sửa; có thể áp cùng cách nếu nhóm đồng ý).
+- **Dọn project**: xóa `Art/Characters/Hunter/Hunter.fbx` (bản cũ, không còn dùng), phần thừa của template URP (`Assets/Scenes/SampleScene.unity`, `Assets/TutorialInfo`, `Assets/Readme.asset`) và package collab-proxy, multiplayer.center, visualscripting. **Giữ** `Assets/Settings/SampleSceneProfile.asset`: đây là Volume Profile mặc định của `PC_RPAsset` và `Mobile_RPAsset` (Bloom, Vignette, Tonemapping, Motion Blur), xóa sẽ đổi hình ảnh mọi scene. Giữ scene/layout Sandbox và `TayAvatar.cs`.
+- **Báo cáo Editor** (Analyze Office Map, Previews, Audit Rendering, Office mesh review, doorway diagnostics) ghi vào `Library/ProjectECHO/Reports` (`OfficeLevelTools.ReportFolder`), không còn tạo file trong `Docs/Technical`.
+- Import `Map office (Tong hop).fbx`: tắt camera và animation (file không có hai thứ này); giữ đèn vì `OfficeLighting` dùng đèn trong FBX.
+- Bỏ cảnh báo CS0618 ở `OfficeLook` (Unity 6 không còn tự bake), bỏ 3 log thừa lúc chạy. Serialize lại `TAY_Tuning`, `Hunter_Office_Profile`, `Office_Level01_Rules`: trường mới mang đúng giá trị mặc định, không đổi số.
+
+### 7.3. Kiểm tra (Unity 6000.3.29f1 batch trên `D:\EchoVerify`)
+- `dotnet build`: Echo.Runtime, Echo.Editor, Echo.EditMode.Tests, Echo.PlayMode.Tests đều 0 lỗi, 0 cảnh báo. Log Unity: 0 lỗi/cảnh báo CS; còn 1 shader warning trong package URP (`DebugOccluder.shader`) và thông báo URP tự bổ sung override cho Default Volume Profile khi build (ngoài code dự án).
+- Test: EditMode 108/108, PlayMode 99/99 pass; 0 NullReference/MissingReference.
+- Audit render Office: chỉ dùng shader URP Lit/Unlit, không có material lỗi.
+- UI: chụp 39 màn (sảnh, Arc, chuẩn bị, thông tin kỹ năng, túi đồ, cửa hàng, cài đặt các tab, HUD cấp 1–4, bị bắt, Relay, cổng mở, Complete 1★/3★, Game Over, Pause các tab) ở 1280×720 cửa sổ, 1920×1080 toàn màn hình, 1600×1000 cửa sổ (16:10, đại diện 1920×1200) và 1896×800 cửa sổ (≈21:9, đại diện 2560×1080; màn hình máy kiểm tra tối đa 1920×1080). CanvasScaler 1920×1080, match 0,5 nên bố cục chỉ phụ thuộc tỉ lệ khung. Không có chữ tràn, chồng HUD hay lệch neo; ở 16:10 dòng trạng thái dưới đáy xuống 2 dòng, vẫn nằm giữa hai cụm hai bên.
+- `BuildWindows -echoBuildDir`: thành công (282 MB).
