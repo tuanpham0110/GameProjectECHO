@@ -64,14 +64,17 @@ namespace ProjectEcho.Editor
         internal const float HunterHeight = 2.05f;
         private const string IdleClip = "Idle", WalkClip = "Walk", RunClip = "Run";
 
-        /// <summary>Một clip cắt từ một take: khung hình theo fps của file, bakeY = giữ độ cao hông trong tư thế.</summary>
+        /// <summary>
+        /// Một clip cắt từ một take: khung hình theo fps của file, bakeY = giữ độ cao hông trong tư thế, feet = độ cao gốc tính theo
+        /// bàn chân (Root Transform Position Y "Based Upon: Feet") thay vì giữ độ cao gốc của file.
+        /// </summary>
         internal readonly struct ClipSpec
         {
             public readonly string file, name, take;
             public readonly int first, last;
-            public readonly bool loop, bakeY;
+            public readonly bool loop, bakeY, feet;
 
-            public ClipSpec(string file, string name, string take, int first, int last, bool loop, bool bakeY = true)
+            public ClipSpec(string file, string name, string take, int first, int last, bool loop, bool bakeY = true, bool feet = false)
             {
                 this.file = file;
                 this.name = name;
@@ -80,6 +83,7 @@ namespace ProjectEcho.Editor
                 this.last = last;
                 this.loop = loop;
                 this.bakeY = bakeY;
+                this.feet = feet;
             }
         }
 
@@ -93,7 +97,7 @@ namespace ProjectEcho.Editor
             new("TAY_Walk", "Walk", "walk", 0, 35, true),
             new("TAY_Run", "Run", "mixamo", 0, 22, true),
             new("TAY_Jump", "JumpAir", "jumpp", 14, 33, false, false),
-            new("TAY_Jump", "Land", "jumpp", 33, 51, false),
+            new("TAY_Jump", "Land", "jumpp", 33, 51, false, feet: true),
             new("TAY_CrouchIdle", "CrouchIdle", "crouch idle", 0, 81, true),
             new("TAY_CrouchForward", "CrouchWalk", "crouch forward", 0, 85, true),
             new("TAY_CrouchForward", "StandUp", "crouch idle to stand", 0, 29, false),
@@ -101,7 +105,7 @@ namespace ProjectEcho.Editor
             new("TAY_CrouchBack", "CrouchBack", "mixamo", 0, 46, true),
             new("TAY_CrouchStrafe", "CrouchLeft", "crouch walk left", 0, 86, true),
             new("TAY_CrouchStrafe", "CrouchRight", "crouch walk right", 0, 94, true),
-            new("TAY_PickGround", "PickLow", "pick duoi dat", 24, 156, false),
+            new("TAY_PickGround", "PickLow", "pick duoi dat", 24, 156, false, feet: true),
             new("TAY_PickWaist", "PickHigh", "pick ngang", 12, 70, false),
             new("TAY_DoorRelay", "OpenDoor", "open the door", 15, 75, false),
             new("TAY_DoorRelay", "PushButton", "button relay", 15, 75, false),
@@ -218,8 +222,9 @@ namespace ProjectEcho.Editor
                     take.lockRootPositionXZ = true;
                     take.keepOriginalPositionXZ = true;
                     take.lockRootHeightY = spec.bakeY;
-                    take.keepOriginalPositionY = true;
-                    take.heightFromFeet = false;
+                    // feet: chân bám sàn suốt clip (Land, PickLow khuỵu gối làm chân xuyên sàn ~6,7 cm khi giữ độ cao gốc).
+                    take.keepOriginalPositionY = !spec.feet;
+                    take.heightFromFeet = spec.feet;
                     clips.Add(take);
                 }
                 if (ClipSignature(importer.clipAnimations) == ClipSignature(clips)) continue;

@@ -208,6 +208,51 @@ namespace ProjectEcho.Tests
             }
             finally { Object.Destroy(controller); }
         }
+
+        /// <summary>Điểm thấp nhất của mesh TAY (nướng từ SkinnedMeshRenderer) so với gốc nhân vật.</summary>
+        private static float LowestVertex(GameObject tay)
+        {
+            float min = float.MaxValue;
+            foreach (var skin in tay.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var mesh = new Mesh();
+                skin.BakeMesh(mesh, true);
+                foreach (var vertex in mesh.vertices) min = Mathf.Min(min, skin.transform.TransformPoint(vertex).y);
+                Object.Destroy(mesh);
+            }
+            return min - tay.transform.position.y;
+        }
+
+        // Land và PickLow tính độ cao gốc theo bàn chân ("Based Upon: Feet"): trước đây chân xuyên sàn 1,7 cm và 8,4 cm.
+        [UnityTest] public IEnumerator TayLandAndPickLowKeepFeetOnTheFloor()
+        {
+            var player = SpawnTay();
+            var driver = player.GetComponentInChildren<TayAnimator>();
+            yield return Frames(0.3f, d => player.ApplyMovement(Vector3.down * d));
+            driver.enabled = false;
+            var animator = driver.animator;
+            animator.speed = 0;
+            animator.SetFloat(TayAnimator.SpeedId, 0);
+            animator.SetLayerWeight(TayAnimator.FullLayer, 0);
+            animator.SetLayerWeight(TayAnimator.UpperLayer, 0);
+            animator.Play(TayAnimator.Locomotion, 0, 0);
+            animator.Update(0);
+            yield return null;
+            float standing = LowestVertex(player.gameObject);
+            foreach (var (state, layer) in new[] { (TayAnimator.Land, 0), ("PickLow", TayAnimator.FullLayer) })
+            {
+                animator.SetLayerWeight(TayAnimator.FullLayer, layer == TayAnimator.FullLayer ? 1 : 0);
+                float lowest = float.MaxValue;
+                for (int frame = 0; frame <= 20; frame++)
+                {
+                    animator.Play(state, layer, frame / 20f);
+                    animator.Update(0);
+                    yield return null;
+                    lowest = Mathf.Min(lowest, LowestVertex(player.gameObject));
+                }
+                Assert.That(standing - lowest, Is.LessThan(0.03f), $"{state}: chân không xuyên sàn quá 3 cm so với lúc đứng.");
+            }
+        }
     }
 }
 #endif
