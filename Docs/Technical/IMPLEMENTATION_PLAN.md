@@ -17,7 +17,7 @@ Cập nhật 2026-12-11: bảng và mục 2 đã đối chiếu lại với code
 
 | Nhóm | Kết luận |
 |---|---|
-| Vòng lặp lõi (thu thập → Relay → cổng, bị bắt, hết giờ) | Khớp GDD. Còn ❓`Q01` thời lượng màn, ❓`Q15` thời gian bị bắt. |
+| Vòng lặp lõi (thu thập → Relay → cổng, bị bắt, hết giờ) | Khớp GDD. Thời lượng màn 720 s (`Q01` chốt 2026-12-12). Còn ❓`Q15` thời gian bị bắt. |
 | Hunter: 4 cấp, tốc độ, tầm nhìn, góc nhìn, nghe, bắt | Khớp bảng 4.3.5. EMP không ngăn bắt và không miễn choáng (đã chốt `Q06`, `Q07`). Còn ❓`Q04` mốc tốc độ khi đuổi. |
 | Kỹ năng | Khớp GDD (Dash hồi 40 s). Có nâng cấp bằng xu (400 xu). Chọn kỹ năng là trang bị luôn, không có bước xác nhận (mockup tr. 14). Còn ❓`Q03` hệ số Burst. |
 | Điều khiển | Khớp: chỉ Q dùng vật phẩm (`Q12`); menu dùng phím mũi tên, Enter, Esc. |
@@ -45,7 +45,7 @@ Cập nhật 2026-12-11: bảng và mục 2 đã đối chiếu lại với code
 - Mỗi Level có đúng 1 Hunter (6.2.1).
 
 🔧 **CẦN SỬA / CẬP NHẬT**
-- ❓`Q01` Thời gian màn: `Office_Level01_Rules.asset` `timeLimit: 720` (12 phút). GDD 2.8.3 ghi "30 phút", GDD 6.8.7 ghi Arc 1 là 12–15 phút.
+- ✅`Q01` Thời gian màn: chốt 2026-12-12 giữ `Office_Level01_Rules.asset` `timeLimit: 720` (12 phút), theo GDD 6.8.7 (Arc 1: 12–15 phút). Không dùng mốc "30 phút" của GDD 2.8.3.
 - ❓`Q15` Thời lượng bị bắt: `captureSeconds 1.2` + `spawnProtection 1.5`. GDD 4.1.9 đề xuất clip `Captured` 2 s và `Respawn` 1 s.
 - Trạng thái nhiệm vụ (6.3.2: Not Started / In Progress / Collection Completed / Data Uploading / Escape Available / Completed / Failed): hiện được ghép từ `GameState` và `MissionStage`, chưa có enum riêng. Đủ dùng cho gameplay. Chỉ cần thêm một ánh xạ rõ ràng nếu HUD hoặc Save cần (Phase 2).
 
@@ -198,7 +198,7 @@ Còn lại:
 ✅ Lưu Level đã hoàn thành, thời gian còn lại tốt nhất, kỹ năng đã mở, kỹ năng dùng gần nhất. Có `.bak` và xử lý lỗi ghi: `SaveSystem`.
 
 ✅ Đã có (Phase 2, 9, 10):
-- **Đánh giá sao** (6.8.7). 1★: hoàn thành. 2★: thời gian còn lại ≥ 0,3 × tổng thời gian **và** bị bắt ≤ 2 lần. 3★: còn ≥ 0,5 × tổng thời gian **và** 0 lần bị bắt. Bắt có Giáp không tính. Lưu kết quả tốt nhất. Hết giờ thì không có sao.
+- **Đánh giá sao** (6.8.7). 1★: hoàn thành. 2★: thời gian còn lại ≥ 0,3 × tổng thời gian **và** bị bắt ≤ 2 lần. 3★: còn ≥ 0,5 × tổng thời gian **và** 0 lần bị bắt. Bắt có Giáp không tính. Lưu kết quả tốt nhất. Hết giờ thì không có sao. Chốt 2026-12-12 dùng ngưỡng 30 %/50 % của GDD, không dùng 20 %/40 % ở mockup UI.pdf tr. 34.
 - **Xu** (4.4.5): mỗi lần hoàn thành nhận `100 + số giây còn lại`, làm tròn xuống (`Q05` chốt một phần).
 - Cấu trúc **Game → Arc → Level** (6.1), màn Arc, mở Arc theo sao (≥ 3/4, đã chốt), mở Dash ở Arc 2 và Sensor ở Arc 3 (6.8.4).
 - Save v3: xu, sao, nâng cấp, lore, có migrate từ v1/v2. "Item Inventory" và "Current Game Progress" (lưu giữa Level) GDD ghi "nếu hệ thống hỗ trợ": chưa làm, túi vật phẩm hỗ trợ làm mới mỗi lượt.
@@ -264,7 +264,7 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 > Rủi ro môi trường: audit 2026-12-03 ghi Unity batch test bị chặn vì thiếu license headless (exit 198). Trước Phase 1 cần kích hoạt license, hoặc chạy test qua Test Runner trong Editor.
 
 ### Phase 0: Chốt thông số (không code)
-- Đã chốt: Q05 (một phần: làm tròn xuống), Q06 (một phần), Q07, Q12, Q13 (tạm: placeholder), Q20. Các mục khác (gồm Q01–Q04, Q08–Q11, Q14–Q19 cho Phase 7–11) vẫn chờ.
+- Đã chốt: Q01 (720 s), Q05 (một phần: làm tròn xuống), Q06 (một phần), Q07, Q12, Q13 (tạm: placeholder), Q20. Các mục khác (gồm Q02–Q04, Q08–Q11, Q14–Q19 cho Phase 7–11) vẫn chờ.
 - Trả lời các mục `Q01–Q20` ở phần 5.
 - Kết quả: cập nhật file này (đánh dấu đã chốt) làm chuẩn cho các Phase sau.
 
@@ -337,7 +337,7 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 
 | Mã | Câu hỏi | Hiện trạng code | Nguồn trong GDD |
 |---|---|---|---|
-| Q01 | Thời gian Level Office: **30 phút** hay **12–15 phút**? | 720 s | 2.8.3 ↔ 6.8.7 |
+| Q01 | ✅ **Chốt 2026-12-12: 720 s (12 phút)**. Thời gian Level Office: **30 phút** hay **12–15 phút**? | 720 s | 2.8.3 ↔ 6.8.7 |
 | Q02 | Tốc độ ngang, tốc độ cúi, tốc độ chạy Shift, phạm vi tương tác chung? | 3,5 / 1,7 / 5 m/s / 2,2 m | 4.1.5 ("Chưa xác định") |
 | Q03 | Burst Sprint tăng tốc bao nhiêu %? | ×1,45 | 4.1.7 (không ghi) |
 | Q04 | "% tốc độ TAY" của Hunter tính theo tốc độ **đi** (3,5) hay **chạy** (5)? Có tính riêng khi Chase không? Bán kính "vùng tấn công"? | Chase theo chạy, còn lại theo đi; attackRange 3 m | 4.3.5, 4.3.6 |
@@ -390,6 +390,9 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 | "Kéo để xoay" ở sảnh | Không làm | Ảnh nền mockup có TAY vẽ sẵn; chưa có xem trước 3D. |
 | Tên tiếng Việt của Decoy (GDD và mockup không ghi) | "Mồi nhử" | Chốt 2026-12-11. |
 | Tiêu đề góc trên trái sảnh: mockup ghi "HUNTER" | Giữ "PROJECT ECHO" | Chốt 2026-12-11. |
+| Ngưỡng sao: GDD 6.8.7 ghi 30 %/50 % thời gian, mockup UI.pdf tr. 34 ghi 20 %/40 % | 30 %/50 % (GDD) | Chốt 2026-12-12. |
+| Thời lượng màn: GDD 2.8.3 ghi 30 phút, GDD 6.8.7 ghi 12–15 phút | 720 s | Chốt 2026-12-12 (`Q01`). |
+| Cỡ chữ: bảng type scale ở UI Design Full tr. 22 ghi 24/20 px, các trang mockup vẽ 32/40 px | Theo trang mockup | Chốt 2026-12-12. |
 
 ### 6.3. Còn thiếu / bị chặn
 - Clip TAY chưa có (GDD 4.1.9): đi lùi/đi ngang khi đứng, nằm/chuyển nằm, nấp (vào/ra tủ), ném, Dash, bắt đầu chạy, dùng Scanner/Sensor, bị bắt, hồi sinh, RightTurn. Bị bắt đang dùng tư thế cúi + nghiêng thủ tục; ném vật phẩm không có hoạt ảnh.
