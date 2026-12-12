@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace ProjectEcho.Tests
 {
     /// <summary>
-    /// Hồi quy cho các lỗi trong báo cáo review (ECHO-01…ECHO-13) trên cùng fixture Gameplay của <see cref="OfficePlayTests"/>:
+    /// Test hồi quy cho các lỗi đã sửa, trên cùng fixture Gameplay của <see cref="OfficePlayTests"/>:
     /// lưu hồ sơ khi ghi lỗi, điều kiện thoát, bị bắt cùng khung hình, Pause, Dash, cửa, nâng cấp, cổng có collider thật.
     /// </summary>
     public sealed partial class OfficePlayTests
@@ -67,7 +67,7 @@ namespace ProjectEcho.Tests
             while (Time.realtimeSinceStartup < until) yield return null;
         }
 
-        // ------------------------------------------------------------------ P0: hồ sơ (ECHO-01, ECHO-02)
+        // ------------------------------------------------------------------ Hồ sơ: lưu khi ghi lỗi, đọc hồ sơ hỏng
 
         [Test] public void CollectedLoreIsReadableFromANewSaveSystemImmediately()
         {
@@ -129,7 +129,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.HasUnsavedChanges, Is.False);
         }
 
-        // ------------------------------------------------------------------ P0: điều kiện thoát (ECHO-03)
+        // ------------------------------------------------------------------ Điều kiện thoát (GDD 2.8, 4.5.7)
 
         [Test] public void ExitInteractOutsideThePassageDoesNotWinAndEnteringItExtracts()
         {
@@ -155,7 +155,7 @@ namespace ProjectEcho.Tests
             Assert.That(exit.State, Is.EqualTo(ExitGateState.Extraction));
         }
 
-        // ------------------------------------------------------------------ P0: bị bắt cùng khung hình
+        // ------------------------------------------------------------------ Bị bắt cùng khung hình
 
         [Test] public void CaptureInTheFrameRelayCompletesVoidsTheDelivery()
         {
@@ -218,7 +218,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.Coins, Is.Zero);
         }
 
-        // ------------------------------------------------------------------ P1: Pause (ECHO-08)
+        // ------------------------------------------------------------------ Pause (mockup UI tr. 31)
 
         [Test] public void PauseDuringCaptureHoldsTheCaptureAndResumesToCaptured()
         {
@@ -398,7 +398,7 @@ namespace ProjectEcho.Tests
             }
         }
 
-        // ------------------------------------------------------------------ P1: nâng cấp trên asset thật (GDD 4.1.7)
+        // ------------------------------------------------------------------ Nâng cấp trên asset thật (GDD 4.1.7)
 
         [TestCase(false)] [TestCase(true)]
         public void ShippedTuningUpgradesChangeTheRealSkills(bool upgraded)
@@ -443,7 +443,7 @@ namespace ProjectEcho.Tests
         }
 #endif
 
-        // ------------------------------------------------------------------ P1: Dash và vật cản
+        // ------------------------------------------------------------------ Dash và vật cản
 
         [TestCase(false, 0f)] [TestCase(true, 0f)] [TestCase(false, 35f)] [TestCase(true, 35f)]
         public void DashNeverPassesAThinTallWall(bool upgraded, float yaw)
@@ -505,7 +505,7 @@ namespace ProjectEcho.Tests
             else Assert.That(player.transform.position.z, Is.LessThan(7.5f));
         }
 
-        // ------------------------------------------------------------------ P1: cửa và chỗ nấp (ECHO-09)
+        // ------------------------------------------------------------------ Cửa và chỗ nấp (GDD 4.5.3, 4.5.5)
 
         [TestCase(0f)] [TestCase(37f)] [TestCase(90f)] [TestCase(145f)]
         public void DoorCannotCloseOnTheHunterAtAnyRotation(float yaw)
@@ -555,7 +555,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.TryCapture(), Is.True);
         }
 
-        // ------------------------------------------------------------------ P1: tiến trình sao
+        // ------------------------------------------------------------------ Tiến trình sao
 
         [Test] public void LowerStarReplayKeepsBestStarsAndArcProgress()
         {
@@ -581,7 +581,7 @@ namespace ProjectEcho.Tests
             Assert.That(Campaign.Lock(1, game.StarsOf), Does.Contain("đang có 3"));
         }
 
-        // ------------------------------------------------------------------ P1: cổng có collider thật
+        // ------------------------------------------------------------------ Cổng có collider thật
 
         [Test] public void ExitGateBarrierColliderBlocksUntilOpenThenTheWalkThroughExtracts()
         {
@@ -618,7 +618,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.State.Current, Is.EqualTo(GameState.Complete));
         }
 
-        // ------------------------------------------------------------------ P2: vòng đời tài nguyên tạo lúc chạy (ECHO-10)
+        // ------------------------------------------------------------------ Vòng đời tài nguyên tạo lúc chạy
 
         [UnityTest] public IEnumerator SynthesizedClipsAreDestroyedWithTheirAudioFeedback()
         {

@@ -216,7 +216,7 @@ namespace ProjectEcho.Tests
             }
         }
 
-        // ------------------------------------------------------------------ Reset theo tab (ECHO-04)
+        // ------------------------------------------------------------------ Reset theo tab (mockup UI tr. 18–23)
 
         private static readonly FieldInfo PendingField = typeof(GameplayHud).GetField("pending", BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -271,7 +271,7 @@ namespace ProjectEcho.Tests
             Assert.That((now.uiScale, now.master, now.sensitivity, now.quality), Is.EqualTo((stored.uiScale, stored.master, stored.sensitivity, stored.quality)));
         }
 
-        // ------------------------------------------------------------------ Không tràn khung ở UI 120% (ECHO-05)
+        // ------------------------------------------------------------------ Không tràn khung ở UI 120%
 
         private static readonly Vector3[] Corners = new Vector3[4];
 
@@ -363,7 +363,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu));
         }
 
-        // ------------------------------------------------------------------ Vòng đời tài nguyên tạo lúc chạy (ECHO-10, P2)
+        // ------------------------------------------------------------------ Vòng đời tài nguyên tạo lúc chạy
 
         [UnityTest] public IEnumerator RuntimeTextureClipsAndProfileClonesAreReleasedWithTheScene()
         {

@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace ProjectEcho.Tests
 {
     /// <summary>
-    /// Hồi quy cho báo cáo review (ECHO-01…ECHO-13) phần không cần Play Mode: hồ sơ hỏng/IO lỗi/migration, Reset theo tab,
+    /// Test hồi quy cho các lỗi đã sửa, phần không cần Play Mode: hồ sơ hỏng/IO lỗi/migration, Reset theo tab,
     /// khung menu ở mọi tỉ lệ, mở khóa kỹ năng theo Arc, bảng nâng cấp trên asset, ngưỡng mở Arc, hình học cửa, chữ ký clip.
     /// </summary>
     public sealed class RegressionTests
@@ -34,7 +34,7 @@ namespace ProjectEcho.Tests
             return profile;
         }
 
-        // ------------------------------------------------------------------ P0: hồ sơ hỏng, IO lỗi, migration
+        // ------------------------------------------------------------------ Hồ sơ hỏng, IO lỗi, migration
 
         [Test] public void CorruptProfileFallsBackToTheBackupAndIsKeptAsideOnNextSave()
         {
@@ -123,7 +123,7 @@ namespace ProjectEcho.Tests
             Assert.That(JsonUtility.FromJson<SaveProfile>(File.ReadAllText(ProfilePath)).version, Is.EqualTo(SaveSystem.CurrentVersion));
         }
 
-        // ------------------------------------------------------------------ ECHO-04: Reset theo tab
+        // ------------------------------------------------------------------ Reset theo tab (mockup UI tr. 18–23)
 
         [Test] public void ResetSectionRestoresOnlyTheFieldsOfThatTab()
         {
@@ -156,7 +156,7 @@ namespace ProjectEcho.Tests
             Assert.That((controls.uiScale, controls.brightness, controls.master, controls.quality), Is.EqualTo((changed.uiScale, changed.brightness, changed.master, changed.quality)));
         }
 
-        // ------------------------------------------------------------------ ECHO-05: khung menu ở 16:9, 16:10, 21:9
+        // ------------------------------------------------------------------ Khung menu ở 16:9, 16:10, 21:9
 
         [TestCase(1920, 1080)] [TestCase(1280, 720)] [TestCase(3840, 2160)]
         [TestCase(1920, 1200)] [TestCase(1680, 1050)] [TestCase(1280, 800)]
@@ -223,7 +223,7 @@ namespace ProjectEcho.Tests
             Assert.That(GameSettings.UiScales[GameSettings.NearestUiScale(0.55f)], Is.EqualTo(0.6f));
         }
 
-        // ------------------------------------------------------------------ ECHO-06: mở kỹ năng theo Arc (GDD 2.3.2, 6.6.2, 6.8.4)
+        // ------------------------------------------------------------------ Mở kỹ năng theo Arc (GDD 2.3.2, 6.6.2, 6.8.4)
 
         [Test] public void SkillUnlocksFollowTheArcProgressionFromOneSource()
         {
@@ -252,7 +252,7 @@ namespace ProjectEcho.Tests
             Assert.That(rules.completionUnlock, Is.EqualTo(Skill.None), "Office không mở thêm kỹ năng: Burst đã có từ trước.");
         }
 
-        // ------------------------------------------------------------------ P1: bảng nâng cấp trên asset dùng thật (GDD 4.1.7)
+        // ------------------------------------------------------------------ Bảng nâng cấp trên asset dùng thật (GDD 4.1.7)
 
         [Test] public void ShippedTuningAssetHasTheUpgradeTableAndTheScreensShowIt()
         {
@@ -271,7 +271,7 @@ namespace ProjectEcho.Tests
             Assert.That(Row(Skill.HunterSensor), Is.EqualTo("Thời gian hiệu lực: 5 s → 10 s | Hồi chiêu: 30 s → 20 s | Phạm vi: 15 m → 20 m"));
         }
 
-        // ------------------------------------------------------------------ P1: mở Arc kế tiếp đúng ở 3/4 số sao
+        // ------------------------------------------------------------------ Mở Arc kế tiếp đúng ở 3/4 số sao
 
         [Test] public void NextArcOpensExactlyAtThreeQuartersOfTheRealArcOneStars()
         {
@@ -297,7 +297,7 @@ namespace ProjectEcho.Tests
             finally { arc.levelIds = ids; }
         }
 
-        // ------------------------------------------------------------------ ECHO-09: vùng cánh cửa theo hình học BoxCollider
+        // ------------------------------------------------------------------ Vùng cánh cửa theo hình học BoxCollider (GDD 4.5.3)
 
         [TestCase(0f)] [TestCase(37f)] [TestCase(90f)] [TestCase(145f)] [TestCase(270f)]
         public void DoorwayZoneFollowsTheRotatedPanelForEachBodyRadius(float yaw)
@@ -326,7 +326,7 @@ namespace ProjectEcho.Tests
             finally { Object.DestroyImmediate(node); }
         }
 
-        // ------------------------------------------------------------------ ECHO-13: chữ ký clip
+        // ------------------------------------------------------------------ Chữ ký clip (CharacterModels.ClipSignature)
 
         private static ModelImporterClipAnimation Clip() => new()
         {
@@ -351,7 +351,7 @@ namespace ProjectEcho.Tests
             }
         }
 
-        // ------------------------------------------------------------------ P2: sửa importer thật hai lần, GUID ổn định
+        // ------------------------------------------------------------------ Sửa importer thật hai lần, GUID ổn định
 
         [Test] public void TayClipRepairRestoresRootSettingsAndASecondRunChangesNothing()
         {
