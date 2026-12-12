@@ -233,7 +233,6 @@ namespace ProjectEcho
             WarmSeconds = Time.realtimeSinceStartup - warmStarted;
             // Chuỗi logo khởi động còn chạy thì để UpdateSplash tắt màn tải khi tới lượt.
             if (SplashHeld) ShowLoading(false);
-            Debug.Log($"[ui] menus warmed in {WarmMilliseconds:0} ms of work over {WarmPlan.Length} frames, loading screen {WarmSeconds:0.00} s");
         }
 
         // ------------------------------------------------------------------------------------------------- Khởi động

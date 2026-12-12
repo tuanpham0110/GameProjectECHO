@@ -74,7 +74,6 @@ namespace ProjectEcho
         private void Start()
         {
             ResetRun(level.hunterSpawn);
-            if (agent.isOnNavMesh) Debug.Log("Project ECHO: Hunter navigation ready.", this);
         }
 
         private void OnEnable()

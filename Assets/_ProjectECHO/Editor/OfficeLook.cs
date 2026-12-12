@@ -298,7 +298,7 @@ namespace ProjectEcho.Editor
             settings.environmentSampleCount = 256;
             settings.maxBounces = 3;
             settings.indirectScale = 2f;
-            settings.autoGenerate = false;
+            // Unity 6 không còn tự bake (autoGenerate đã lỗi thời): chỉ bake khi chạy Bake Office Lighting.
             EditorUtility.SetDirty(settings);
             Lightmapping.lightingSettings = settings;
         }

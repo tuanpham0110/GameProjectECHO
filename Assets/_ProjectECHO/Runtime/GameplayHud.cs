@@ -359,7 +359,6 @@ namespace ProjectEcho
             planImage.texture = plan.Texture;
             planRect.sizeDelta = plan.Area.size * (MinimapRadius / MinimapRange);
             planImage.enabled = true;
-            Debug.Log($"[ui] minimap plan {plan.Texture.width}x{plan.Texture.height} built in {plan.WorkMilliseconds:0} ms of work over {plan.Frames} frames");
         }
 
         internal MinimapPlan PlanForTests => plan;
