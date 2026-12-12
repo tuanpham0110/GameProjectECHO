@@ -913,8 +913,14 @@ namespace ProjectEcho
             Label(cards, new Vector2(0.5f, 0), new Vector2(0, 34), new Vector2(270, 40), $"Mua thẻ ở Cửa hàng · {tuning.upgradePrice} xu", 15, muted, TextAnchor.MiddleCenter);
         }
 
-        /// <summary>Tranh vật phẩm (Full tr. 9) cho các vật phẩm đã có tranh; còn lại dùng biểu tượng vẽ sẵn.</summary>
-        private static string ItemArt(string icon) => icon switch { "emp" => "item_emp", "stun" => "item_stun", _ => null };
+        /// <summary>
+        /// Tranh vật phẩm theo Túi đồ mockup (UI tr. 16): đèn pin, bom khói, bom choáng, bẫy EMP, giáp. Mồi nhử không có
+        /// tranh trong mockup nên dùng biểu tượng vẽ sẵn.
+        /// </summary>
+        private static string ItemArt(string icon) => icon switch
+        {
+            "emp" => "item_emp", "stun" => "item_stun", "smoke" => "item_smoke", "armor" => "item_armor", "scanner" => "item_flash", _ => null
+        };
 
         private void BagItems(RectTransform panel, PlayerTuning tuning)
         {
@@ -934,9 +940,12 @@ namespace ProjectEcho
                 fill.raycastTarget = true;
                 var button = tile.gameObject.AddComponent<Button>();
                 Skin(button, fill, chosen ? UiKit.Style.CardActive : UiKit.Style.Card, size);
-                if (ArtImage(tile, ItemArt(entry.icon), Center, new Vector2(0, 20), new Vector2(150, 96), Color.white) == null)
-                    Sprite(Rect("Icon", tile, Center, new Vector2(0, 20), Vector2.one * 76), UiArt.Icon(entry.icon), ItemColor(entry.icon));
-                Mono(Label(tile, new Vector2(0.5f, 0), new Vector2(0, 26), new Vector2(360, 32), entry.name, 20, chosen ? gold : ink, TextAnchor.MiddleCenter, true));
+                if (ArtImage(tile, ItemArt(entry.icon), Center, new Vector2(0, 22), new Vector2(240, 104), Color.white) == null)
+                    Sprite(Rect("Icon", tile, Center, new Vector2(0, 22), Vector2.one * 76), UiArt.Icon(entry.icon), ItemColor(entry.icon));
+                // Tên nằm trong nhãn viền như ô vật phẩm của mockup (UI tr. 16).
+                var tag = Rect("Name tag", tile, new Vector2(0.5f, 0), new Vector2(0, 26), new Vector2(300, 34));
+                Plate(tag, chosen ? UiKit.InsetGold : UiKit.InsetSolid);
+                Mono(Label(tag, Center, Vector2.zero, new Vector2(290, 32), entry.name, 20, chosen ? gold : ink, TextAnchor.MiddleCenter, true));
                 button.onClick.AddListener(() =>
                 {
                     bagItem = index;
