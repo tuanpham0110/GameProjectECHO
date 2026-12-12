@@ -544,6 +544,25 @@ namespace ProjectEcho.Tests
             Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("ARC 3"), "Arc khóa: focus thẻ Arc đang chọn.");
         }
 
+        /// <summary>UI tr. 23: hộp THOÁT GAME nằm trên tab Cài đặt đã mở nó (làm mờ, không bấm được), focus trong hộp thoại.</summary>
+        [UnityTest] public IEnumerator QuitDialogSitsOverTheSettingsTabThatOpenedIt()
+        {
+            yield return WaitWarm(Object.FindFirstObjectByType<GameplayHud>());
+            yield return Click("Cài đặt");
+            yield return Click("ĐIỀU KHIỂN");
+            yield return Click("THOÁT");
+            Assert.That(Has("THOÁT GAME"), Is.True);
+            Assert.That(HasNode("Settings behind"), Is.True, "Màn Cài đặt vẫn hiện phía sau hộp thoại.");
+            Assert.That(HasNode("Điều khiển"), Is.True, "Phía sau đúng tab đã mở hộp thoại.");
+            var behind = GameObject.Find("Settings behind").GetComponent<CanvasGroup>();
+            Assert.That(behind.interactable || behind.blocksRaycasts, Is.False, "Lớp phía sau không nhận chuột/bàn phím.");
+            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Ở LẠI"));
+            yield return Click("Ở LẠI");
+            Assert.That(HasNode("Settings behind"), Is.False);
+            Assert.That(HasNode("Điều khiển"), Is.True, "Ở LẠI quay về đúng tab.");
+            AssertFocused("Cài đặt · Điều khiển");
+        }
+
         /// <summary>
         /// UI tr. 10 → 9 → 1: logo studio, logo game rồi key art kèm thanh chuẩn bị giao diện; màn tải không tắt sớm khi menu đã dựng
         /// xong; bấm phím bỏ qua tới key art và vào sảnh ngay khi menu sẵn sàng.

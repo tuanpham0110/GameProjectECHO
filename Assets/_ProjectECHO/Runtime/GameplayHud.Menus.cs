@@ -55,17 +55,20 @@ namespace ProjectEcho
             captureBanner.gameObject.SetActive(false);
             firstButton = null;
             bool lobby = visibleState == GameState.MainMenu;
+            // Hộp THOÁT GAME mở từ cột tab Cài đặt nằm trên chính màn Cài đặt đó làm mờ (UI tr. 23).
+            bool settingsBehind = lobby && overlay == Overlay.Quit && IsSettings(returnTo);
             if (overHud) Image(Stretched("Shade", menuRoot), new Color(0.004f, 0.02f, 0.028f, 0.62f));
             else if (lobby || visibleState == GameState.Briefing)
             {
                 bool panelScreen = lobby && (overlay == Overlay.Arc || overlay == Overlay.Shop || overlay == Overlay.Bag);
                 LobbyBackdrop(lobby && overlay == Overlay.None ? 0 : visibleState == GameState.Briefing && overlay == Overlay.None ? 0.22f : panelScreen ? 0.45f : 0.72f,
-                    lobby && IsSettings(overlay), panelScreen);
+                    lobby && (IsSettings(overlay) || settingsBehind), panelScreen);
             }
             else Backdrop();
             // Nền phủ kín màn hình; nội dung dựng trong khung 1920×1080 co đều theo canvas (FitMenu).
             menu = Rect("Menu content", menuRoot, Center, Vector2.zero, DesignSize);
             FitMenu();
+            if (settingsBehind) BuildSettingsBehind();
             switch (overlay)
             {
                 case Overlay.Display: BuildDisplay(); break;
@@ -114,6 +117,34 @@ namespace ProjectEcho
             overlay = value;
             pending = GameSettings.Current;
             menuDirty = true;
+        }
+
+        /// <summary>
+        /// Dựng lại tab Cài đặt đã mở hộp Thoát làm lớp nền: không nhận chuột/bàn phím (CanvasGroup) và phủ tối, để focus chỉ
+        /// nằm trong hộp thoại.
+        /// </summary>
+        private void BuildSettingsBehind()
+        {
+            var content = menu;
+            var shown = overlay;
+            menu = Rect("Settings behind", content, Center, Vector2.zero, DesignSize);
+            var group = menu.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            overlay = returnTo;
+            switch (overlay)
+            {
+                case Overlay.Display: BuildDisplay(); break;
+                case Overlay.Controls: BuildControls(); break;
+                case Overlay.Audio: BuildAudio(); break;
+                case Overlay.Graphics: BuildGraphics(); break;
+                case Overlay.Account: BuildAccount(); break;
+            }
+            overlay = shown;
+            menu = content;
+            firstButton = null;
+            var shade = Image(Rect("Shade", menu, Center, Vector2.zero, DesignSize * 2), new Color(0.004f, 0.02f, 0.028f, 0.6f));
+            shade.raycastTarget = true;
         }
 
         private static bool IsSettings(Overlay value) => value is Overlay.Audio or Overlay.Display or Overlay.Graphics or Overlay.Controls or Overlay.Account;

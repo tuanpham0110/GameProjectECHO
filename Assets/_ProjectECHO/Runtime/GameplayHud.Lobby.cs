@@ -369,6 +369,8 @@ namespace ProjectEcho
         /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: mở một màn sảnh để chụp ảnh kiểm tra trong bản build.</summary>
         internal void OpenScreenForProbe(string name)
         {
+            // Hộp Thoát luôn mở từ cột tab Cài đặt: giữ tab đang mở làm màn phía sau như khi bấm THOÁT thật.
+            if (name == "quit") returnTo = overlay;
             overlay = name switch
             {
                 "arc" => Overlay.Arc, "shop" => Overlay.Shop, "bag" => Overlay.Bag, "audio" => Overlay.Audio, "graphics" => Overlay.Graphics, "display" => Overlay.Display,
