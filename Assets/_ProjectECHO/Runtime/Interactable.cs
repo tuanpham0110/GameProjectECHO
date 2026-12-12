@@ -10,7 +10,7 @@ namespace ProjectEcho
         public abstract string Prompt { get; }
         public virtual Vector3 Point => transform.position;
         /// <summary>
-        /// &gt; 0: tương tác có thời gian (giữ F, đứng yên, vẫn xoay camera được; Spec tr. 18, 49). <see cref="Interact"/> chỉ được
+        /// &gt; 0: tương tác có thời gian (giữ F, đứng yên, vẫn xoay camera được; GDD 4.5.3, 4.5.6). <see cref="Interact"/> chỉ được
         /// gọi khi giữ đủ thời gian.
         /// </summary>
         public virtual float HoldSeconds => 0;

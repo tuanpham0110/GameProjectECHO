@@ -26,8 +26,8 @@ namespace ProjectEcho
         public event System.Action<MissionCue> Feedback;
         private float evidenceReadoutRemaining;
         /// <summary>
-        /// 0..1: màn hình tối dần khi bị bắt rồi sáng lại ở điểm xuất phát (Spec: fade black out → fade black in;
-        /// GDD Draft 12: hiệu ứng bắt giữ).
+        /// 0..1: màn hình tối dần khi bị bắt rồi sáng lại ở điểm xuất phát (GDD 6.9.5: hiệu ứng bắt giữ;
+        /// fade tối rồi sáng lại).
         /// </summary>
         public float CaptureFade => State.Current == GameState.Captured
             ? 1 - captureRemaining / Mathf.Max(0.01f, level.rules.captureSeconds)
@@ -64,7 +64,7 @@ namespace ProjectEcho
             LoadProfile(new SaveSystem(Application.persistentDataPath));
             Mission = new MissionManager(level.rules);
             Inventory = new InventorySystem();
-            // GDD Draft 12: phản hồi âm thanh. Scene dựng trước khi có component này nên tự thêm nếu thiếu.
+            // GDD 4.3.9, 6.9.5: phản hồi âm thanh. Scene dựng trước khi có component này nên tự thêm nếu thiếu.
             if (!TryGetComponent<AudioFeedback>(out _)) gameObject.AddComponent<AudioFeedback>().game = this;
             // Cửa, tủ và Animator nhân vật đọc Pause từ đây (GameClock) để đứng yên cùng logic gameplay.
             GameClock.Attach(this);
@@ -218,7 +218,7 @@ namespace ProjectEcho
             Status = null;
             EvidenceReadout = null;
             evidenceReadoutRemaining = 0;
-            // Spec mục 8: nhớ kỹ năng dùng gần nhất làm mặc định ở sảnh, kể cả khi lượt này thất bại.
+            // IMPLEMENTATION_PLAN 2.3: nhớ kỹ năng dùng gần nhất làm mặc định ở sảnh, kể cả khi lượt này thất bại.
             if (profile.lastSkill != Equipped)
             {
                 profile.lastSkill = Equipped;

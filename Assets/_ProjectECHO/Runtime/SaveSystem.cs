@@ -89,7 +89,8 @@ namespace ProjectEcho
                 profile.version = CurrentVersion;
                 profile.unlocked ??= new List<Skill>();
                 profile.unlocked.RemoveAll(skill => !IsValidSkill(skill));
-                // v2 → v3: chưa có nâng cấp và dữ liệu cốt truyện. Nâng cấp chỉ hợp lệ với kỹ năng đã mở.
+                // v2 → v3: chưa có nâng cấp và dữ liệu cốt truyện. Chỉ lọc kỹ năng không hợp lệ và trùng lặp; không đối chiếu với
+                // danh sách đã mở vì Burst Sprint ở Office được mở theo tiến trình (Campaign.EarnedBefore), không nằm trong unlocked.
                 profile.upgrades ??= new List<Skill>();
                 profile.upgrades.RemoveAll(skill => !IsValidSkill(skill));
                 profile.upgrades = profile.upgrades.Distinct().ToList();

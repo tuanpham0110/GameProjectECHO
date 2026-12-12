@@ -20,13 +20,13 @@ namespace ProjectEcho
         public bool CanTraverse => emp <= 0 && Current is not (HunterState.Stunned or HunterState.Recovery);
         public float EnrageRemaining => enrage;
         public float StunRemaining => Current == HunterState.Stunned ? stun : Current == HunterState.Recovery ? recovery : 0;
-        /// <summary>Decoy mà Hunter đang bị dụ tới phá (GDD Draft mục 9); null khi không bị dụ.</summary>
+        /// <summary>Decoy mà Hunter đang bị dụ tới phá (GDD 2.6.2, 4.3.9); null khi không bị dụ.</summary>
         public SupportDevice LuredBy => decoy != null ? decoy : null;
         /// <summary>Số giây Hunter còn mất phương hướng trong khói.</summary>
         public float SmokeRemaining => confused;
         /// <summary>Đang đứng phá Decoy (để hoạt ảnh đập).</summary>
         public bool SmashingDecoy => decoy != null && decoyWork > 0;
-        /// <summary>Hunter cúi xuống kiểm tra chỗ nấp tương đối (Spec tr. 19, 35); chỉ dùng cho hoạt ảnh.</summary>
+        /// <summary>Hunter cúi xuống kiểm tra chỗ nấp tương đối (GDD 4.5.5); chỉ dùng cho hoạt ảnh.</summary>
         public event System.Action HideChecked;
         private SupportDevice decoy;
         private float decoyWork;
@@ -92,7 +92,7 @@ namespace ProjectEcho
             {
                 IsTrackingPlayer = false;
                 if (agent.isOnNavMesh) agent.isStopped = true;
-                // Hoạt ảnh bắt giữ (Spec tr. 39): Hunter quay mặt vào TAY trong lúc màn hình tối dần.
+                // Hiệu ứng bắt giữ (GDD 6.9.5): Hunter quay mặt vào TAY trong lúc màn hình tối dần.
                 if (Current == HunterState.Capture && level.game.State.Current == GameState.Captured) FacePlayer(Time.deltaTime);
                 return;
             }
@@ -143,7 +143,7 @@ namespace ProjectEcho
                 case HunterState.Chase:
                     if (IsTrackingPlayer && LastKnownPosition.HasValue)
                     {
-                        // GDD Draft 7.2 vùng tấn công: TAY đủ gần thì Hunter lao thẳng vào, không chờ chu kỳ tính lại đường.
+                        // GDD 4.3.6 vùng tấn công (bán kính chờ chốt Q04): TAY đủ gần thì Hunter lao thẳng vào, không chờ chu kỳ tính lại đường.
                         if ((transform.position - level.player.transform.position).sqrMagnitude <= profile.attackRange * profile.attackRange)
                             repath = 0;
                         MoveTo(LastKnownPosition.Value);
@@ -198,15 +198,15 @@ namespace ProjectEcho
             tier.sight * (level.player.equipment != null && level.player.equipment.ScannerOn ? profile.lightSightMultiplier : 1);
 
         /// <summary>
-        /// Gameplay Specification tr. 14: "Tốc độ truy đuổi" tính theo % tốc độ người chơi. Khi đuổi, mốc là tốc độ chạy của TAY
-        /// (GDD Draft 13, báo cáo giữa kỳ tr. 77: Hunter cấp 3–4 nhanh hơn TAY); tuần tra, điều tra, tìm kiếm dùng tốc độ đi bộ.
+        /// GDD 4.3.5: "Tốc độ truy đuổi" tính theo % tốc độ di chuyển của TAY nhưng không nói tốc độ nào (Q04 chưa chốt). Hiện tại khi
+        /// đuổi lấy mốc tốc độ chạy của TAY; tuần tra, điều tra, tìm kiếm lấy tốc độ đi bộ.
         /// </summary>
         private float SpeedReference() =>
             Current == HunterState.Chase ? level.player.tuning.sprintSpeed : level.player.tuning.forwardSpeed;
 
         /// <summary>
-        /// Decoy làm Hunter bỏ hướng đi để tới phá nhưng không làm Hunter mù: TAY lọt vào vùng tấn công (GDD Draft 7.2) trong
-        /// tầm nhìn thì Hunter bỏ Decoy (Spec tr. 34: chuyển hướng theo ưu tiên AI).
+        /// Decoy làm Hunter bỏ hướng đi để tới phá nhưng không làm Hunter mù: TAY lọt vào vùng tấn công (GDD 4.3.6) trong
+        /// tầm nhìn thì Hunter bỏ Decoy.
         /// </summary>
         private bool SpotsPlayerWhileLured(HunterTier tier)
         {
@@ -228,7 +228,7 @@ namespace ProjectEcho
             var player = level.player;
             if (player.HideWitnessed)
             {
-                // D09: Hunter đã thấy TAY vào chỗ nấp kín nên biết TAY ở đó, tới cửa tủ và lôi TAY ra.
+                // GDD 2.4.2, 4.3.8: Hunter đã thấy TAY vào chỗ nấp kín nên biết TAY ở đó, tới cửa tủ và lôi TAY ra.
                 IsTrackingPlayer = true;
                 LastKnownPosition = player.CurrentHide.outside.position;
                 if (Current != HunterState.Chase) Enter(HunterState.Chase, LastKnownPosition);
@@ -246,7 +246,7 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// GDD Draft 7.2 vùng đỏ: TAY trong bán kính bắt là bị bắt, kể cả khi đứng sau lưng Hunter, trừ khi đang ở chỗ nấp
+        /// GDD 4.3.5, 4.3.6 vùng bắt giữ (1,5 m): TAY trong bán kính bắt là bị bắt, kể cả khi đứng sau lưng Hunter, trừ khi đang ở chỗ nấp
         /// tuyệt đối hợp lệ (<see cref="GameManager.CanBeCaptured"/>). Tường/cửa đóng giữa hai bên thì không bắt xuyên qua.
         /// </summary>
         private bool TryCapture()
@@ -254,7 +254,7 @@ namespace ProjectEcho
             // GDD 4.3.9: EMP chỉ giảm tốc và khóa vượt vật cản, không ngăn bắt (đã chốt Q06). Stun dừng hẳn Hunter (TickDisabled).
             if (!level.game.CanBeCaptured) return false;
             var player = level.player;
-            // D09: Hunter đã thấy TAY vào tủ thì đứng ở cửa tủ là lôi được TAY ra; vách tủ không được chặn việc bắt.
+            // GDD 2.4.2: Hunter đã thấy TAY vào tủ thì đứng ở cửa tủ là lôi được TAY ra; vách tủ không được chặn việc bắt.
             bool atWitnessedLocker = player.HideWitnessed &&
                 (transform.position - player.CurrentHide.outside.position).sqrMagnitude <= profile.captureRange * profile.captureRange;
             if (!atWitnessedLocker)
@@ -289,12 +289,12 @@ namespace ProjectEcho
         {
             Vector2 uncertainty = Random.insideUnitCircle * profile.signalUncertainty;
             LastKnownPosition = position + new Vector3(uncertainty.x, 0, uncertainty.y);
-            // Spec Smoke Bomb: trong khói Hunter vẫn nghe được; ghi nhận vị trí, hết mất phương hướng mới đi điều tra.
+            // GDD 4.3.9 Bom khói: không vô hiệu thính giác; ghi nhận vị trí, hết mất phương hướng mới đi điều tra.
             if (confused > 0) return;
             Enter(HunterState.Investigate, LastKnownPosition);
         }
 
-        /// <summary>GDD Draft mục 9: Hunter bỏ hướng đi hiện tại (kể cả đang đuổi) để chạy tới phá Decoy.</summary>
+        /// <summary>GDD 2.6.2, 4.3.9 Decoy: Hunter bỏ hướng đi hiện tại (kể cả đang đuổi) để chạy tới phá Decoy.</summary>
         public bool ApplyDecoy(SupportDevice device)
         {
             if (device == null || LuredBy != null || Current is HunterState.Stunned or HunterState.Recovery || !agent.isOnNavMesh) return false;
@@ -344,7 +344,7 @@ namespace ProjectEcho
             Enter(HunterState.Search, spot);
         }
 
-        /// <summary>GDD Draft mục 9, Spec: Hunter trong khói mất phương hướng 3–4 giây. Trả về false nếu đang choáng.</summary>
+        /// <summary>GDD 4.3.9 Bom khói: Hunter mất tầm nhìn, dò tìm 3–4 giây. Trả về false nếu đang choáng.</summary>
         public bool ApplySmoke(float seconds)
         {
             if (Current is HunterState.Stunned or HunterState.Recovery) return false;
@@ -362,7 +362,7 @@ namespace ProjectEcho
             transform.Rotate(0, Mathf.Sin(stateElapsed * 4.5f) * 260 * delta, 0);
             if (TryCapture()) return;
             if (confused > 0) return;
-            // Không mất vị trí cuối cùng đã biết (Spec): hết khói thì tìm tiếp quanh đó.
+            // Không mất vị trí cuối cùng đã biết (GDD 4.3.9 chỉ mất tầm nhìn): hết khói thì tìm tiếp quanh đó.
             Enter(HunterState.Search, LastKnownPosition ?? transform.position);
         }
 
@@ -582,7 +582,7 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// Gameplay Specification tr. 19, 35: nấp tương đối quá lâu khiến Hunter tới kiểm tra.
+        /// GDD 4.5.5: nấp tương đối quá lâu khiến Hunter tới kiểm tra (thời gian chờ chốt Q10).
         /// Hunter chỉ nhận vị trí chỗ nấp (có sai số), không nhận vị trí chính xác của TAY.
         /// </summary>
         private void CheckLongHide()
@@ -704,7 +704,7 @@ namespace ProjectEcho
             recovery -= delta;
             if (recovery > 0) return;
             enrage = enrageDuration;
-            // Spec tr. 43: hết choáng thì tiếp tục Chase hoặc Investigate theo trạng thái trước khi bị choáng.
+            // GDD 4.3.7 Stunned/Recovery: hết choáng thì tiếp tục Chase hoặc Investigate theo trạng thái trước khi bị choáng.
             if (beforeStun == HunterState.Chase && LastKnownPosition.HasValue) Enter(HunterState.Chase, LastKnownPosition);
             else if (LastKnownPosition.HasValue) Enter(HunterState.Investigate, LastKnownPosition);
             else ReturnToRoute();

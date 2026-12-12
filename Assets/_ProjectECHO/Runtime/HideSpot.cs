@@ -7,7 +7,7 @@ namespace ProjectEcho
         public Transform inside;
         public Transform outside;
         [Tooltip("Chỗ nấp tuyệt đối (tủ kín): vào/ra bằng F, an toàn kể cả Hunter cấp 4.")] public bool absolute;
-        [Tooltip("Chỗ nấp tương đối: bật = Nằm (sofa, giường, xe), tắt = Ngồi (gầm bàn). Vào/ra bằng C. Gameplay Specification mục Nằm/Ngồi.")]
+        [Tooltip("Chỗ nấp tương đối: bật = Nằm (sofa, giường, xe), tắt = Ngồi (gầm bàn). Vào/ra bằng C. GDD 2.2.2, 4.1.9, 4.5.5.")]
         public bool prone;
         [Min(0)] public float entryDelay = 1;
         [Min(0)] public float exitDelay = 0.8f;

@@ -48,7 +48,7 @@ namespace ProjectEcho
             public Vector3 inside;
             public Vector3 outside;
             public bool absolute;
-            [Tooltip("Chỗ nấp tương đối kiểu Nằm (sofa, giường, xe); tắt = Ngồi (gầm bàn, sau quầy). Gameplay Specification tr. 19.")]
+            [Tooltip("Chỗ nấp tương đối kiểu Nằm (sofa, giường, xe); tắt = Ngồi (gầm bàn, sau quầy). GDD 2.2.2, 4.5.5.")]
             public bool prone;
             [Tooltip("Dựng khung tủ placeholder khi môi trường không có sẵn tủ.")] public bool buildLocker;
         }

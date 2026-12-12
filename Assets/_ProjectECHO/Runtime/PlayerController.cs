@@ -24,7 +24,7 @@ namespace ProjectEcho
         private bool entryWitnessed;
         public bool IsSafelyHidden { get; private set; }
         /// <summary>
-        /// D09: TAY đã ở trong chỗ nấp kín nhưng Hunter đang đuổi và nhìn thấy trong lúc TAY vào, nên Hunter biết TAY ở đó.
+        /// GDD 2.4.2: TAY đã ở trong chỗ nấp kín nhưng Hunter đang đuổi và nhìn thấy trong lúc TAY vào, nên Hunter biết TAY ở đó.
         /// </summary>
         public bool HideWitnessed => hiding != null && hiding.absolute && entryWitnessed && hideRemaining <= 0 && !exitingHide;
         public bool IsHiding => hiding != null;

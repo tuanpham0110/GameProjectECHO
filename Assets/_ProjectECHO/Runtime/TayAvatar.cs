@@ -123,7 +123,7 @@ namespace ProjectEcho
             crouch = Smooth(crouch, crouched ? 1 : 0, 10, delta);
             air = Smooth(air, grounded ? 0 : 1, 9, delta);
             dash = Smooth(dash, player.IsDashing ? 1 : 0, 22, delta);
-            // Spec tr. 39: hoạt ảnh bị bắt. TAY khuỵu xuống, ngả người, giơ tay chắn trong lúc màn hình tối dần.
+            // GDD 4.1.9 Captured: hoạt ảnh bị bắt. TAY khuỵu xuống, ngả người, giơ tay chắn trong lúc màn hình tối dần.
             bool isCaptured = player.Level != null && player.Level.game.State.Current == GameState.Captured;
             captured = Smooth(captured, isCaptured ? 1 : 0, 9, delta);
             if (!grounded) fallSpeed = Mathf.Min(fallSpeed, velocity.y);

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ProjectEcho
 {
     /// <summary>
-    /// Phản hồi âm thanh (GDD Draft 12, báo cáo giữa kỳ 2.4.3, 2.4.5): bước chân và âm cơ khí của Hunter (3D), nhịp tim khi Hunter
+    /// Phản hồi âm thanh (GDD 2.7.4, 4.3.9, 6.9.5): bước chân và âm cơ khí của Hunter (3D), nhịp tim khi Hunter
     /// ở gần hoặc đang đuổi, còi khi Hunter tăng cấp, "tít tít" khi Data Relay đang truyền, âm xác nhận khi nhặt dữ liệu, truyền
     /// xong, bị bắt. Project chưa có file âm thanh nên clip để trống sẽ được tổng hợp placeholder lúc chạy; gán clip thật vào
     /// Inspector để thay. <see cref="GameManager"/> tự thêm component này nếu scene chưa có.

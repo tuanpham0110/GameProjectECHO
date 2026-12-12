@@ -30,7 +30,7 @@ namespace ProjectEcho
         [Min(0)] public float evidenceReadoutSeconds = 5;
         [Tooltip("Duration of Hunter escalation, Relay Lockdown and exit-open HUD announcements.")]
         [Min(0.1f)] public float missionCueSeconds = 3.5f;
-        [Tooltip("Chỉ dùng khi playtest: kỹ năng coi như đã mở dù hồ sơ chưa mở. Để trống trong bản bàn giao (GDD 8, Spec tình huống 1).")]
+        [Tooltip("Chỉ dùng khi playtest: kỹ năng coi như đã mở dù hồ sơ chưa mở. Để trống trong bản bàn giao (GDD 6.8.4: kỹ năng mở theo tiến trình).")]
         public Skill[] playtestSkills = Array.Empty<Skill>();
         public Skill completionUnlock = Skill.BurstSprint;
         [Tooltip("Mô tả vị trí Relay trong briefing và HUD.")] public string relayLocation = "phía nam phòng server";

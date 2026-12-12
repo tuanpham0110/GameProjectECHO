@@ -427,7 +427,7 @@ namespace ProjectEcho
                 bool unlocked = game.IsUnlocked(value);
                 bool equipped = unlocked && game.Selected == value;
                 skillButtons[i].interactable = unlocked;
-                // Spec mục 6: kỹ năng khóa vẫn hiện tranh mờ kèm khóa và điều kiện mở; kỹ năng đã chọn (= trang bị) viền vàng có dấu ✓.
+                // Mockup UI tr. 14, 37–39: kỹ năng khóa vẫn hiện tranh mờ kèm khóa và điều kiện mở; kỹ năng đã chọn (= trang bị) viền vàng có dấu ✓.
                 if (skillArts[i] != null) skillArts[i].color = unlocked ? Color.white : new Color(0.3f, 0.34f, 0.37f, 1);
                 skillIcons[i].enabled = !unlocked;
                 skillStatus[i].enabled = !unlocked;
