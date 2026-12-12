@@ -200,6 +200,7 @@ namespace ProjectEcho
                 RebuildMenu();
             }
             WarmMenusStep();
+            UpdateSplash();
             StepPlan();
             FitMenu();
             if (visibleState == GameState.Briefing) UpdateBriefing();

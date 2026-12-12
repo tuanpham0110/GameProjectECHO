@@ -26,6 +26,8 @@ namespace ProjectEcho.Tests
 
         [UnitySetUp] public IEnumerator SetUp()
         {
+            // Chuỗi logo khởi động chỉ bật trong test riêng của nó; các test khác vào thẳng màn tải dựng menu.
+            GameplayHud.SplashOverride = false;
             yield return SceneManager.LoadSceneAsync(Scene, LoadSceneMode.Single);
             yield return null;
             game = Object.FindFirstObjectByType<GameManager>();
@@ -37,6 +39,7 @@ namespace ProjectEcho.Tests
 
         [UnityTearDown] public IEnumerator TearDown()
         {
+            GameplayHud.SplashOverride = null;
             var empty = SceneManager.CreateScene("Menu flow cleanup " + Guid.NewGuid());
             SceneManager.SetActiveScene(empty);
             var office = SceneManager.GetSceneByName(Scene);
@@ -491,6 +494,69 @@ namespace ProjectEcho.Tests
             }
             finally
             {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+                InputSystem.settings.backgroundBehavior = background;
+            }
+        }
+
+        // ------------------------------------------------------------------ Review 2026-12-12
+
+        private static IEnumerator WaitWarm(GameplayHud hud)
+        {
+            for (int frame = 0; frame < 240 && !hud.BootDone; frame++) yield return null;
+            Assert.That(hud.BootDone, Is.True, "Màn tải phải xong.");
+        }
+
+        private static void AssertFocused(string screen)
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            Assert.That(selected, Is.Not.Null, $"{screen}: phải có nút được focus để phím mũi tên đi được.");
+            Assert.That(selected.activeInHierarchy, Is.True, screen);
+            var selectable = selected.GetComponent<Selectable>();
+            Assert.That(selectable != null && selectable.IsInteractable(), Is.True, $"{screen}: nút focus ({selected.name}) phải bấm được.");
+        }
+
+        /// <summary>
+        /// UI tr. 10 → 9 → 1: logo studio, logo game rồi key art kèm thanh chuẩn bị giao diện; màn tải không tắt sớm khi menu đã dựng
+        /// xong; bấm phím bỏ qua tới key art và vào sảnh ngay khi menu sẵn sàng.
+        /// </summary>
+        [UnityTest] public IEnumerator BootShowsStudioLogoGameLogoThenKeyArtAndCanBeSkipped()
+        {
+            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            GameplayHud.SplashOverride = true;
+            GameplayHud.ResetSplash();
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(Scene, LoadSceneMode.Single);
+                yield return null;
+                game = Object.FindFirstObjectByType<GameManager>();
+                game.LoadProfile(new SaveSystem(saveDirectory));
+                var hud = Object.FindFirstObjectByType<GameplayHud>();
+                for (int frame = 0; frame < 30 && !HasNode("Loading"); frame++) yield return null;
+                Assert.That(hud.transform.Find("Loading/Studio logo/Image"), Is.Not.Null, "Ảnh logo studio (UI tr. 10) được nạp.");
+                Assert.That(hud.transform.Find("Loading/Game logo/Image"), Is.Not.Null, "Ảnh logo game (UI tr. 9) được nạp.");
+                Assert.That(hud.transform.Find("Loading/Key art/Image"), Is.Not.Null, "Ảnh key art (UI tr. 1) được nạp.");
+                Assert.That(hud.SplashPhase, Is.EqualTo(0), "Mở game bắt đầu bằng logo studio.");
+
+                float start = Time.realtimeSinceStartup;
+                while (Time.realtimeSinceStartup - start < GameplayHud.StudioSeconds + 0.3f) yield return null;
+                Assert.That(hud.SplashPhase, Is.EqualTo(1), "Sau logo studio là logo game.");
+                Assert.That(hud.BootDone, Is.False, "Màn tải không tắt khi chuỗi logo chưa xong, kể cả khi menu đã dựng xong.");
+
+                yield return Press(keyboard, Key.Space);
+                Assert.That(hud.SplashPhase, Is.GreaterThanOrEqualTo(2), "Bấm phím bỏ qua tới key art.");
+                yield return WaitWarm(hud);
+                Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu), "Phím bỏ qua không bấm nhầm nút sảnh phía sau.");
+                AssertFocused("Sảnh sau màn khởi động");
+            }
+            finally
+            {
+                GameplayHud.SplashOverride = false;
                 InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings.editorInputBehaviorInPlayMode = focus;
                 InputSystem.settings.backgroundBehavior = background;

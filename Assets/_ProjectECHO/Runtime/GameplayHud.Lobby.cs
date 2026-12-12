@@ -231,26 +231,124 @@ namespace ProjectEcho
             loadingFill.anchorMax = new Vector2((float)warmStep / WarmPlan.Length, 1);
             if (!MenusWarm) return;
             WarmSeconds = Time.realtimeSinceStartup - warmStarted;
-            ShowLoading(false);
+            // Chuỗi logo khởi động còn chạy thì để UpdateSplash tắt màn tải khi tới lượt.
+            if (SplashHeld) ShowLoading(false);
             Debug.Log($"[ui] menus warmed in {WarmMilliseconds:0} ms of work over {WarmPlan.Length} frames, loading screen {WarmSeconds:0.00} s");
         }
 
-        /// <summary>Màn tải phủ toàn màn hình (chặn chuột), nằm trên menu; nền tối, tên game và thanh tiến độ cyan.</summary>
+        // ------------------------------------------------------------------------------------------------- Khởi động
+
+        /// <summary>Thời lượng mỗi màn logo khởi động và thời gian mờ dần vào/ra (giây, thời gian thực).</summary>
+        internal const float StudioSeconds = 2f, LogoSeconds = 2f, SplashFade = 0.4f, KeyArtHold = 1.2f;
+        /// <summary>Chuỗi logo chỉ chạy lần mở game đầu tiên; test bật/tắt bằng <see cref="SplashOverride"/>.</summary>
+        private static bool splashPlayed;
+        internal static bool? SplashOverride;
+        private float splashStarted = -1;
+        private bool splashSkipped;
+        private CanvasGroup[] splashLayers;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal static void ResetSplash() => splashPlayed = false;
+
+        /// <summary>
+        /// Màn đang hiện của chuỗi khởi động: 0 logo studio (UI tr. 10), 1 logo game (UI tr. 9), 2 key art (UI tr. 1) kèm thanh
+        /// chuẩn bị giao diện, 3 đã xong (màn tải tắt).
+        /// </summary>
+        internal int SplashPhase
+        {
+            get
+            {
+                if (loadingScreen == null || !loadingScreen.gameObject.activeSelf) return MenusWarm ? 3 : 2;
+                if (splashStarted < 0 || splashSkipped) return 2;
+                float t = Time.realtimeSinceStartup - splashStarted;
+                return t < StudioSeconds ? 0 : t < StudioSeconds + LogoSeconds ? 1 : 2;
+            }
+        }
+
+        /// <summary>Key art đã hiện đủ lâu (hoặc người chơi đã bỏ qua) để tắt màn tải ngay khi menu dựng xong.</summary>
+        private bool SplashHeld => splashStarted < 0 || splashSkipped
+                                   || Time.realtimeSinceStartup - splashStarted >= StudioSeconds + LogoSeconds + KeyArtHold;
+
+        /// <summary>Đã qua màn khởi động: menu dựng xong và màn tải/logo đã tắt.</summary>
+        internal bool BootDone => MenusWarm && (loadingScreen == null || !loadingScreen.gameObject.activeSelf);
+
+        private void StartSplash()
+        {
+            bool enabled = SplashOverride ?? !Application.isBatchMode;
+            if (!enabled || splashPlayed) return;
+            splashPlayed = true;
+            splashStarted = Time.realtimeSinceStartup;
+        }
+
+        /// <summary>Mỗi frame khi màn tải đang hiện: đổi độ mờ các lớp logo, bắt phím/chuột để bỏ qua, tắt khi đủ điều kiện.</summary>
+        private void UpdateSplash()
+        {
+            if (loadingScreen == null || !loadingScreen.gameObject.activeSelf || splashLayers == null) return;
+            float t = splashStarted < 0 ? float.MaxValue : Time.realtimeSinceStartup - splashStarted;
+            if (!splashSkipped && splashStarted >= 0 && t > 0.15f && SkipPressed()) splashSkipped = true;
+            bool logos = splashStarted >= 0 && !splashSkipped;
+            float keyStart = StudioSeconds + LogoSeconds;
+            splashLayers[0].alpha = logos ? Window(t, 0, StudioSeconds) : 0;
+            splashLayers[1].alpha = logos ? Window(t, StudioSeconds, keyStart) : 0;
+            splashLayers[2].alpha = logos ? Mathf.Clamp01((t - keyStart) / SplashFade) : 1;
+            if (MenusWarm && SplashHeld) ShowLoading(false);
+        }
+
+        private static float Window(float t, float from, float to) => Mathf.Clamp01(Mathf.Min((t - from) / SplashFade, (to - t) / SplashFade));
+
+        private static bool SkipPressed()
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            return keyboard != null && keyboard.anyKey.wasPressedThisFrame || mouse != null && mouse.leftButton.wasPressedThisFrame
+                   || pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame);
+        }
+
+        /// <summary>Một lớp ảnh toàn màn hình (lấp kín, cắt phần thừa ở màn khác 16:9) trong màn tải.</summary>
+        private CanvasGroup SplashLayer(string name, string art)
+        {
+            var layer = Stretched(name, loadingScreen);
+            var group = layer.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            var texture = ArtTexture(art);
+            if (texture == null) return group;
+            var holder = Stretched("Image", layer);
+            var image = holder.gameObject.AddComponent<RawImage>();
+            image.texture = texture;
+            image.raycastTarget = false;
+            var fitter = holder.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = (float)texture.width / texture.height;
+            return group;
+        }
+
+        /// <summary>
+        /// Màn tải phủ toàn màn hình (chặn chuột), nằm trên menu. Lần mở game đầu: logo studio → logo game → key art như
+        /// mockup UI tr. 10, 9, 1 (bấm phím/chuột để bỏ qua tới key art); thanh tiến độ cyan "ĐANG CHUẨN BỊ GIAO DIỆN" ở đáy key art.
+        /// Thiếu ảnh thì vẫn còn nền tối, tên game và thanh tiến độ.
+        /// </summary>
         private void ShowLoading(bool visible)
         {
             if (loadingScreen == null)
             {
                 if (!visible) return;
                 loadingScreen = Stretched("Loading", (RectTransform)transform);
-                Image(loadingScreen, new Color(0.012f, 0.035f, 0.047f, 1)).raycastTarget = true;
-                var frame = Rect("Frame", loadingScreen, Center, Vector2.zero, DesignSize);
-                Title(Label(frame, Center, new Vector2(0, 70), new Vector2(1200, 110), "PROJECT ECHO", 84, ink, TextAnchor.MiddleCenter));
-                Mono(Label(frame, Center, new Vector2(0, -26), new Vector2(900, 40), "ĐANG CHUẨN BỊ GIAO DIỆN…", 24, muted, TextAnchor.MiddleCenter));
-                var track = Rect("Progress", frame, Center, new Vector2(0, -84), new Vector2(620, 8));
+                Image(loadingScreen, new Color(0.004f, 0.066f, 0.094f, 1)).raycastTarget = true;
+                splashLayers = new[] { SplashLayer("Studio logo", "boot_studio"), SplashLayer("Game logo", "boot_logo"), SplashLayer("Key art", "boot_keyart") };
+                var frame = Rect("Frame", (RectTransform)splashLayers[2].transform, Center, Vector2.zero, DesignSize);
+                if (ArtTexture("boot_keyart") == null)
+                    Title(Label(frame, Center, new Vector2(0, 70), new Vector2(1200, 110), "PROJECT ECHO", 84, ink, TextAnchor.MiddleCenter));
+                var band = Rect("Band", frame, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(1920, 140));
+                Image(band, new Color(0.004f, 0.03f, 0.04f, 0.55f));
+                Shade(Mono(Label(frame, new Vector2(0.5f, 0), new Vector2(0, 94), new Vector2(900, 40), "ĐANG CHUẨN BỊ GIAO DIỆN…", 24, ink, TextAnchor.MiddleCenter)));
+                var track = Rect("Progress", frame, new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(620, 8));
                 Image(track, new Color(0.25f, 0.85f, 0.9f, 0.18f));
                 loadingFill = Stretched("Fill", track);
                 loadingFill.anchorMax = new Vector2(0, 1);
                 Image(loadingFill, cyan);
+                StartSplash();
+                UpdateSplash();
             }
             loadingScreen.SetAsLastSibling();
             loadingScreen.gameObject.SetActive(visible);
@@ -263,7 +361,7 @@ namespace ProjectEcho
         private void FitLoading()
         {
             if (loadingScreen == null) return;
-            var frame = (RectTransform)loadingScreen.Find("Frame");
+            var frame = (RectTransform)loadingScreen.Find("Key art/Frame");
             float fit = MenuFit(loadingScreen.rect.size, 1);
             frame.localScale = new Vector3(fit, fit, 1);
         }
