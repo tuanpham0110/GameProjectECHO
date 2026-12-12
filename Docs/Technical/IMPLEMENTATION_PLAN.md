@@ -209,7 +209,7 @@ Còn lại:
 
 ### 2.11. Menu và UI (GDD 7)
 
-GDD chương 7 (7.1–7.9) chỉ có tiêu đề, chưa có nội dung. Từ 2026-12-05, bố cục và luồng màn hình theo mockup `UI.pdf` (mục 6): sảnh, Arc, chuẩn bị, Thông tin kỹ năng, Túi đồ, Cửa hàng, Cài đặt, HUD, Tạm dừng, Complete/Failed. Đối chiếu 2026-12-11: khớp mockup, trừ các ngoại lệ đã chốt ở mục 6.2; còn thiếu màn logo khởi động (chờ ảnh logo, mục 6.3).
+GDD chương 7 (7.1–7.9) chỉ có tiêu đề, chưa có nội dung. Từ 2026-12-05, bố cục và luồng màn hình theo mockup `UI.pdf` (mục 6): sảnh, Arc, chuẩn bị, Thông tin kỹ năng, Túi đồ, Cửa hàng, Cài đặt, HUD, Tạm dừng, Complete/Failed. Đối chiếu 2026-12-11: khớp mockup, trừ các ngoại lệ đã chốt ở mục 6.2. Từ 2026-12-12 có màn khởi động theo UI tr. 10 → 9 → 1 (logo studio, logo game, key art kèm thanh chuẩn bị giao diện; bấm phím/chuột để bỏ qua), ảnh render từ chính các trang mockup (`Resources/UI/Art/boot_*.jpg`).
 
 ---
 
@@ -401,7 +401,7 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - Clip TAY: ném (Throw), bị bắt (Captured), Dash, vào/ra chỗ nấp (HideEnter/HideExit), cùng các clip còn thiếu ở dòng đầu mục này.
 - Nội dung 6 manh mối Office (`Office_Level01_Layout.asset`): đang là tiêu đề đánh số và mô tả chung; hai Research File trùng mô tả.
 - Âm thanh: âm nền đô thị và các âm khác đang dùng clip tổng hợp thay thế (`AudioFeedback`, vd. `CityPlaceholder`); cần clip thật và nghe thử trên máy demo.
-- Màn logo khởi động trong mockup chưa làm: cần ảnh logo chính thức.
+- Ảnh màn khởi động (logo studio, logo game, key art) và tranh Bom khói/Giáp ở Túi đồ đang lấy từ mockup `UI.pdf` (tr. 1, 9, 10, 16): key art gốc trong PDF chỉ 1024×576 nên hơi mờ ở 1080p; cần bản gốc độ phân giải cao nếu muốn nét hơn. Mồi nhử chưa có tranh trong mockup nên vẫn dùng biểu tượng vẽ.
 - Chân xuyên sàn tối đa ~6,7 cm ở clip Land và PickLow (đo bằng mesh bake), chưa sửa.
 - Chỉ có 1 Level (Office) nên Arc 2 chưa thể mở bằng sao (tối đa 3/15, cần 12); Arc 2–5 cũng chưa có nội dung.
 - Burst Sprint: từ `8f83a921`, Office (Level 3 Arc 1) coi như người chơi đã có Burst Sprint (`Campaign.EarnedBefore`, GDD 6.6.2 "sau Level đầu tiên của Arc 1"), nên hoàn thành Office không mở thêm kỹ năng (`completionUnlock: None`). Khi có Level 1 thì đặt `completionUnlock = BurstSprint` cho Level đó.
