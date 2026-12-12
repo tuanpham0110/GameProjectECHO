@@ -52,8 +52,8 @@ namespace ProjectEcho.Editor
             report.AppendLine();
             foreach (var group in renderers.GroupBy(r => Prefix(r.name)).OrderByDescending(g => g.Count()).Take(20))
                 report.AppendLine($"- {group.Key}: {group.Count()}");
-            Directory.CreateDirectory("Docs/Technical/Playtest");
-            File.WriteAllText("Docs/Technical/Playtest/Office_Level01_RenderAudit.md", report.ToString(), new UTF8Encoding(false));
+            Directory.CreateDirectory(OfficeLevelTools.ReportFolder);
+            File.WriteAllText(Path.Combine(OfficeLevelTools.ReportFolder, "Office_Level01_RenderAudit.md"), report.ToString(), new UTF8Encoding(false));
             Debug.Log("Project ECHO: audit render xong.\n" + report);
         }
 

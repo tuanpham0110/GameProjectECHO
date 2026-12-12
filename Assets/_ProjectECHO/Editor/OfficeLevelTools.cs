@@ -55,7 +55,8 @@ namespace ProjectEcho.Editor
         public const string SandboxPath = Root + "/Scenes/Sandbox/Blockout_Sandbox.unity";
         internal const string OfficeFolder = Root + "/Art/Environments/Office";
         internal const string AssetsFolder = Root + "/Generated";
-        internal const string ReportFolder = "Docs/Technical/OfficeMap";
+        /// <summary>Báo cáo và ảnh của công cụ Editor: nằm trong Library (không commit), không ghi vào Docs.</summary>
+        internal const string ReportFolder = "Library/ProjectECHO/Reports";
         private const string Menu = "Tools/Project ECHO/";
         private const float AgentRadius = 0.4f, AgentHeight = 1.8f, AgentClimb = 0.3f;
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;

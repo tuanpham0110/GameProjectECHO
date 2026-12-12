@@ -27,7 +27,7 @@ namespace ProjectEcho.Editor
                 string path = AnimationUtility.CalculateTransformPath(filter.transform, model.transform).Replace("|", "\\|");
                 report.AppendLine($"| {path} | {filter.sharedMesh.bounds.size.ToString("F2")} | {Recommendation(filter)} |");
             }
-            const string output = "Docs/Technical/OfficeImportReport.md";
+            string output = Path.Combine(OfficeLevelTools.ReportFolder, "OfficeImportReport.md");
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             File.WriteAllText(output, report.ToString(), Encoding.UTF8);
             Debug.Log($"Project ECHO: Đã ghi {output}.");

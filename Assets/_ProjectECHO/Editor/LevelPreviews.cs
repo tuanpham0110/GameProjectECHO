@@ -11,7 +11,7 @@ namespace ProjectEcho.Editor
 {
     /// <summary>
     /// Chụp ảnh từ các điểm gameplay chính để rà soát ánh sáng, collider và bố trí mà không cần mở Play Mode.
-    /// Ảnh ghi vào Docs/Technical/OfficeMap/preview_*.png.
+    /// Ảnh ghi vào Library/ProjectECHO/Reports/preview_*.png (<see cref="OfficeLevelTools.ReportFolder"/>).
     /// </summary>
     internal static class LevelPreviews
     {

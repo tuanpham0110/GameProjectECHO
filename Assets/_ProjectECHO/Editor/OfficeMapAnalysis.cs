@@ -18,7 +18,7 @@ namespace ProjectEcho.Editor
     /// </summary>
     public static class OfficeMapAnalysis
     {
-        internal const string OutputFolder = "Docs/Technical/OfficeMap";
+        internal const string OutputFolder = OfficeLevelTools.ReportFolder;
         private const float Cell = 0.25f;
         private const int Scale = 3;
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
