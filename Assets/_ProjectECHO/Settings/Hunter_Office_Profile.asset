@@ -42,8 +42,10 @@ MonoBehaviour:
     searchSeconds: 9
   captureRange: 1.5
   attackRange: 3
+  lightSightMultiplier: 1.5
   eyeHeight: 1.55
   investigateSeconds: 4
+  ambushSeconds: 8
   repathSeconds: 0.22
   stuckSeconds: 1.6
   stuckSpeed: 0.05
@@ -52,6 +54,8 @@ MonoBehaviour:
   recoverySeconds: 0.45
   signalUncertainty: 1.25
   occludedHearing: 0.55
+  doorSearchRadius: 2.2
+  relativeHideCheckSeconds: 30
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295

@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: Office_Level01_Rules
   m_EditorClassIdentifier: Echo.Runtime::ProjectEcho.LevelRules
   levelId: office-01
-  displayName: "Office · Level 03"
+  displayName: "Office \xB7 Level 03"
   requiredData: 6
   timeLimit: 720
   relaySeconds: 20
   relayRadius: 3
+  relayNoiseRadius: 15
   escalation: 0
   searchThreshold: 0.3
   huntThreshold: 0.7
@@ -25,7 +26,9 @@ MonoBehaviour:
   captureLoss: 2
   captureSeconds: 1.2
   spawnProtection: 1.5
-  playtestSkills: []
+  evidenceReadoutSeconds: 5
+  missionCueSeconds: 3.5
+  playtestSkills: 
   completionUnlock: 0
-  relayLocation: "phía nam phòng server"
-  exitLocation: "sảnh lễ tân, logo AETHER"
+  relayLocation: "ph\xEDa nam ph\xF2ng server"
+  exitLocation: "s\u1EA3nh l\u1EC5 t\xE2n, logo AETHER"

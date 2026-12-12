@@ -27,6 +27,16 @@ MonoBehaviour:
   scannerExposure: 20
   scannerCooldown: 2
   scannerDecayRate: 1
+  scannerSignalRadius: 15
+  scannerRange: 9
+  scannerAngle: 50
+  crouchStepNoise: 2
+  walkStepNoise: 6
+  sprintStepNoise: 13
+  jumpNoise: 7
+  dashNoise: 12
+  doorNoise: 6
+  stunNoise: 15
   burstMultiplier: 1.45
   burstDuration: 4
   burstCooldown: 25
@@ -41,6 +51,8 @@ MonoBehaviour:
   empRadius: 2
   empSeconds: 8
   empSlow: 0.5
+  throwSpeed: 7
+  throwLift: 3
   stunRadius: 3.2
   stunSeconds: 5
   enrageSeconds: 4
@@ -49,3 +61,11 @@ MonoBehaviour:
   smokeConfuseSeconds: 3.5
   smokeRadius: 3
   smokeSeconds: 3.5
+  dashDistanceUpgraded: 5
+  dashCooldownUpgraded: 30
+  burstDurationUpgraded: 8
+  burstCooldownUpgraded: 20
+  sensorDurationUpgraded: 10
+  sensorCooldownUpgraded: 20
+  sensorRangeUpgraded: 20
+  upgradePrice: 400
