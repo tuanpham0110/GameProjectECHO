@@ -211,7 +211,7 @@ namespace ProjectEcho.Tests
         {
             Assert.That(Campaign.Arcs.Length, Is.EqualTo(5));
             Assert.That(Campaign.Arcs[0].name, Is.EqualTo("Khu đô thị"));
-            Assert.That(Campaign.Arcs[4].name, Is.EqualTo("Origin Facility"));
+            Assert.That(Campaign.Arcs[4].name, Is.EqualTo("Cơ sở nguồn"), "GDD 6.1.1: Arc 5 – Origin Facility (Cơ sở nguồn).");
             Assert.That(Campaign.Arcs[0].levels.Length, Is.EqualTo(5));
             Assert.That(Campaign.PlayableLevel(Campaign.Arcs[0]), Is.EqualTo(2), "Office là Level 3.");
             Assert.That(Campaign.Arcs[0].levelIds[2], Is.EqualTo("office-01"));

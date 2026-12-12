@@ -61,10 +61,10 @@ namespace ProjectEcho
             },
             new()
             {
-                number = 5, name = "Origin Facility", english = "Origin Facility", duration = "25–30 phút",
+                number = 5, name = "Cơ sở nguồn", english = "Origin Facility", duration = "25–30 phút",
                 setting = "Cơ sở nghiên cứu tối mật nằm trong lõi hoặc khu vực biệt lập thuộc thành phố trên không.",
                 goal = "Tiếp cận dữ liệu gốc của Project ECHO, đối diện Tiến sĩ Gick và ngăn chặn hệ thống nhân bản cưỡng bức.",
-                levels = new[] { "Khu vực ngoại vi của cơ sở", "Khu lưu trữ và kiểm soát clone", "Trung tâm điều hành Project ECHO", "Lõi hệ thống" }
+                levels = new[] { "Khu vực ngoại vi của cơ sở", "Khu lưu trữ và kiểm soát clone", "Trung tâm điều hành Project ECHO", "Lõi hệ thống và khu vực đối diện Original Subject A" }
             }
         };
 
