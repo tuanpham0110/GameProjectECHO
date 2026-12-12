@@ -66,15 +66,18 @@ namespace ProjectEcho.Editor
 
         /// <summary>
         /// Một clip cắt từ một take: khung hình theo fps của file, bakeY = giữ độ cao hông trong tư thế, feet = độ cao gốc tính theo
-        /// bàn chân (Root Transform Position Y "Based Upon: Feet") thay vì giữ độ cao gốc của file.
+        /// bàn chân (Root Transform Position Y "Based Upon: Feet") thay vì giữ độ cao gốc của file, lift = Root Transform Position Y
+        /// "Offset" (đơn vị chuẩn hóa của Humanoid; số âm nâng nhân vật lên).
         /// </summary>
         internal readonly struct ClipSpec
         {
             public readonly string file, name, take;
             public readonly int first, last;
             public readonly bool loop, bakeY, feet;
+            public readonly float lift;
 
-            public ClipSpec(string file, string name, string take, int first, int last, bool loop, bool bakeY = true, bool feet = false)
+            public ClipSpec(string file, string name, string take, int first, int last, bool loop, bool bakeY = true, bool feet = false,
+                float lift = 0)
             {
                 this.file = file;
                 this.name = name;
@@ -84,6 +87,7 @@ namespace ProjectEcho.Editor
                 this.loop = loop;
                 this.bakeY = bakeY;
                 this.feet = feet;
+                this.lift = lift;
             }
         }
 
@@ -91,6 +95,13 @@ namespace ProjectEcho.Editor
         /// Khung hình đo từ đường cong xương (hông, cổ tay) của từng take: bỏ phần đứng chờ đầu/cuối take. JumpAir không giữ Y để
         /// độ cao do CharacterController quyết định (clip tự nhảy lên 1,6 m sẽ cộng dồn với nhảy vật lý).
         /// </summary>
+        /// <summary>
+        /// Độ bù gốc chung cho 5 clip của blend Crouch: −0,1125 nâng TAY khoảng 8 cm (đo bằng mesh bake: CrouchIdle lún 8,3 → 0,3 cm).
+        /// Không dùng "Based Upon Feet" ở đây vì Unity tính độ bù riêng từng clip (CrouchBack chỉ được nâng 0,7 cm, các hướng khác
+        /// 6–7 cm), trộn hướng sẽ làm TAY tụt khi đi lùi. Cùng một độ bù thì đổi hướng không làm chân nhấp nhô.
+        /// </summary>
+        internal const float CrouchLift = -0.1125f;
+
         internal static readonly ClipSpec[] TayClips =
         {
             new("TAY_Rig_Idle", "Idle", "dung yen", 0, 250, true),
@@ -98,15 +109,15 @@ namespace ProjectEcho.Editor
             new("TAY_Run", "Run", "mixamo", 0, 22, true),
             new("TAY_Jump", "JumpAir", "jumpp", 14, 33, false, false),
             new("TAY_Jump", "Land", "jumpp", 33, 51, false, feet: true),
-            new("TAY_CrouchIdle", "CrouchIdle", "crouch idle", 0, 81, true),
-            new("TAY_CrouchForward", "CrouchWalk", "crouch forward", 0, 85, true),
-            new("TAY_CrouchForward", "StandUp", "crouch idle to stand", 0, 29, false),
+            new("TAY_CrouchIdle", "CrouchIdle", "crouch idle", 0, 81, true, lift: CrouchLift),
+            new("TAY_CrouchForward", "CrouchWalk", "crouch forward", 0, 85, true, lift: CrouchLift),
+            new("TAY_CrouchForward", "StandUp", "crouch idle to stand", 0, 29, false, feet: true),
             // Docs/Design "Tay - di ngoi lui.fbx" và "TAY - crouch (walk left +right…)": đi lùi và đi ngang khi cúi, tại chỗ, lặp.
-            new("TAY_CrouchBack", "CrouchBack", "mixamo", 0, 46, true),
-            new("TAY_CrouchStrafe", "CrouchLeft", "crouch walk left", 0, 86, true),
-            new("TAY_CrouchStrafe", "CrouchRight", "crouch walk right", 0, 94, true),
+            new("TAY_CrouchBack", "CrouchBack", "mixamo", 0, 46, true, lift: CrouchLift),
+            new("TAY_CrouchStrafe", "CrouchLeft", "crouch walk left", 0, 86, true, lift: CrouchLift),
+            new("TAY_CrouchStrafe", "CrouchRight", "crouch walk right", 0, 94, true, lift: CrouchLift),
             new("TAY_PickGround", "PickLow", "pick duoi dat", 24, 156, false, feet: true),
-            new("TAY_PickWaist", "PickHigh", "pick ngang", 12, 70, false),
+            new("TAY_PickWaist", "PickHigh", "pick ngang", 12, 70, false, feet: true),
             new("TAY_DoorRelay", "OpenDoor", "open the door", 15, 75, false),
             new("TAY_DoorRelay", "PushButton", "button relay", 15, 75, false),
             new("TAY_DoorRelay", "Unlock", "open the door", 15, 75, true),
@@ -222,9 +233,11 @@ namespace ProjectEcho.Editor
                     take.lockRootPositionXZ = true;
                     take.keepOriginalPositionXZ = true;
                     take.lockRootHeightY = spec.bakeY;
-                    // feet: chân bám sàn suốt clip (Land, PickLow khuỵu gối làm chân xuyên sàn ~6,7 cm khi giữ độ cao gốc).
+                    // feet: chân bám sàn suốt clip. Land, PickLow, PickHigh, StandUp (khuỵu gối) làm chân xuyên sàn 1,7–9,5 cm khi giữ
+                    // độ cao gốc của file. Blend Crouch dùng lift (CrouchLift) thay cho feet.
                     take.keepOriginalPositionY = !spec.feet;
                     take.heightFromFeet = spec.feet;
+                    take.heightOffset = spec.lift;
                     clips.Add(take);
                 }
                 if (ClipSignature(importer.clipAnimations) == ClipSignature(clips)) continue;
@@ -240,7 +253,8 @@ namespace ProjectEcho.Editor
         /// </summary>
         internal static string ClipSignature(IEnumerable<ModelImporterClipAnimation> list) => string.Join(";", list.Select(c =>
             $"{c.name}|{c.takeName}|{c.firstFrame}|{c.lastFrame}|{c.loopTime}|{c.loopPose}|{c.lockRootHeightY}|{c.lockRootRotation}|" +
-            $"{c.lockRootPositionXZ}|{c.keepOriginalOrientation}|{c.keepOriginalPositionXZ}|{c.keepOriginalPositionY}|{c.heightFromFeet}"));
+            $"{c.lockRootPositionXZ}|{c.keepOriginalOrientation}|{c.keepOriginalPositionXZ}|{c.keepOriginalPositionY}|{c.heightFromFeet}|" +
+            c.heightOffset.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)));
 
         internal static bool ConfigureTayImport() => ConfigureClips(TayAnimationFolder, TayClips, true);
 

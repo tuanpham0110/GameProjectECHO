@@ -405,7 +405,7 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - Nội dung 6 manh mối Office (`Office_Level01_Layout.asset`): đang là tiêu đề đánh số và mô tả chung; hai Research File trùng mô tả.
 - Âm thanh: âm nền đô thị và các âm khác đang dùng clip tổng hợp thay thế (`AudioFeedback`, vd. `CityPlaceholder`); cần clip thật và nghe thử trên máy demo.
 - Ảnh màn khởi động (logo studio, logo game, key art) và tranh Bom khói/Giáp ở Túi đồ đang lấy từ mockup `UI.pdf` (tr. 1, 9, 10, 16): key art gốc trong PDF chỉ 1024×576 nên hơi mờ ở 1080p; cần bản gốc độ phân giải cao nếu muốn nét hơn. Mồi nhử chưa có tranh trong mockup nên vẫn dùng biểu tượng vẽ.
-- Chân xuyên sàn ở clip Land và PickLow: đã sửa 2026-12-12 (mục 7).
+- Chân xuyên sàn ở Land, PickLow, PickHigh, StandUp và blend Crouch: đã sửa 2026-12-12 (mục 7). Còn PlaceMine 3,5 cm và nhịp nhấc 5–9 cm có sẵn trong clip đi khi cúi.
 - Chỉ có 1 Level (Office) nên Arc 2 chưa thể mở bằng sao (tối đa 3/15, cần 12); Arc 2–5 cũng chưa có nội dung.
 - Burst Sprint: từ `8f83a921`, Office (Level 3 Arc 1) coi như người chơi đã có Burst Sprint (`Campaign.EarnedBefore`, GDD 6.6.2 "sau Level đầu tiên của Arc 1"), nên hoàn thành Office không mở thêm kỹ năng (`completionUnlock: None`). Khi có Level 1 thì đặt `completionUnlock = BurstSprint` cho Level đó.
 - Đã chốt 2026-12-05: Q22 giữ 400 xu; Q23 3/4 tổng sao; Q24 trang phục và Q25 dịch vụ trực tuyến ngoài phạm vi; nhạc nền/lời thoại làm ở hậu kỳ. Còn Q26: bổ sung clip TAY ở trên.
@@ -423,8 +423,8 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 
 ### 7.2. Đã sửa
 - **Office có 3 container** (GDD 4.4.3, 4.5.4): gói 02 trong Ngăn kéo (13; −6,3, quay 90°), gói 04 trong Hộp lưu trữ (−1,65; −44, quay 270°), gói 05 trong Tủ đồ (7,45; −41,1, quay 180°); 3 gói còn lại để ngoài. Ghi trong `Office_Level01_Layout.asset` và `LevelLayouts.FillOffice`. Kiểm tra: không chồng collider hay mesh nội thất, điểm đứng trước tủ nằm trên NavMesh, với tới được bằng F, có đường đi từ điểm xuất phát của TAY và của Hunter. Test `OfficeContainersHoldDataClearOfFurnitureAndReachable`.
-- **Chân xuyên sàn**: Land và PickLow đổi sang "Based Upon Feet" (`heightFromFeet`, cờ `feet` trong `CharacterModels.TayClips`, nên `ConfigureTayImport` không ghi đè). Đo trên prefab TAY: Land 1,7 → 0,1 cm, PickLow 8,4 → 1,6 cm. Clip khác giữ cấu hình root cũ. Test `TayLandAndPickLowKeepFeetOnTheFloor`. Còn lún 8–9,5 cm ở StandUp, Crouch, PickHigh (chưa thuộc phạm vi sửa; có thể áp cùng cách nếu nhóm đồng ý).
-- **Dọn project**: xóa `Art/Characters/Hunter/Hunter.fbx` (bản cũ, không còn dùng), phần thừa của template URP (`Assets/Scenes/SampleScene.unity`, `Assets/TutorialInfo`, `Assets/Readme.asset`) và package collab-proxy, multiplayer.center, visualscripting. **Giữ** `Assets/Settings/SampleSceneProfile.asset`: đây là Volume Profile mặc định của `PC_RPAsset` và `Mobile_RPAsset` (Bloom, Vignette, Tonemapping, Motion Blur), xóa sẽ đổi hình ảnh mọi scene. Giữ scene/layout Sandbox và `TayAvatar.cs`.
+- **Chân xuyên sàn**: Land và PickLow đổi sang "Based Upon Feet" (`heightFromFeet`, cờ `feet` trong `CharacterModels.TayClips`, nên `ConfigureTayImport` không ghi đè). Đo trên prefab TAY: Land 1,7 → 0,1 cm, PickLow 8,4 → 1,6 cm. Clip khác giữ cấu hình root cũ. Test `TayLandAndPickLowKeepFeetOnTheFloor`. Bổ sung theo mục 7.4: StandUp, PickHigh và blend Crouch.
+- **Dọn project**: xóa `Art/Characters/Hunter/Hunter.fbx` (bản cũ, không còn dùng), phần thừa của template URP (`Assets/Scenes/SampleScene.unity`, `Assets/TutorialInfo`, `Assets/Readme.asset`) và package collab-proxy, multiplayer.center, visualscripting. **Giữ** Volume Profile của `PC_RPAsset` và `Mobile_RPAsset` (Bloom, Vignette, Tonemapping, Motion Blur; xóa sẽ đổi hình ảnh mọi scene), đổi tên `SampleSceneProfile.asset` → `ECHO_VolumeProfile.asset` (mục 7.4). Giữ scene/layout Sandbox và `TayAvatar.cs`.
 - **Báo cáo Editor** (Analyze Office Map, Previews, Audit Rendering, Office mesh review, doorway diagnostics) ghi vào `Library/ProjectECHO/Reports` (`OfficeLevelTools.ReportFolder`), không còn tạo file trong `Docs/Technical`.
 - Import `Map office (Tong hop).fbx`: tắt camera và animation (file không có hai thứ này); giữ đèn vì `OfficeLighting` dùng đèn trong FBX.
 - Bỏ cảnh báo CS0618 ở `OfficeLook` (Unity 6 không còn tự bake), bỏ 3 log thừa lúc chạy. Serialize lại `TAY_Tuning`, `Hunter_Office_Profile`, `Office_Level01_Rules`: trường mới mang đúng giá trị mặc định, không đổi số.
@@ -435,3 +435,16 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - Audit render Office: chỉ dùng shader URP Lit/Unlit, không có material lỗi.
 - UI: chụp 39 màn (sảnh, Arc, chuẩn bị, thông tin kỹ năng, túi đồ, cửa hàng, cài đặt các tab, HUD cấp 1–4, bị bắt, Relay, cổng mở, Complete 1★/3★, Game Over, Pause các tab) ở 1280×720 cửa sổ, 1920×1080 toàn màn hình, 1600×1000 cửa sổ (16:10, đại diện 1920×1200) và 1896×800 cửa sổ (≈21:9, đại diện 2560×1080; màn hình máy kiểm tra tối đa 1920×1080). CanvasScaler 1920×1080, match 0,5 nên bố cục chỉ phụ thuộc tỉ lệ khung. Không có chữ tràn, chồng HUD hay lệch neo; ở 16:10 dòng trạng thái dưới đáy xuống 2 dòng, vẫn nằm giữa hai cụm hai bên.
 - `BuildWindows -echoBuildDir`: thành công (282 MB).
+
+### 7.4. Hoàn thiện sau duyệt (2026-12-12)
+- **Chân chạm sàn** (đo bằng mesh bake trên prefab TAY, độ lún so với lúc đứng):
+
+  | Clip | Trước | Sau | Cách sửa |
+  |---|---|---|---|
+  | StandUp | 9,5 cm | 3,1 cm | "Based Upon Feet" |
+  | PickHigh | 8,0 cm | 1,1 cm | "Based Upon Feet" |
+  | Crouch (đứng yên / tiến / lùi / trái / phải) | 8,3 / 7,3 / 7,2 / 9,0 / 7,7 cm | 0,3 / 0 / 0 / 1,0 / 0 cm | Độ bù chung `CrouchLift` = −0,1125 (≈ nâng 8 cm) cho cả 5 clip |
+
+  Blend Crouch không dùng "Based Upon Feet": Unity tính độ bù riêng từng clip (CrouchBack chỉ được nâng 0,7 cm, các hướng khác 6–7 cm), khiến TAY tụt khoảng 6 cm khi đổi sang đi lùi. Các clip đi khi cúi có sẵn một nhịp nhấc chân 5–9 cm trong khoảng 20 % mỗi bước (trước đây các pha còn lại lún 5–8 cm). Mọi clip khác cho số đo giống hệt trước khi sửa. Test `TayGroundedClipsKeepFeetOnTheFloor` kiểm cả 9 trường hợp.
+- **Volume Profile**: `Assets/Settings/SampleSceneProfile.asset` đổi tên thành `ECHO_VolumeProfile.asset` bằng `AssetDatabase.RenameAsset`, GUID giữ nguyên, `PC_RPAsset` và `Mobile_RPAsset` vẫn trỏ đúng. Không dùng tên `DefaultVolumeProfile.asset` vì tên này đã là Default Volume Profile toàn cục của URP (`UniversalRenderPipelineGlobalSettings`).
+- Kiểm tra lại: `dotnet build` 4 assembly 0 lỗi, 0 cảnh báo; EditMode 108/108, PlayMode 99/99; `BuildWindows` thành công.

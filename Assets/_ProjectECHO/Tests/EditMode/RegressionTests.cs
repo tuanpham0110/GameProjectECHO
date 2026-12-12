@@ -341,7 +341,8 @@ namespace ProjectEcho.Tests
             Assert.That(CharacterModels.ClipSignature(new[] { Clip() }), Is.EqualTo(canonical));
             foreach (Action<ModelImporterClipAnimation> change in new Action<ModelImporterClipAnimation>[]
                      {
-                         c => c.keepOriginalPositionXZ = false, c => c.keepOriginalPositionY = false, c => c.heightFromFeet = true
+                         c => c.keepOriginalPositionXZ = false, c => c.keepOriginalPositionY = false, c => c.heightFromFeet = true,
+                         c => c.heightOffset = CharacterModels.CrouchLift
                      })
             {
                 var clip = Clip();

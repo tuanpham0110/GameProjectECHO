@@ -223,8 +223,10 @@ namespace ProjectEcho.Tests
             return min - tay.transform.position.y;
         }
 
-        // Land và PickLow tính độ cao gốc theo bàn chân ("Based Upon: Feet"): trước đây chân xuyên sàn 1,7 cm và 8,4 cm.
-        [UnityTest] public IEnumerator TayLandAndPickLowKeepFeetOnTheFloor()
+        // Land, PickLow, PickHigh, StandUp tính độ cao gốc theo bàn chân ("Based Upon: Feet"); 5 clip của blend Crouch dùng chung độ bù
+        // CharacterModels.CrouchLift. Trước đây chân xuyên sàn: Land 1,7, PickLow 8,4, PickHigh 8,0, StandUp 9,5, Crouch 7,2–9,0 cm.
+        // Mọi hướng của Crouch đều được kiểm, để một clip lệch độ bù (TAY tụt khi đổi hướng) cũng bị bắt.
+        [UnityTest] public IEnumerator TayGroundedClipsKeepFeetOnTheFloor()
         {
             var player = SpawnTay();
             var driver = player.GetComponentInChildren<TayAnimator>();
@@ -239,9 +241,23 @@ namespace ProjectEcho.Tests
             animator.Update(0);
             yield return null;
             float standing = LowestVertex(player.gameObject);
-            foreach (var (state, layer) in new[] { (TayAnimator.Land, 0), ("PickLow", TayAnimator.FullLayer) })
+            var cases = new (string label, string state, int layer, float x, float z, float limit)[]
+            {
+                (TayAnimator.Land, TayAnimator.Land, 0, 0, 0, 0.03f),
+                ("PickLow", "PickLow", TayAnimator.FullLayer, 0, 0, 0.03f),
+                ("PickHigh", "PickHigh", TayAnimator.FullLayer, 0, 0, 0.03f),
+                (TayAnimator.StandUp, TayAnimator.StandUp, 0, 0, 0, 0.04f),
+                ("Crouch idle", TayAnimator.Crouch, 0, 0, 0, 0.03f),
+                ("Crouch tiến", TayAnimator.Crouch, 0, 0, 1, 0.03f),
+                ("Crouch lùi", TayAnimator.Crouch, 0, 0, -1, 0.03f),
+                ("Crouch trái", TayAnimator.Crouch, 0, -1, 0, 0.03f),
+                ("Crouch phải", TayAnimator.Crouch, 0, 1, 0, 0.03f),
+            };
+            foreach (var (label, state, layer, x, z, limit) in cases)
             {
                 animator.SetLayerWeight(TayAnimator.FullLayer, layer == TayAnimator.FullLayer ? 1 : 0);
+                animator.SetFloat(TayAnimator.MoveXId, x);
+                animator.SetFloat(TayAnimator.MoveZId, z);
                 float lowest = float.MaxValue;
                 for (int frame = 0; frame <= 20; frame++)
                 {
@@ -250,7 +266,7 @@ namespace ProjectEcho.Tests
                     yield return null;
                     lowest = Mathf.Min(lowest, LowestVertex(player.gameObject));
                 }
-                Assert.That(standing - lowest, Is.LessThan(0.03f), $"{state}: chân không xuyên sàn quá 3 cm so với lúc đứng.");
+                Assert.That(standing - lowest, Is.LessThan(limit), $"{label}: chân không xuyên sàn quá {limit * 100:0} cm so với lúc đứng.");
             }
         }
     }
