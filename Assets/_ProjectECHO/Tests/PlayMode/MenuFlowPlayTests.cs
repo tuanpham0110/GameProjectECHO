@@ -517,6 +517,33 @@ namespace ProjectEcho.Tests
             Assert.That(selectable != null && selectable.IsInteractable(), Is.True, $"{screen}: nút focus ({selected.name}) phải bấm được.");
         }
 
+        /// <summary>Review 2026-12-12: Cửa hàng/Túi đồ tab Trang phục, Túi đồ tab Kỹ năng và Arc khóa từng mở ra mà không có focus.</summary>
+        [UnityTest] public IEnumerator EveryLobbyScreenHasKeyboardFocus()
+        {
+            yield return WaitWarm(Object.FindFirstObjectByType<GameplayHud>());
+            yield return Click("Cửa hàng");
+            yield return Click("TRANG PHỤC");
+            AssertFocused("Cửa hàng · Trang phục");
+            yield return Click("NÂNG CẤP KỸ NĂNG");
+            AssertFocused("Cửa hàng · Nâng cấp");
+            yield return Click("BACK");
+
+            yield return Click("Túi đồ");
+            foreach (var tab in new[] { "TRANG PHỤC", "KỸ NĂNG", "VẬT PHẨM" })
+            {
+                yield return Click(tab);
+                AssertFocused("Túi đồ · " + tab);
+            }
+            yield return Click("BACK");
+
+            yield return Click("Đổi Arc");
+            AssertFocused("Arc 1");
+            yield return Click("ARC 3");
+            Assert.That(Find("VÀO LEVEL").interactable, Is.False);
+            AssertFocused("Arc 3 (khóa)");
+            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("ARC 3"), "Arc khóa: focus thẻ Arc đang chọn.");
+        }
+
         /// <summary>
         /// UI tr. 10 → 9 → 1: logo studio, logo game rồi key art kèm thanh chuẩn bị giao diện; màn tải không tắt sớm khi menu đã dựng
         /// xong; bấm phím bỏ qua tới key art và vào sảnh ngay khi menu sẵn sàng.

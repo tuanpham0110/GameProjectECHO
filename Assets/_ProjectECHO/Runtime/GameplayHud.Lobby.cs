@@ -442,6 +442,7 @@ namespace ProjectEcho
             var list = At("Arc list", root, 35, 184, 348, 1032);
             Plate(list, UiKit.Plate);
             Mono(Label(list, Top, new Vector2(0, -42), new Vector2(290, 40), "DANH SÁCH ARC", 25, cyan, TextAnchor.MiddleCenter, true));
+            Button chosenArc = null;
             for (int i = 0; i < Campaign.Arcs.Length; i++)
             {
                 int index = i;
@@ -456,6 +457,7 @@ namespace ProjectEcho
                 frame.raycastTarget = true;
                 var button = rect.gameObject.AddComponent<Button>();
                 Skin(button, frame, chosen ? UiKit.Style.FrameActive : UiKit.Style.Frame, size);
+                if (chosen) chosenArc = button;
                 button.onClick.AddListener(() =>
                 {
                     arcIndex = index;
@@ -516,6 +518,8 @@ namespace ProjectEcho
             if (!canEnter && firstButton == enter) firstButton = null;
 
             BuildLorePanel(root, arc);
+            // Arc khóa và không có tài liệu để bấm: focus thẻ Arc đang chọn để phím mũi tên vẫn chuyển được sang Arc khác.
+            if (firstButton == null) firstButton = chosenArc;
         }
 
         /// <summary>Lộ trình Level (Full tr. 20): nền thành phố mờ, mốc tròn nối bằng đường đi lên dần, nhãn địa điểm có biểu tượng phía trên, LEVEL n và sao phía dưới.</summary>
@@ -813,18 +817,22 @@ namespace ProjectEcho
             Label(panel, new Vector2(0.5f, 0), new Vector2(0, 70), new Vector2(1100, 30), "Trang phục chỉ thay đổi ngoại hình, không ảnh hưởng chỉ số.", 20, muted, TextAnchor.MiddleCenter);
         }
 
-        /// <summary>Hàng tab (Full tr. 12/29) theo tọa độ mockup; tab đang chọn tô cam.</summary>
+        /// <summary>
+        /// Hàng tab (Full tr. 12/29) theo tọa độ mockup; tab đang chọn tô cam và nhận focus bàn phím nếu nội dung tab không có nút
+        /// nào (Trang phục, Kỹ năng ở Túi đồ), để phím mũi tên luôn đi được.
+        /// </summary>
         private void TabRow(RectTransform root, string[] names, string[] icons, int selected, System.Action<int> pick, float x0, float width, float gap, float y0, float y1)
         {
             for (int i = 0; i < names.Length; i++)
             {
                 int index = i;
                 float left = x0 + i * (width + gap);
-                AddTab(root, TopLeft, MockPosition(left, y0, left + width, y1), new Vector2(width, y1 - y0), names[i], icons[i], i == selected, () =>
+                var tab = AddTab(root, TopLeft, MockPosition(left, y0, left + width, y1), new Vector2(width, y1 - y0), names[i], icons[i], i == selected, () =>
                 {
                     pick(index);
                     menuDirty = true;
                 });
+                if (i == selected && firstButton == null) firstButton = tab;
             }
         }
 
