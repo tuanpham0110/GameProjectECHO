@@ -819,6 +819,8 @@ namespace ProjectEcho
             var card = Rect("Card", menu, Center, Vector2.zero, size);
             Sprite(Rect("Glow", card, Center, Vector2.zero, size + Vector2.one * 48), UiArt.Glow, new Color(edge.r, edge.g, edge.b, 0.55f));
             Sprite(card, UiArt.Panel, new Color(0.012f, 0.063f, 0.086f, 0.96f));
+            // Lớp nền thứ hai: nền hộp thoại trong mockup (UI tr. 23, 31, 34, 35) đặc, không để lộ sảnh/màn Cài đặt phía sau.
+            Sprite(Stretched("Fill", card), UiArt.Panel, new Color(0.012f, 0.063f, 0.086f, 1f));
             Sprite(Stretched("Edge", card), UiArt.Frame, edge);
             var inner = Stretched("Inner", card);
             inner.offsetMin = Vector2.one * 14;
