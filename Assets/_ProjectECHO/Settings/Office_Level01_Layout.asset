@@ -51,38 +51,64 @@ MonoBehaviour:
     displayName: Research File
     position: {x: -9.5, y: 0, z: 7.4}
     category: 0
-    loreTitle: "Hồ sơ nghiên cứu #01"
-    logSnippet: "[Lore tạm · chờ nội dung chính thức] Chứa thông tin về các thí nghiệm, quy trình nghiên cứu và hoạt động của Hiệp Hội."
+    loreTitle: "H\u1ED3 s\u01A1 nghi\xEAn c\u1EE9u #01"
+    logSnippet: "[Lore t\u1EA1m \xB7 ch\u1EDD n\u1ED9i dung ch\xEDnh th\u1EE9c] Ch\u1EE9a
+      th\xF4ng tin v\u1EC1 c\xE1c th\xED nghi\u1EC7m, quy tr\xECnh nghi\xEAn c\u1EE9u
+      v\xE0 ho\u1EA1t \u0111\u1ED9ng c\u1EE7a Hi\u1EC7p H\u1ED9i."
+    container: 0
+    containerYaw: 0
   - id: office-data-02
     displayName: Memory Fragment
-    position: {x: 14.4, y: 0, z: -5.4}
+    position: {x: 13, y: 0, z: -6.3}
     category: 1
-    loreTitle: "Mảnh ký ức #02"
-    logSnippet: "[Lore tạm · chờ nội dung chính thức] Lưu trữ những đoạn ký ức được sao chép, có liên hệ với Tiến sĩ Gick và nguồn gốc của TAY."
+    loreTitle: "M\u1EA3nh k\xFD \u1EE9c #02"
+    logSnippet: "[Lore t\u1EA1m \xB7 ch\u1EDD n\u1ED9i dung ch\xEDnh th\u1EE9c] L\u01B0u
+      tr\u1EEF nh\u1EEFng \u0111o\u1EA1n k\xFD \u1EE9c \u0111\u01B0\u1EE3c sao ch\xE9p,
+      c\xF3 li\xEAn h\u1EC7 v\u1EDBi Ti\u1EBFn s\u0129 Gick v\xE0 ngu\u1ED3n g\u1ED1c
+      c\u1EE7a TAY."
+    container: 2
+    containerYaw: 90
   - id: office-data-03
     displayName: Clone ID
     position: {x: -12, y: 0, z: -24}
     category: 2
-    loreTitle: "Mã định danh bản sao #03"
-    logSnippet: "[Lore tạm · chờ nội dung chính thức] Chứa thông tin định danh và hồ sơ của các cá thể nhân bản."
+    loreTitle: "M\xE3 \u0111\u1ECBnh danh b\u1EA3n sao #03"
+    logSnippet: "[Lore t\u1EA1m \xB7 ch\u1EDD n\u1ED9i dung ch\xEDnh th\u1EE9c] Ch\u1EE9a
+      th\xF4ng tin \u0111\u1ECBnh danh v\xE0 h\u1ED3 s\u01A1 c\u1EE7a c\xE1c c\xE1
+      th\u1EC3 nh\xE2n b\u1EA3n."
+    container: 0
+    containerYaw: 0
   - id: office-data-04
     displayName: DNA Sample
-    position: {x: -5.5, y: 0, z: -44}
+    position: {x: -1.65, y: 0, z: -44}
     category: 3
-    loreTitle: "Mẫu DNA #04"
-    logSnippet: "[Lore tạm · chờ nội dung chính thức] Lưu trữ mẫu sinh học phục vụ việc xác định nguồn gốc và quá trình biến đổi của các cá thể nhân bản."
+    loreTitle: "M\u1EABu DNA #04"
+    logSnippet: "[Lore t\u1EA1m \xB7 ch\u1EDD n\u1ED9i dung ch\xEDnh th\u1EE9c] L\u01B0u
+      tr\u1EEF m\u1EABu sinh h\u1ECDc ph\u1EE5c v\u1EE5 vi\u1EC7c x\xE1c \u0111\u1ECBnh
+      ngu\u1ED3n g\u1ED1c v\xE0 qu\xE1 tr\xECnh bi\u1EBFn \u0111\u1ED5i c\u1EE7a
+      c\xE1c c\xE1 th\u1EC3 nh\xE2n b\u1EA3n."
+    container: 3
+    containerYaw: 270
   - id: office-data-05
     displayName: Access Key
-    position: {x: 4.5, y: 0, z: -42.5}
+    position: {x: 7.45, y: 0, z: -41.1}
     category: 4
-    loreTitle: "Khóa truy cập #05"
-    logSnippet: "[Lore tạm · chờ nội dung chính thức] Đại diện cho dữ liệu xác thực và quyền truy cập vào các hệ thống bảo mật của Hiệp Hội."
+    loreTitle: "Kh\xF3a truy c\u1EADp #05"
+    logSnippet: "[Lore t\u1EA1m \xB7 ch\u1EDD n\u1ED9i dung ch\xEDnh th\u1EE9c] \u0110\u1EA1i
+      di\u1EC7n cho d\u1EEF li\u1EC7u x\xE1c th\u1EF1c v\xE0 quy\u1EC1n truy c\u1EADp
+      v\xE0o c\xE1c h\u1EC7 th\u1ED1ng b\u1EA3o m\u1EADt c\u1EE7a Hi\u1EC7p H\u1ED9i."
+    container: 1
+    containerYaw: 180
   - id: office-data-06
     displayName: Research File
     position: {x: 18.5, y: 0, z: -38.6}
     category: 0
-    loreTitle: "Hồ sơ nghiên cứu #06"
-    logSnippet: "[Lore tạm · chờ nội dung chính thức] Chứa thông tin về các thí nghiệm, quy trình nghiên cứu và hoạt động của Hiệp Hội."
+    loreTitle: "H\u1ED3 s\u01A1 nghi\xEAn c\u1EE9u #06"
+    logSnippet: "[Lore t\u1EA1m \xB7 ch\u1EDD n\u1ED9i dung ch\xEDnh th\u1EE9c] Ch\u1EE9a
+      th\xF4ng tin v\u1EC1 c\xE1c th\xED nghi\u1EC7m, quy tr\xECnh nghi\xEAn c\u1EE9u
+      v\xE0 ho\u1EA1t \u0111\u1ED9ng c\u1EE7a Hi\u1EC7p H\u1ED9i."
+    container: 0
+    containerYaw: 0
   supports:
   - item: 0
     position: {x: -3, y: 0, z: -12}
@@ -116,22 +142,27 @@ MonoBehaviour:
   - inside: {x: -4, y: 0.12, z: -31.1}
     outside: {x: -5.1, y: 0, z: -31.1}
     absolute: 1
+    prone: 0
     buildLocker: 0
   - inside: {x: -4, y: 0.12, z: -33.88}
     outside: {x: -5.1, y: 0, z: -33.88}
     absolute: 1
+    prone: 0
     buildLocker: 0
   - inside: {x: 13.41, y: 0.12, z: 5.82}
     outside: {x: 13.41, y: 0, z: 4.7}
     absolute: 1
+    prone: 0
     buildLocker: 0
   - inside: {x: -10.75, y: 0, z: -18.6}
     outside: {x: -9.9, y: 0, z: -18.6}
     absolute: 0
+    prone: 0
     buildLocker: 0
   - inside: {x: 6.05, y: 0, z: -21.4}
     outside: {x: 5.2, y: 0, z: -21.4}
     absolute: 0
+    prone: 0
     buildLocker: 0
   doors:
   - name: Meeting Room Side Door

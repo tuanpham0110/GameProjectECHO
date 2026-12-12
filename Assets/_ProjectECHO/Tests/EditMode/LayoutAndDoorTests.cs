@@ -181,6 +181,54 @@ namespace ProjectEcho.Tests
             }
         }
 
+        // GDD 4.4.3, 4.5.4: ở Office, 3 trong 6 gói dữ liệu nằm trong Ngăn kéo / Hộp lưu trữ / Tủ đồ; vật chứa không chồng nội thất,
+        // TAY đứng trên NavMesh trước vật chứa trong tầm tương tác và đi tới được từ điểm xuất phát.
+        [Test] public void OfficeContainersHoldDataClearOfFurnitureAndReachable()
+        {
+            var scene = EditorSceneManager.OpenScene(OfficeLevelTools.ScenePath, OpenSceneMode.Additive);
+            var others = Unity.AI.Navigation.NavMeshSurface.activeSurfaces.Where(s => s.gameObject.scene != scene).ToList();
+            foreach (var surface in others) surface.RemoveData();
+            try
+            {
+                var level = OfficeLevelTools.Components<LevelManager>(scene).Single();
+                if (level.navigation.isActiveAndEnabled) level.navigation.AddData();
+                Physics.SyncTransforms();
+                var boxes = OfficeLevelTools.Components<ContainerInteractable>(scene).ToArray();
+                Assert.That(boxes.Select(b => b.kind), Is.EquivalentTo(new[] { ContainerKind.Drawer, ContainerKind.Container, ContainerKind.Locker }));
+                var map = OfficeLevelTools.Components<Transform>(scene).First(t => PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject) &&
+                    AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject)).EndsWith("Map office (Tong hop).fbx"));
+                var furniture = map.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.bounds.max.y > 0.05f && r.bounds.size.y < 3.5f).ToArray();
+                Assert.That(NavMesh.SamplePosition(level.playerSpawn.position, out var start, 1.25f, NavMesh.AllAreas), Is.True);
+                foreach (var box in boxes)
+                {
+                    var pickup = box.GetComponentInChildren<DataPickup>(true);
+                    Assert.That(pickup, Is.Not.Null, box.name);
+                    Assert.That(pickup.Container, Is.SameAs(box), box.name);
+                    Assert.That(level.interactions, Does.Contain(box), box.name);
+                    Assert.That(level.interactions, Does.Contain(pickup), box.name);
+                    var own = box.GetComponentsInChildren<Collider>(true);
+                    var shell = own.Select(c => c.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+                    var blockers = Physics.OverlapBox(shell.center, shell.extents - Vector3.one * 0.01f, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
+                        .Where(c => !own.Contains(c)).Select(c => c.name).ToArray();
+                    Assert.That(blockers, Is.Empty, $"{box.name} chồng collider.");
+                    var body = box.GetComponentsInChildren<Renderer>(true).Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+                    body.size -= Vector3.one * 0.04f;
+                    Assert.That(furniture.Where(r => r.bounds.Intersects(body)).Select(r => r.name), Is.Empty, $"{box.name} chồng nội thất.");
+                    Vector3 front = box.transform.position + box.transform.forward * 0.85f;
+                    Assert.That(NavMesh.SamplePosition(front, out var stand, 0.6f, NavMesh.AllAreas), Is.True, $"{box.name}: trước vật chứa phải đi được.");
+                    Assert.That(Vector3.Distance(stand.position + Vector3.up * 1.1f, box.Point), Is.LessThan(level.player.tuning.interactionRange), box.name);
+                    var route = new NavMeshPath();
+                    Assert.That(NavMesh.CalculatePath(start.position, stand.position, NavMesh.AllAreas, route) && route.status == NavMeshPathStatus.PathComplete,
+                        Is.True, $"{box.name}: có đường từ điểm xuất phát.");
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+                foreach (var surface in others) if (surface != null && surface.isActiveAndEnabled) surface.AddData();
+            }
+        }
+
         // GDD 4.4.2: 5 nhóm vật phẩm nhiệm vụ; Q13: lore tạm có cấu trúc cho tới khi có nội dung chính thức.
         [TestCase("Office_Level01_Layout")] [TestCase("Blockout_Sandbox_Layout")]
         public void LayoutMissionDataCoversAllFiveCategoriesWithLore(string asset)

@@ -57,13 +57,18 @@ namespace ProjectEcho.Editor
             Vector3[] data =
             {
                 new(-9.5f, 0, 7.4f),    // Phòng họp, cạnh màn hình trình chiếu
-                new(14.4f, 0, -5.4f),   // Phòng hồ sơ
+                new(13, 0, -6.3f),      // Phòng hồ sơ, ngăn kéo sát tường tây
                 new(-12, 0, -24),       // Khu làm việc mở phía tây
-                new(-5.5f, 0, -44),     // Hành lang chờ phía nam sảnh
-                new(4.5f, 0, -42.5f),   // Phòng giữa phía nam
+                new(-1.65f, 0, -44),    // Hành lang chờ phía nam sảnh, hộp lưu trữ sát tường đông (bản lề nắp phía tường)
+                new(7.45f, 0, -41.1f),  // Phòng giữa phía nam, tủ đồ sát tường bắc (cách cửa South Wing)
                 new(18.5f, 0, -38.6f)   // Phòng kỹ thuật
             };
             layout.data = MissionData(data);
+            // GDD 4.4.3, 4.5.4: một phần vật phẩm nằm trong Ngăn kéo (tài liệu), Hộp lưu trữ (mẫu nghiên cứu), Tủ đồ; phải mở bằng F
+            // mới nhặt được. Vị trí đo bằng Analyze Office Map: sát tường, không chồng nội thất, không chắn lối cửa.
+            SetContainer(layout.data, 1, ContainerKind.Drawer, 90);
+            SetContainer(layout.data, 3, ContainerKind.Container, 270);
+            SetContainer(layout.data, 4, ContainerKind.Locker, 180);
 
             layout.supports = new[]
             {
@@ -116,6 +121,12 @@ namespace ProjectEcho.Editor
                 Door("Technical Room Door", 12.925f, -43.4f, false, true, "Cube.041", "Cube.042"),
                 Door("Generator Room Door", 12.925f, -51.86f, false, true, "Cube.043", "Cube.044")
             };
+        }
+
+        private static void SetContainer(LevelLayout.DataPoint[] data, int index, ContainerKind kind, float yaw)
+        {
+            data[index].container = kind;
+            data[index].containerYaw = yaw;
         }
 
         private static LevelLayout.DoorPoint Locked(LevelLayout.DoorPoint door)
