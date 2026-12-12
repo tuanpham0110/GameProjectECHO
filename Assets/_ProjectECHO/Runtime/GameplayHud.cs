@@ -275,6 +275,7 @@ namespace ProjectEcho
             UpdateSkill();
             UpdateItems();
             UpdatePrompts();
+            LayoutBottomText();
 
             // Bị bắt: banner "BẠN ĐÃ BỊ BẮT" giữ thêm một lúc sau khi hồi sinh.
             if (visibleState == GameState.Captured) captureBannerRemaining = 1.6f;
@@ -554,6 +555,37 @@ namespace ProjectEcho
         /// </summary>
         internal static float PromptFloor(float hudHeight) => -hudHeight * 0.5f + 330;
 
+        /// <summary>Hai cụm đáy HUD chiếm chỗ: kỹ năng + đèn pin bên trái (tới x = 467), ô vật phẩm bên phải (từ mép phải 448).</summary>
+        internal const float BottomSideReserve = 475;
+
+        /// <summary>
+        /// Bề rộng cho dòng trạng thái và dòng tài liệu ở giữa đáy: không vượt cỡ thiết kế, và hẹp lại khi canvas hẹp (màn 16:10,
+        /// 5:4, cửa sổ nhỏ) để không đè lên cụm kỹ năng/vật phẩm hai bên.
+        /// </summary>
+        internal static float BottomTextWidth(float hudWidth, float designWidth) => Mathf.Clamp(hudWidth - 2 * BottomSideReserve, 320, designWidth);
+
+        private static void BottomText(Text text, float bottom, int minSize)
+        {
+            var rect = text.rectTransform;
+            rect.pivot = new Vector2(0.5f, 0);
+            rect.anchoredPosition = new Vector2(0, bottom);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = minSize;
+            text.resizeTextMaxSize = text.fontSize;
+        }
+
+        private float laidOutWidth = -1;
+
+        private void LayoutBottomText()
+        {
+            float width = hud.rect.width;
+            if (Mathf.Approximately(width, laidOutWidth)) return;
+            laidOutWidth = width;
+            toast.rectTransform.sizeDelta = new Vector2(BottomTextWidth(width, 1000), toast.rectTransform.sizeDelta.y);
+            evidenceToast.rectTransform.sizeDelta = new Vector2(BottomTextWidth(width, 900), evidenceToast.rectTransform.sizeDelta.y);
+        }
+
         /// <summary>Toạ độ trên HUD (gốc ở giữa) của một điểm trong thế giới, kẹp trong màn hình.</summary>
         private Vector2 Project(Vector3 world, Vector2 fallback)
         {
@@ -693,8 +725,11 @@ namespace ProjectEcho
 
             Image(Rect("Aim", hud, Center, Vector2.zero, Vector2.one * 5), new Color(0.8f, 0.99f, 1, 0.88f));
             var bottom = new Vector2(0.5f, 0);
-            toast = Shade(Label(hud, bottom, new Vector2(0, 92), new Vector2(1000, 40), "", 24, ink, TextAnchor.MiddleCenter));
-            evidenceToast = Shade(Label(hud, bottom, new Vector2(0, 168), new Vector2(900, 70), "", 20, cyan, TextAnchor.MiddleCenter));
+            // Neo đáy, chữ dồn xuống dưới: màn hẹp thì xuống dòng và mọc lên trên, không lấn sang cụm kỹ năng/vật phẩm hai bên.
+            toast = Shade(Label(hud, bottom, Vector2.zero, new Vector2(1000, 62), "", 24, ink, TextAnchor.LowerCenter));
+            BottomText(toast, 72, 17);
+            evidenceToast = Shade(Label(hud, bottom, Vector2.zero, new Vector2(900, 100), "", 20, cyan, TextAnchor.LowerCenter));
+            BottomText(evidenceToast, 138, 15);
             evidenceToast.supportRichText = false;
             evidenceToast.verticalOverflow = VerticalWrapMode.Truncate;
 

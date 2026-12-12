@@ -177,6 +177,27 @@ namespace ProjectEcho.Tests
             }
         }
 
+        /// <summary>
+        /// Review 2026-12-12: ở 5:4 dòng trạng thái/tài liệu đáy HUD (1000/900 px) đè lên ô vật phẩm, nhắc phím [F] đè chip GIÁP.
+        /// Dòng đáy phải nằm gọn giữa hai cụm, nhắc phím luôn ở trên dòng tài liệu (đáy + 138…238), chip GIÁP và ô vật phẩm lớn (≤ 302).
+        /// </summary>
+        [TestCase(1920, 1080)] [TestCase(1280, 720)] [TestCase(1680, 1050)] [TestCase(1280, 1024)] [TestCase(1024, 768)] [TestCase(2560, 1080)]
+        public void BottomHudTextAndPromptsKeepClearOfTheSideClusters(int width, int height)
+        {
+            float factor = Mathf.Pow(2, Mathf.Lerp(Mathf.Log(width / 1920f, 2), Mathf.Log(height / 1080f, 2), 0.5f));
+            Vector2 canvas = new Vector2(width, height) / factor;
+            foreach (float design in new[] { 1000f, 900f })
+            {
+                float text = GameplayHud.BottomTextWidth(canvas.x, design);
+                Assert.That(text * 0.5f, Is.LessThanOrEqualTo(canvas.x * 0.5f - GameplayHud.BottomSideReserve + 0.01f), $"{width}×{height}: dòng đáy lấn cụm hai bên.");
+                Assert.That(text, Is.GreaterThanOrEqualTo(320).And.LessThanOrEqualTo(design));
+            }
+            Assert.That(GameplayHud.BottomTextWidth(1920, 1000), Is.GreaterThanOrEqualTo(960), "16:9 giữ gần đủ bề rộng thiết kế.");
+            float chipBottom = GameplayHud.PromptFloor(canvas.y) - 29 + canvas.y * 0.5f, labelBottom = chipBottom + 29 - 16;
+            Assert.That(chipBottom, Is.GreaterThan(138 + 100), "Nhắc phím ở trên dòng tài liệu.");
+            Assert.That(labelBottom, Is.GreaterThan(302), "Nhãn nhắc phím ở trên chip GIÁP và ô vật phẩm lớn.");
+        }
+
         /// <summary>Mỗi mức Kích thước giao diện (Full tr. 38) làm menu trên màn hình nhỏ lại đúng tỉ lệ, không mức nào bị triệt tiêu.</summary>
         [TestCase(1920, 1080)] [TestCase(1366, 768)] [TestCase(1440, 900)]
         public void EveryUiScaleChangesTheMenuSizeOnScreen(int width, int height)
