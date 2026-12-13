@@ -7,7 +7,7 @@ namespace ProjectEcho
 {
     /// <summary>
     /// Áp dụng phần Đồ họa của <see cref="GameSettings"/> lên scene đang chạy (UI tr. 20): khử răng cưa trên camera chính, bóng đổ
-    /// (Cao: như thiết kế ánh sáng, Thấp: chỉ đèn hướng đổ bóng, Tắt: camera không vẽ bóng) và Làm mờ chuyển động trên Volume
+    /// (<see cref="ShadowsFor"/>) và Làm mờ chuyển động trên Volume
     /// post-processing (bản sao lúc chạy, không sửa asset). Chất lượng tổng thể và bề mặt do GameSettings đặt vào QualitySettings.
     /// Bản sao VolumeProfile chỉ tạo khi asset gốc chưa đúng tùy chọn, được theo dõi và hủy khi HUD bị hủy (<see cref="Release"/>)
     /// hoặc khi Volume của nó không còn; asset trên đĩa không bao giờ bị hủy.
@@ -29,19 +29,31 @@ namespace ProjectEcho
                 {
                     0 => AntialiasingMode.None,
                     2 => AntialiasingMode.SubpixelMorphologicalAntiAliasing,
+                    3 => AntialiasingMode.TemporalAntiAliasing,
                     _ => AntialiasingMode.FastApproximateAntialiasing
                 };
-                data.renderShadows = values.shadows < 2;
+                data.renderShadows = true;
             }
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (!authored.TryGetValue(light, out var shadows)) authored[light] = shadows = light.shadows;
-                light.shadows = values.shadows == 1 && light.type != LightType.Directional ? LightShadows.None : shadows;
+                light.shadows = ShadowsFor(values.shadows, light.type, shadows);
             }
             var dead = new List<Light>();
             foreach (var light in authored.Keys) if (light == null) dead.Add(light);
             foreach (var light in dead) authored.Remove(light);
             ApplyMotionBlur(values.motionBlur);
+        }
+
+        /// <summary>
+        /// Bóng đổ của một đèn theo mức Cao / Trung bình / Thấp: Cao giữ như thiết kế ánh sáng, Trung bình đổi bóng mềm thành
+        /// bóng cứng, Thấp chỉ để đèn hướng đổ bóng (cứng). Đèn vốn không đổ bóng thì giữ nguyên.
+        /// </summary>
+        internal static LightShadows ShadowsFor(int level, LightType type, LightShadows authoredShadows)
+        {
+            if (authoredShadows == LightShadows.None || level <= 0) return authoredShadows;
+            if (level >= 2 && type != LightType.Directional) return LightShadows.None;
+            return LightShadows.Hard;
         }
 
         private static void ApplyMotionBlur(bool enabled)

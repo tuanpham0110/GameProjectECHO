@@ -19,10 +19,16 @@ namespace ProjectEcho
         public static readonly float[] UiScales = { 1f, 0.8f, 0.6f, 0.5f };
         /// <summary>Các mức của bản cũ (lưu theo chỉ số ở khóa "echo.uiScale"), chỉ để đọc lại tùy chọn đã lưu.</summary>
         private static readonly float[] LegacyUiScales = { 0.8f, 0.9f, 1f, 1.1f, 1.2f };
-        public static readonly FullScreenMode[] Modes = { FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen, FullScreenMode.Windowed };
-        /// <summary>Mức chung cho Chất lượng bề mặt / Bóng đổ: 0 Cao, 1 Thấp, 2 Tắt (bề mặt không có mức Tắt).</summary>
-        public static readonly string[] Levels = { "CAO", "THẤP", "TẮT" };
-        public static readonly string[] AntialiasingNames = { "TẮT", "FXAA", "SMAA" };
+        /// <summary>Chế độ màn hình theo thứ tự mockup (UI Design Full tr. 32): Toàn màn hình, Cửa sổ viền, Cửa sổ không viền.</summary>
+        public static readonly FullScreenMode[] Modes = { FullScreenMode.ExclusiveFullScreen, FullScreenMode.Windowed, FullScreenMode.FullScreenWindow };
+        /// <summary>
+        /// Mức chung cho Chất lượng tổng thể / bề mặt / bóng đổ theo mockup (UI Design Full tr. 53): 0 Cao, 1 Trung bình, 2 Thấp.
+        /// </summary>
+        public static readonly string[] Levels = { "CAO", "TRUNG BÌNH", "THẤP" };
+        /// <summary>Khử răng cưa theo mockup (UI Design Full tr. 62).</summary>
+        public static readonly string[] AntialiasingNames = { "NONE", "FXAA", "SMAA", "TAA" };
+        /// <summary>Độ phân giải render của mức Trung bình (Cao = theo asset PC, Thấp = asset Mobile 0,8).</summary>
+        public const float MediumRenderScale = 0.9f;
 
         [Serializable]
         public struct Values
@@ -43,13 +49,13 @@ namespace ProjectEcho
             public float voice;
             public bool mute;
             // Đồ họa.
-            /// <summary>Chỉ số QualitySettings (dự án có Mobile, PC).</summary>
+            /// <summary>0 Cao (mức PC), 1 Trung bình (mức PC, render 90%), 2 Thấp (mức Mobile).</summary>
             public int quality;
-            /// <summary>0 Cao (texture đầy đủ), 1 Thấp (giảm một mip).</summary>
+            /// <summary>0 Cao (texture đầy đủ), 1 Trung bình (giảm một mip), 2 Thấp (giảm hai mip).</summary>
             public int textures;
-            /// <summary>0 Cao, 1 Thấp (chỉ đèn chính đổ bóng), 2 Tắt.</summary>
+            /// <summary>0 Cao (như thiết kế ánh sáng), 1 Trung bình (bóng cứng), 2 Thấp (chỉ đèn hướng đổ bóng cứng).</summary>
             public int shadows;
-            /// <summary>0 Tắt, 1 FXAA, 2 SMAA.</summary>
+            /// <summary>0 Không, 1 FXAA, 2 SMAA, 3 TAA.</summary>
             public int antialiasing;
             public bool motionBlur;
         }
@@ -118,7 +124,7 @@ namespace ProjectEcho
             sensitivity = 1, brightness = 1, uiScale = Array.IndexOf(UiScales, 1f), mode = FullScreenMode.FullScreenWindow,
             width = Screen.currentResolution.width, height = Screen.currentResolution.height,
             master = 0.8f, music = 0.5f, effects = 0.7f, voice = 0.9f, mute = false,
-            quality = Mathf.Max(0, QualitySettings.names.Length - 1), textures = 0, shadows = 0, antialiasing = 1, motionBlur = false
+            quality = 0, textures = 0, shadows = 0, antialiasing = 1, motionBlur = false
         };
 
         private static void EnsureLoaded()
@@ -139,13 +145,36 @@ namespace ProjectEcho
                 effects = PlayerPrefs.GetFloat("echo.effects", d.effects),
                 voice = PlayerPrefs.GetFloat("echo.voice", d.voice),
                 mute = PlayerPrefs.GetInt("echo.mute", 0) != 0,
-                quality = PlayerPrefs.GetInt("echo.quality", QualitySettings.GetQualityLevel()),
+                quality = StoredQuality(d.quality),
                 textures = PlayerPrefs.GetInt("echo.textures", d.textures),
-                shadows = PlayerPrefs.GetInt("echo.shadows", d.shadows),
+                shadows = StoredShadows(d.shadows),
                 antialiasing = PlayerPrefs.GetInt("echo.antialiasing", d.antialiasing),
                 motionBlur = PlayerPrefs.GetInt("echo.motionBlur", 0) != 0
             });
             ApplyAudio(current);
+        }
+
+        /// <summary>
+        /// Chất lượng tổng thể đã lưu. Khóa cũ "echo.quality" lưu chỉ số QualitySettings (Mobile/PC): Mobile đổi thành Thấp,
+        /// PC thành Cao.
+        /// </summary>
+        private static int StoredQuality(int fallback)
+        {
+            if (PlayerPrefs.HasKey("echo.qualityPreset")) return PlayerPrefs.GetInt("echo.qualityPreset");
+            if (!PlayerPrefs.HasKey("echo.quality")) return fallback;
+            int index = PlayerPrefs.GetInt("echo.quality");
+            return index >= 0 && index < QualitySettings.names.Length && QualitySettings.names[index] == "Mobile" ? 2 : 0;
+        }
+
+        /// <summary>
+        /// Bóng đổ đã lưu. Khóa cũ "echo.shadows" có 0 Cao, 1 Thấp (chỉ đèn hướng), 2 Tắt; mockup không có mức Tắt nên
+        /// cả hai đổi thành Thấp (chỉ đèn hướng).
+        /// </summary>
+        private static int StoredShadows(int fallback)
+        {
+            if (PlayerPrefs.HasKey("echo.shadowLevel")) return PlayerPrefs.GetInt("echo.shadowLevel");
+            if (!PlayerPrefs.HasKey("echo.shadows")) return fallback;
+            return PlayerPrefs.GetInt("echo.shadows") == 0 ? 0 : 2;
         }
 
         /// <summary>Đọc kích thước giao diện đã lưu: khóa mới lưu phần trăm; khóa cũ (chỉ số theo bảng mức cũ) đổi về mức gần nhất.</summary>
@@ -175,7 +204,7 @@ namespace ProjectEcho
         {
             EnsureLoaded();
             if (PlayerPrefs.HasKey("echo.width")) ApplyScreen(current);
-            if (PlayerPrefs.HasKey("echo.quality")) ApplyQuality(current);
+            if (PlayerPrefs.HasKey("echo.qualityPreset") || PlayerPrefs.HasKey("echo.quality")) ApplyQuality(current);
         }
 
         public static void Apply(Values values)
@@ -193,9 +222,12 @@ namespace ProjectEcho
             PlayerPrefs.SetFloat("echo.effects", current.effects);
             PlayerPrefs.SetFloat("echo.voice", current.voice);
             PlayerPrefs.SetInt("echo.mute", current.mute ? 1 : 0);
-            PlayerPrefs.SetInt("echo.quality", current.quality);
+            PlayerPrefs.SetInt("echo.qualityPreset", current.quality);
             PlayerPrefs.SetInt("echo.textures", current.textures);
-            PlayerPrefs.SetInt("echo.shadows", current.shadows);
+            PlayerPrefs.SetInt("echo.shadowLevel", current.shadows);
+            // Khóa của bản cũ (chỉ số QualitySettings, bóng đổ có mức Tắt) đã đổi sang khóa mới ở trên.
+            PlayerPrefs.DeleteKey("echo.quality");
+            PlayerPrefs.DeleteKey("echo.shadows");
             PlayerPrefs.SetInt("echo.antialiasing", current.antialiasing);
             PlayerPrefs.SetInt("echo.motionBlur", current.motionBlur ? 1 : 0);
             PlayerPrefs.Save();
@@ -209,23 +241,35 @@ namespace ProjectEcho
         private static void ApplyAudio(Values values) => AudioListener.volume = values.mute ? 0 : values.master;
 
         /// <summary>
-        /// Mức chất lượng của dự án và độ phân giải texture. Trong Editor không đổi để khỏi ghi đè thiết lập dự án khi thoát Play Mode.
+        /// Chất lượng tổng thể và độ phân giải texture. Cao, Trung bình dùng mức "PC" của dự án (Trung bình render
+        /// <see cref="MediumRenderScale"/>), Thấp dùng mức "Mobile". Trong Editor không đổi để khỏi ghi đè thiết lập dự án và
+        /// asset URP khi thoát Play Mode; trong bản build asset chỉ đổi trong bộ nhớ.
         /// </summary>
         private static void ApplyQuality(Values values)
         {
 #if !UNITY_EDITOR
-            if (QualitySettings.GetQualityLevel() != values.quality) QualitySettings.SetQualityLevel(values.quality, true);
+            int level = QualityIndex(values.quality == 2 ? "Mobile" : "PC");
+            if (QualitySettings.GetQualityLevel() != level) QualitySettings.SetQualityLevel(level, true);
+            if (QualitySettings.renderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset pipeline)
+            {
+                if (!authoredScale.TryGetValue(pipeline, out float scale)) authoredScale[pipeline] = scale = pipeline.renderScale;
+                pipeline.renderScale = values.quality == 1 ? Mathf.Min(scale, MediumRenderScale) : scale;
+            }
             QualitySettings.globalTextureMipmapLimit = values.textures;
 #endif
         }
 
-        public static string QualityName(int index) =>
-            index >= 0 && index < QualitySettings.names.Length ? QualitySettings.names[index] switch
-            {
-                "PC" => "CAO (PC)",
-                "Mobile" => "THẤP (MOBILE)",
-                var name => name.ToUpperInvariant()
-            } : "?";
+#if !UNITY_EDITOR
+        /// <summary>Render scale gốc của từng asset URP, để Cao trả về đúng giá trị sau khi đã chọn Trung bình.</summary>
+        private static readonly Dictionary<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset, float> authoredScale = new();
+#endif
+
+        /// <summary>Chỉ số mức chất lượng của dự án theo tên; không có thì lấy mức cao nhất (PC) hoặc thấp nhất (Mobile).</summary>
+        private static int QualityIndex(string name)
+        {
+            int index = Array.IndexOf(QualitySettings.names, name);
+            return index >= 0 ? index : name == "Mobile" ? 0 : Mathf.Max(0, QualitySettings.names.Length - 1);
+        }
 
         private static void ApplyScreen(Values values)
         {
@@ -245,10 +289,10 @@ namespace ProjectEcho
             v.music = Mathf.Clamp01(v.music);
             v.effects = Mathf.Clamp01(v.effects);
             v.voice = Mathf.Clamp01(v.voice);
-            v.quality = Mathf.Clamp(v.quality, 0, Mathf.Max(0, QualitySettings.names.Length - 1));
-            v.textures = Mathf.Clamp(v.textures, 0, 1);
-            v.shadows = Mathf.Clamp(v.shadows, 0, 2);
-            v.antialiasing = Mathf.Clamp(v.antialiasing, 0, 2);
+            v.quality = Mathf.Clamp(v.quality, 0, Levels.Length - 1);
+            v.textures = Mathf.Clamp(v.textures, 0, Levels.Length - 1);
+            v.shadows = Mathf.Clamp(v.shadows, 0, Levels.Length - 1);
+            v.antialiasing = Mathf.Clamp(v.antialiasing, 0, AntialiasingNames.Length - 1);
             if (v.width < 640 || v.height < 360)
             {
                 v.width = Screen.currentResolution.width;
@@ -273,9 +317,9 @@ namespace ProjectEcho
 
         public static string ModeName(FullScreenMode mode) => mode switch
         {
-            FullScreenMode.ExclusiveFullScreen => "TOÀN MÀN HÌNH (ĐỘC QUYỀN)",
-            FullScreenMode.Windowed => "CỬA SỔ",
-            _ => "TOÀN MÀN HÌNH"
+            FullScreenMode.ExclusiveFullScreen => "TOÀN MÀN HÌNH",
+            FullScreenMode.Windowed => "CỬA SỔ VIỀN",
+            _ => "CỬA SỔ KHÔNG VIỀN"
         };
     }
 }

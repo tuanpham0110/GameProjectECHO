@@ -1083,10 +1083,9 @@ namespace ProjectEcho
                 Mono(Label(panel, TopLeft, new Vector2(243, rows[i]), new Vector2(400, 40), names[i], 24, ink));
                 Separator(panel, rows[i] - 52, 43, 1137);
             }
-            var qualities = new string[Mathf.Max(1, QualitySettings.names.Length)];
-            for (int i = 0; i < qualities.Length; i++) qualities[i] = GameSettings.QualityName(i);
-            AddDropdown(panel, new Vector2(875, rows[0]), "Chất lượng tổng thể", qualities, () => pending.quality, i => pending.quality = i);
-            AddDropdown(panel, new Vector2(875, rows[1]), "Chất lượng bề mặt", new[] { GameSettings.Levels[0], GameSettings.Levels[1] }, () => pending.textures, i => pending.textures = i);
+            // Các dòng chất lượng dùng chung danh sách Cao / Trung bình / Thấp (UI Design Full tr. 53).
+            AddDropdown(panel, new Vector2(875, rows[0]), "Chất lượng tổng thể", GameSettings.Levels, () => pending.quality, i => pending.quality = i);
+            AddDropdown(panel, new Vector2(875, rows[1]), "Chất lượng bề mặt", GameSettings.Levels, () => pending.textures, i => pending.textures = i);
             AddDropdown(panel, new Vector2(875, rows[2]), "Chất lượng bóng đổ", GameSettings.Levels, () => pending.shadows, i => pending.shadows = i);
             AddDropdown(panel, new Vector2(875, rows[3]), "Khử răng cưa", GameSettings.AntialiasingNames, () => pending.antialiasing, i => pending.antialiasing = i);
             AddSwitch(panel, rows[4], () => pending.motionBlur, () => pending.motionBlur = !pending.motionBlur);
