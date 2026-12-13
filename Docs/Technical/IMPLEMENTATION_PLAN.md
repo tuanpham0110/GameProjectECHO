@@ -478,6 +478,11 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
   - Tư thế: chưa có clip Prone (Q26) nên `TayAnimator` đặt dáng đứng yên nằm sấp bằng cách xoay node Visual 90° (`proneTilt`, `proneCenter`, `proneLift`), giống cách làm tạm cho bị bắt và lướt. Đang vào hoặc ra thì dùng dáng cúi. Có clip Prone thì thay.
   - Test: `OfficeProneHideSpotKeepsTayOutOfSightBehindTheLobbySofa`, `TayLiesFlatInAProneHideSpotAndGetsUpToLeave`. Unity 6000.3.29f1 batch trên `D:\EchoVerify`: EditMode 109/109, PlayMode 100/100; `dotnet build` 4 assembly 0 lỗi, 0 cảnh báo.
 
+- **Hiệu ứng nhặt gói dữ liệu tạm** (GDD 4.4.3 "âm thanh, hiệu ứng thu thập và cập nhật HUD"; GDD 4.8 VFX còn trống):
+  - `DataPickupEffect` dùng lại hologram có sẵn của gói (vòng holo, cột sáng; material Unlit cộng màu đã có trong build). Vòng nở gấp 5 và bay lên 0,35 m, cột sáng vọt cao và thu mảnh, chớp đèn cyan (cường độ 1,5, tầm 2,5 m). Tất cả mờ dần rồi tự hủy sau 0,7 s.
+  - Không collider, không đổ bóng, đứng yên khi Pause. Chỉ phát khi nhặt thành công (không phát lúc Pause hay lúc gói xuất hiện lại).
+  - Thay bằng VFX thật khi GDD 4.8 có thiết kế.
+  - Test `CollectingDataPlaysAFadingEffectFromItsHologram`. PlayMode 101/101, EditMode 109/109; `dotnet build` 4 assembly 0 lỗi, 0 cảnh báo.
+
 ### 8.2. Còn lệch, chờ nhóm
 - 6 gói dữ liệu dùng chung một model; GDD 4.4.2 đề xuất ngoại hình riêng từng loại (tập hồ sơ, chip, thẻ clone, ống nghiệm, khóa điện tử). Chờ asset Art.
-- Nhặt gói dữ liệu có âm thanh và cập nhật HUD nhưng chưa có hiệu ứng hình ảnh (GDD 4.4.3). GDD 4.8 (VFX) còn trống.
