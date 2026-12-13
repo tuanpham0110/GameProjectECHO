@@ -89,9 +89,12 @@ namespace ProjectEcho
 
             if (screenshots)
             {
-                yield return Capture("01_main_menu");
                 var hud = FindFirstObjectByType<GameplayHud>();
-                foreach (var screen in new[] { "arc", "shop", "bag", "audio", "graphics", "account", "guide", "quit" })
+                // Chờ chuỗi logo khởi động và màn tải tắt hẳn, nếu không ảnh menu chỉ chụp được màn tải (tối đa 20 s).
+                float bootWait = Time.realtimeSinceStartup + 20;
+                while (hud != null && !hud.BootDone && Time.realtimeSinceStartup < bootWait) yield return null;
+                yield return Capture("01_main_menu");
+                foreach (var screen in new[] { "arc", "shop", "bag", "audio", "display", "graphics", "account", "guide", "quit" })
                 {
                     hud.OpenScreenForProbe(screen);
                     yield return null;
