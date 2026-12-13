@@ -471,8 +471,13 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
   - Tùy chọn đã lưu của bản cũ được đổi sang khóa mới: chất lượng `Mobile` thành Thấp, `PC` thành Cao; bóng đổ Thấp hoặc Tắt thành Thấp.
 - README: Hunter lên cấp thì nhanh hơn và góc nhìn rộng hơn; tầm nhìn luôn 8 m; nghe 15 m từ cấp 3 (GDD 4.3.5).
 - File này: đánh dấu mục 3.1–3.2 là ảnh chụp 2026-12-03, sửa hiện trạng Q17, danh sách Phase 0, thêm Q22–Q26 vào bảng mục 5.
+- **Chỗ nấp Nằm ở Office** (GDD 2.2.2, 4.5.5; nhóm giao tự chọn vị trí):
+  - Vị trí: khe 0,89 m giữa tường (z −29,64) và lưng sofa sảnh `Lobby sofa A | base.001` (cao 1,19 m). TAY nằm dọc sofa tại (−9,4; −30,085), vào/ra ở đầu đông sofa (−7,8; −31,4), cạnh tủ hồ sơ.
+  - Hunter không vào được khe (NavMesh không phủ). Không điểm NavMesh nào trong 12 m (tầm nhìn 8 m × hệ số đèn pin) thấy được mắt TAY lúc nằm. Hunter vẫn tới lối vào kiểm tra được khi TAY nấp quá lâu (Q10).
+  - `HidePoint.insideFacing`: hướng TAY khi đã vào chỗ nấp, để nằm dọc vật che. Để 0 thì giữ cách cũ (quay về phía lối ra).
+  - Tư thế: chưa có clip Prone (Q26) nên `TayAnimator` đặt dáng đứng yên nằm sấp bằng cách xoay node Visual 90° (`proneTilt`, `proneCenter`, `proneLift`), giống cách làm tạm cho bị bắt và lướt. Đang vào hoặc ra thì dùng dáng cúi. Có clip Prone thì thay.
+  - Test: `OfficeProneHideSpotKeepsTayOutOfSightBehindTheLobbySofa`, `TayLiesFlatInAProneHideSpotAndGetsUpToLeave`. Unity 6000.3.29f1 batch trên `D:\EchoVerify`: EditMode 109/109, PlayMode 100/100; `dotnet build` 4 assembly 0 lỗi, 0 cảnh báo.
 
 ### 8.2. Còn lệch, chờ nhóm
-- Office không có chỗ nấp cho tư thế Nằm: 2 chỗ nấp tương đối đều là Ngồi (`prone: 0`), nên hành động Nằm (GDD 2.2.2, 4.1.6) chưa dùng được trong màn. Liên quan Q11 và clip Prone (Q26).
 - 6 gói dữ liệu dùng chung một model; GDD 4.4.2 đề xuất ngoại hình riêng từng loại (tập hồ sơ, chip, thẻ clone, ống nghiệm, khóa điện tử). Chờ asset Art.
 - Nhặt gói dữ liệu có âm thanh và cập nhật HUD nhưng chưa có hiệu ứng hình ảnh (GDD 4.4.3). GDD 4.8 (VFX) còn trống.
