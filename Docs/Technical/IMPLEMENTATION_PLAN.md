@@ -215,6 +215,8 @@ GDD chương 7 (7.1–7.9) chỉ có tiêu đề, chưa có nội dung. Từ 202
 
 ## 3. Asset & Unity Editor
 
+> **Ảnh chụp ngày 2026-12-03, không còn là hiện trạng.** Mục 3.1–3.2 ghi lại kết quả kiểm tra và đề xuất trước Phase 7–8. Hiện trạng: TAY có rig Humanoid với 13 FBX hoạt ảnh, Hunter dùng `Hunter_Locomotion.fbx` + `Hunter_Actions.fbx`, file `Hunter/Hunter.fbx` cũ đã xóa (mục 6.1, 7.2). Tên file FBX trong bảng dưới là tên lúc đó, khác tên hiện tại trong `Docs/Design/ANimation (fbx)`.
+
 ### 3.1. Kết quả kiểm tra FBX trong `Docs/Design` (đọc trực tiếp nội dung FBX nhị phân)
 
 | File | Nội dung thực tế | Đánh giá |
@@ -264,7 +266,7 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 > Rủi ro môi trường: audit 2026-12-03 ghi Unity batch test bị chặn vì thiếu license headless (exit 198). Trước Phase 1 cần kích hoạt license, hoặc chạy test qua Test Runner trong Editor.
 
 ### Phase 0: Chốt thông số (không code)
-- Đã chốt: Q01 (720 s), Q05 (một phần: làm tròn xuống), Q06 (một phần), Q07, Q12, Q13 (tạm: placeholder), Q20. Các mục khác (gồm Q02–Q04, Q08–Q11, Q14–Q19 cho Phase 7–11) vẫn chờ.
+- Đã chốt: Q01 (720 s), Q05 (một phần: làm tròn xuống), Q06 (một phần), Q07, Q12, Q13 (tạm: placeholder), Q17, Q18, Q19, Q20, Q22–Q25. Còn chờ: Q02–Q04, Q08–Q11, Q14–Q16, Q21, Q26.
 - Trả lời các mục `Q01–Q20` ở phần 5.
 - Kết quả: cập nhật file này (đánh dấu đã chốt) làm chuẩn cho các Phase sau.
 
@@ -353,11 +355,16 @@ Mỗi Phase độc lập, có tiêu chí kiểm tra riêng. Phase có ❓ chỉ 
 | Q14 | Giáp tự kích hoạt (4.4.4) hay phải đang chọn (6.5.4)? Đèn pin có sẵn (4.4.4) hay phải nhặt và chọn (6.5.4)? | Giáp tự động; đèn pin có sẵn, phím T | 4.4.4 ↔ 6.5.4 |
 | Q15 | Thời gian khóa điều khiển khi bị bắt và khi hồi sinh: theo clip 2 s + 1 s? | 1,2 s + bảo vệ 1,5 s | 4.1.9 |
 | Q16 | Hunter có kỹ năng riêng (Glitch Dash, leo trèo) ở Arc 1 không? Thông số? | Chưa có | 4.3.9, chương 3.5 (trống) |
-| Q17 | ✅ **Đóng 2026-12-12** (Phase 7, 8 xong): Hunter dùng `Hunter_Locomotion.fbx` + `Hunter_Actions.fbx` (`jump_scary` → Capture, `hit2` → Stunned, đi cúi → Prowl); TAY có rig Humanoid và 13 FBX clip; Button Pushing → `PushButton` (Relay/cổng). File `Hunter/Hunter.fbx` cũ đã xóa. Clip TAY còn thiếu theo dõi ở Q26 và mục 6.3. Câu hỏi gốc: (a) File Hunter.fbx mới có phải bản chính thức không? Artist xuất lại chỉ Hunter + clip được không? (b) Ánh xạ clip: `Jump_Scary` → Capture? `hit2` → Stunned? `Crouch Walk` dùng khi nào? (c) Bao giờ có clip Walk/Run/Crouch cho TAY? Có chuyển TAY sang model có xương khi mới có Idle không? (d) `Button Pushing` là Interact hay UseRelay? | Hunter dùng FBX cũ (Idle/Walk); TAY mesh tĩnh | 4.1.9, 4.3 |
+| Q17 | ✅ **Đóng 2026-12-12** (Phase 7, 8 xong): Hunter dùng `Hunter_Locomotion.fbx` + `Hunter_Actions.fbx` (`jump_scary` → Capture, `hit2` → Stunned, đi cúi → Prowl); TAY có rig Humanoid và 13 FBX clip; Button Pushing → `PushButton` (Relay/cổng). File `Hunter/Hunter.fbx` cũ đã xóa. Clip TAY còn thiếu theo dõi ở Q26 và mục 6.3. Câu hỏi gốc: (a) File Hunter.fbx mới có phải bản chính thức không? Artist xuất lại chỉ Hunter + clip được không? (b) Ánh xạ clip: `Jump_Scary` → Capture? `hit2` → Stunned? `Crouch Walk` dùng khi nào? (c) Bao giờ có clip Walk/Run/Crouch cho TAY? Có chuyển TAY sang model có xương khi mới có Idle không? (d) `Button Pushing` là Interact hay UseRelay? | TAY: rig Humanoid, `TAY.controller`, 13 FBX; Hunter: `Hunter_Locomotion.fbx` + `Hunter_Actions.fbx` | 4.1.9, 4.3 |
 | Q18 | ✅ **Đóng 2026-12-12: có minimap thật.** Radar của Hunter Sensor hiện tại có được coi là "bản đồ nhỏ" không, hay cần minimap? | Minimap góc trên phải (UI Design Full tr. 9): sơ đồ phòng/tường dựng từ level (`MinimapPlan`), chấm mục tiêu, chấm Hunter khi Sensor bật | 4.1.7 |
 | Q19 | ✅ **Chốt 2026-12-05: Office là Level 3 của Arc 1.** Level Office (công ty AETHER) tương ứng Level nào của Arc 1 (Trung tâm thương mại, Bệnh viện, Ga tàu, Kho vận, Cơ sở clone)? | "Office · Level 03" | 6.1.1 |
 | Q20 | ✅ **Chốt: ≥.** Ngưỡng sao "còn dư 0,3 × tổng thời gian" tính là ≥ hay >? | ≥ | 6.8.7 |
 | Q21 | Số liệu GDD chưa ghi, đang dùng placeholder: thời lượng Opening của Exit Gate; tỷ lệ nhịp tim theo khoảng cách/cấp và độ đậm nhiễu màn hình; thời lượng hoạt ảnh tủ/ngăn kéo/hộp. | 1,5 s; 70/30, tối đa 30%; 0,35 s | 4.5.4, 4.5.7, 4.3.9 |
+| Q22 | ✅ **Chốt 2026-12-05: 400 xu.** Giá một bậc nâng cấp kỹ năng? | 400 xu, một nút mua cả bậc | 4.1.7 (không ghi giá), mockup tr. 24 |
+| Q23 | ✅ **Chốt 2026-12-05: ≥ 3/4 tổng sao của Arc trước.** Điều kiện mở Arc kế tiếp? | ≥ 3/4 tổng sao, làm tròn lên | 6.1.3 ↔ 4.4.5 |
+| Q24 | ✅ **Chốt 2026-12-05: ngoài phạm vi.** Có làm trang phục không? | Chỉ bộ mặc định, mục mua bị khóa | Mockup Túi đồ và Cửa hàng, tab Trang phục |
+| Q25 | ✅ **Chốt 2026-12-05: ngoài phạm vi.** Có làm dịch vụ trực tuyến (tài khoản, diễn đàn, hòm thư) không? | Nút khóa, ghi "ngoài phạm vi dự án" | Mockup đăng nhập/đăng ký, tab Tài khoản, thanh nav sảnh |
+| Q26 | Bao giờ có các clip TAY còn thiếu (mục 6.3)? | Bị bắt dùng tư thế thủ tục; ném, Dash, nấp, nằm chưa có clip | 4.1.9 |
 
 ---
 
@@ -373,7 +380,7 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
 - **Chiến dịch**: `Campaign` có 5 Arc theo GDD (tên, bối cảnh, mục tiêu, thời lượng, danh sách Level 6.1.1). Office là Level 3 của Arc 1 (thay vị trí "Ga tàu"); các Level khác hiện tên, ghi "Chưa có trong bản dựng". Arc kế tiếp mở khi đạt ≥ 3/4 tổng sao của Arc trước (tổng = 3 × số Level dự kiến; Arc 1: 12/15). `levelId` vẫn là `office-01` để giữ save.
 - **UI theo mockup**: Sảnh (tr. 13, ảnh nền lấy từ mockup), Arc (tr. 11, đếm vật phẩm cốt truyện theo loại từ DataPickup trong màn), Cửa hàng (tr. 24–26), Túi đồ (tr. 15–17), Cài đặt nhiều tab (tr. 18–23: Âm thanh, Hiển thị, Đồ họa, Điều khiển, Tài khoản, Thoát có hộp xác nhận), Hướng dẫn chơi. Pause giữ bố cục tr. 31 (Hiển thị, Điều khiển).
 - **Thông tin kỹ năng** (tr. 37–39, 2026-12-11, `bb7f22d1`): nút ⓘ ở màn chuẩn bị mở hộp gồm danh sách kỹ năng, tranh (khóa thì hiện điều kiện mở), Mô tả/Công dụng (GDD 4.1.7, 6.6.2), chỉ số đang áp dụng và hướng nâng cấp, đọc từ `PlayerTuning`. Esc hoặc nút X quay về màn chuẩn bị. Chế độ chụp ảnh của `PerformanceProbe` chụp hộp này cho Burst Sprint và Dash (`ac617318`).
-- **Cài đặt mới**: âm lượng tổng/tắt tiếng (AudioListener), hiệu ứng (AudioFeedback), chất lượng tổng thể/bề mặt (chỉ áp dụng trong build), bóng đổ Cao/Thấp/Tắt, khử răng cưa Tắt/FXAA/SMAA, làm mờ chuyển động (bản sao Volume lúc chạy, không sửa asset).
+- **Cài đặt mới**: âm lượng tổng/tắt tiếng (AudioListener), hiệu ứng (AudioFeedback), chất lượng tổng thể/bề mặt (chỉ áp dụng trong build), bóng đổ, khử răng cưa, làm mờ chuyển động (bản sao Volume lúc chạy, không sửa asset). **Cập nhật 2026-12-13:** danh sách lựa chọn theo mockup UI Design Full, xem mục 8.
 - Build: `-echoBuildDir <thư mục>` cho `BuildWindows` để xuất ra thư mục mới.
 
 ### 6.2. Quyết định khi tài liệu mâu thuẫn hoặc thiếu
@@ -448,3 +455,24 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
   Blend Crouch không dùng "Based Upon Feet": Unity tính độ bù riêng từng clip (CrouchBack chỉ được nâng 0,7 cm, các hướng khác 6–7 cm), khiến TAY tụt khoảng 6 cm khi đổi sang đi lùi. Các clip đi khi cúi có sẵn một nhịp nhấc chân 5–9 cm trong khoảng 20 % mỗi bước (trước đây các pha còn lại lún 5–8 cm). Mọi clip khác cho số đo giống hệt trước khi sửa. Test `TayGroundedClipsKeepFeetOnTheFloor` kiểm cả 9 trường hợp.
 - **Volume Profile**: `Assets/Settings/SampleSceneProfile.asset` đổi tên thành `ECHO_VolumeProfile.asset` bằng `AssetDatabase.RenameAsset`, GUID giữ nguyên, `PC_RPAsset` và `Mobile_RPAsset` vẫn trỏ đúng. Không dùng tên `DefaultVolumeProfile.asset` vì tên này đã là Default Volume Profile toàn cục của URP (`UniversalRenderPipelineGlobalSettings`).
 - Kiểm tra lại: `dotnet build` 4 assembly 0 lỗi, 0 cảnh báo; EditMode 108/108, PlayMode 99/99; `BuildWindows` thành công.
+
+---
+
+## 8. Đối chiếu lại GDD và mockup 2026-12-13
+
+### 8.1. Đã sửa
+- **Cài đặt theo mockup UI Design Full:**
+  - Chế độ màn hình (tr. 32): Toàn màn hình (`ExclusiveFullScreen`), Cửa sổ viền (`Windowed`), Cửa sổ không viền (`FullScreenWindow`, giữ làm mặc định khi khôi phục).
+  - Khử răng cưa (tr. 62): NONE, FXAA, SMAA, TAA (thêm TAA).
+  - Chất lượng tổng thể, bề mặt, bóng đổ (tr. 53): Cao, Trung bình, Thấp.
+    - Tổng thể: Cao = mức `PC`; Trung bình = mức `PC`, render scale 0,9; Thấp = mức `Mobile`.
+    - Bề mặt: giảm 0 / 1 / 2 mip.
+    - Bóng đổ: Cao = như thiết kế ánh sáng; Trung bình = bóng mềm đổi thành bóng cứng; Thấp = chỉ đèn hướng đổ bóng cứng. Bỏ mức Tắt vì mockup không có.
+  - Tùy chọn đã lưu của bản cũ được đổi sang khóa mới: chất lượng `Mobile` thành Thấp, `PC` thành Cao; bóng đổ Thấp hoặc Tắt thành Thấp.
+- README: Hunter lên cấp thì nhanh hơn và góc nhìn rộng hơn; tầm nhìn luôn 8 m; nghe 15 m từ cấp 3 (GDD 4.3.5).
+- File này: đánh dấu mục 3.1–3.2 là ảnh chụp 2026-12-03, sửa hiện trạng Q17, danh sách Phase 0, thêm Q22–Q26 vào bảng mục 5.
+
+### 8.2. Còn lệch, chờ nhóm
+- Office không có chỗ nấp cho tư thế Nằm: 2 chỗ nấp tương đối đều là Ngồi (`prone: 0`), nên hành động Nằm (GDD 2.2.2, 4.1.6) chưa dùng được trong màn. Liên quan Q11 và clip Prone (Q26).
+- 6 gói dữ liệu dùng chung một model; GDD 4.4.2 đề xuất ngoại hình riêng từng loại (tập hồ sơ, chip, thẻ clone, ống nghiệm, khóa điện tử). Chờ asset Art.
+- Nhặt gói dữ liệu có âm thanh và cập nhật HUD nhưng chưa có hiệu ứng hình ảnh (GDD 4.4.3). GDD 4.8 (VFX) còn trống.
