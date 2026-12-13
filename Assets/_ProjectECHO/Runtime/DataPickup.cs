@@ -31,7 +31,8 @@ namespace ProjectEcho
                 player.Level.game.Notify($"Mở {ContainerInteractable.KindName(container.kind).ToLowerInvariant()} trước.");
                 return;
             }
-            player.Level.game.Collect(dataId, EvidenceTitle, category, PlayerFacing(logSnippet));
+            // GDD 4.4.3: nhặt xong có âm thanh, hiệu ứng thu thập và cập nhật HUD.
+            if (player.Level.game.Collect(dataId, EvidenceTitle, category, PlayerFacing(logSnippet))) DataPickupEffect.Spawn(this);
         }
 
         public static string CategoryName(MissionDataType type) => type switch
