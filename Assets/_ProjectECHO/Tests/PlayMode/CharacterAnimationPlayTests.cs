@@ -223,6 +223,72 @@ namespace ProjectEcho.Tests
             return min - tay.transform.position.y;
         }
 
+        /// <summary>Khung bao mesh TAY (nướng từ SkinnedMeshRenderer) trong hệ trục của gốc nhân vật.</summary>
+        private static Bounds LocalMeshBounds(GameObject tay)
+        {
+            var bounds = new Bounds();
+            bool first = true;
+            foreach (var skin in tay.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var mesh = new Mesh();
+                skin.BakeMesh(mesh, true);
+                foreach (var vertex in mesh.vertices)
+                {
+                    var local = tay.transform.InverseTransformPoint(skin.transform.TransformPoint(vertex));
+                    if (first) bounds = new Bounds(local, Vector3.zero);
+                    else bounds.Encapsulate(local);
+                    first = false;
+                }
+                Object.Destroy(mesh);
+            }
+            return bounds;
+        }
+
+        private static void SetHideState(PlayerController player, HideSpot spot, float remaining, bool exiting)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(PlayerController).GetField("hiding", flags).SetValue(player, spot);
+            typeof(PlayerController).GetField("hideRemaining", flags).SetValue(player, remaining);
+            typeof(PlayerController).GetField("exitingHide", flags).SetValue(player, exiting);
+        }
+
+        // GDD 2.2.2, 4.1.9: chưa có clip Prone nên khi đã vào chỗ nấp kiểu Nằm, TAY nằm sấp bằng tư thế thủ tục: sát sàn, không cao hơn
+        // capsule lúc nằm (0,7 m), thân gọn trong khe 0,89 m sau sofa Office. Lúc ra thì về dáng cúi rồi đứng lên.
+        [UnityTest] public IEnumerator TayLiesFlatInAProneHideSpotAndGetsUpToLeave()
+        {
+            var player = SpawnTay();
+            var driver = player.GetComponentInChildren<TayAnimator>();
+            yield return Frames(0.3f, d => player.ApplyMovement(Vector3.down * d));
+            var spot = new GameObject("Prone spot").AddComponent<HideSpot>();
+            spot.transform.SetParent(holder.transform);
+            spot.prone = true;
+
+            SetHideState(player, spot, 0.5f, false);
+            Assert.That(player.IsLyingHidden, Is.False, "Đang vào chỗ nấp: chưa nằm.");
+            yield return Frames(0.3f);
+            Assert.That(driver.BaseState, Is.EqualTo(TayAnimator.Crouch));
+
+            SetHideState(player, spot, 0, false);
+            Assert.That(player.IsLyingHidden, Is.True);
+            yield return Frames(1.2f);
+            Assert.That(driver.BaseState, Is.EqualTo(TayAnimator.Locomotion), "Nằm dùng dáng đứng yên ngả ra, không dùng clip cúi.");
+            Assert.That(Vector3.Angle(driver.transform.up, player.transform.forward), Is.LessThan(3), "Thân nằm dọc hướng chỗ nấp.");
+            var lying = LocalMeshBounds(player.gameObject);
+            Assert.That(lying.min.y, Is.GreaterThan(-0.03f), "Không xuyên sàn.");
+            Assert.That(lying.max.y, Is.LessThan(player.tuning.proneHeight), "Không cao hơn capsule TAY lúc nằm.");
+            Assert.That(Mathf.Max(-lying.min.x, lying.max.x), Is.LessThan(0.44f), "Bề ngang vừa khe sau sofa.");
+            Assert.That(Mathf.Max(-lying.min.z, lying.max.z), Is.LessThan(0.9f), "Thân nằm giữa điểm nấp.");
+
+            SetHideState(player, spot, 0.8f, true);
+            yield return Frames(0.6f);
+            Assert.That(driver.BaseState, Is.EqualTo(TayAnimator.Crouch));
+            Assert.That(Vector3.Angle(driver.transform.up, player.transform.up), Is.LessThan(8), "Đang ra: ngồi dậy.");
+            SetHideState(player, null, 0, false);
+            yield return Frames(0.4f, d => player.ApplyMovement(Vector3.down * d));
+            Assert.That(driver.BaseState, Is.EqualTo(TayAnimator.StandUp));
+            Assert.That(driver.transform.localPosition.magnitude, Is.LessThan(0.03f));
+        }
+
         // Land, PickLow, PickHigh, StandUp tính độ cao gốc theo bàn chân ("Based Upon: Feet"); 5 clip của blend Crouch dùng chung độ bù
         // CharacterModels.CrouchLift. Trước đây chân xuyên sàn: Land 1,7, PickLow 8,4, PickHigh 8,0, StandUp 9,5, Crouch 7,2–9,0 cm.
         // Mọi hướng của Crouch đều được kiểm, để một clip lệch độ bù (TAY tụt khi đổi hướng) cũng bị bắt.

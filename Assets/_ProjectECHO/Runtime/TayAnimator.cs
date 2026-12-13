@@ -8,7 +8,8 @@ namespace ProjectEcho
     /// nhảy, đáp, đứng dậy. Lớp 1 (toàn thân)
     /// và lớp 2 (nửa trên, mask) cùng phát cử chỉ: đứng yên thì lớp 1 thắng, đang đi thì chỉ nửa trên làm động tác để chân vẫn bước.
     /// Clip thiếu so với GDD 4.1.9 (bị bắt, nằm, nấp, ném, lướt…) không được thay bằng clip giả: bị bắt và lướt nghiêng node Visual,
-    /// nấp dùng tư thế cúi. Gắn trên node "Visual" con của TAY, thay <see cref="TayAvatar"/> khi có model rig.
+    /// nằm nấp đặt dáng đứng yên nằm sấp bằng cách xoay node Visual, các chỗ nấp khác dùng tư thế cúi.
+    /// Gắn trên node "Visual" con của TAY, thay <see cref="TayAvatar"/> khi có model rig.
     /// </summary>
     public sealed class TayAnimator : MonoBehaviour
     {
@@ -30,13 +31,20 @@ namespace ProjectEcho
         [Range(0, 30)] public float dashLean = 12;
         [Tooltip("Camera gần đầu hơn khoảng này thì chỉ còn đổ bóng, model không che màn hình.")]
         [Min(0)] public float cameraClearance = 0.35f;
+        [Header("Nằm nấp (chưa có clip Prone, GDD 4.1.9)")]
+        [Tooltip("Hạ người về trước bao nhiêu độ khi đã nằm trong chỗ nấp kiểu Nằm.")]
+        [Range(0, 90)] public float proneTilt = 90;
+        [Tooltip("Lùi node Visual về sau (m) để thân nằm giữa điểm nấp thay vì dài ra trước mặt.")]
+        public float proneCenter = 0.75f;
+        [Tooltip("Nâng node Visual (m) để ngực và mặt không xuyên sàn khi nằm.")]
+        public float proneLift = 0.27f;
 
         private Renderer[] renderers;
         private ShadowCastingMode[] shadowModes;
         private bool tucked;
         private Camera view;
         private Vector3 lastPosition;
-        private float speed, airTime, act, moving, dash, captured;
+        private float speed, airTime, act, moving, dash, captured, prone;
         private bool wasCrouched;
         private string baseState, action;
         private float actionTime;
@@ -63,7 +71,7 @@ namespace ProjectEcho
             }
             baseState = null;
             action = null;
-            speed = airTime = act = moving = dash = captured = 0;
+            speed = airTime = act = moving = dash = captured = prone = 0;
         }
 
         private void OnDisable()
@@ -136,12 +144,14 @@ namespace ProjectEcho
             bool hiding = player.IsHiding;
             bool isCaptured = player.Level != null && player.Level.game.State.Current == GameState.Captured;
             bool grounded = player.Grounded || hiding;
-            bool crouched = player.IsCrouched || hiding || isCaptured;
+            bool lying = player.IsLyingHidden && !isCaptured;
+            bool crouched = (player.IsCrouched || hiding || isCaptured) && !lying;
             speed = Smooth(speed, hiding || isCaptured ? 0 : flat, 10, delta);
             airTime = grounded ? 0 : airTime + delta;
             moving = Smooth(moving, speed > 0.6f ? 1 : 0, 8, delta);
             dash = Smooth(dash, player.IsDashing ? 1 : 0, 20, delta);
             captured = Smooth(captured, isCaptured ? 1 : 0, 8, delta);
+            prone = Smooth(prone, lying ? 1 : 0, 6, delta);
 
             animator.SetFloat(SpeedId, speed);
             Vector3 local = hiding || isCaptured ? Vector3.zero : player.transform.InverseTransformDirection(velocity);
@@ -149,19 +159,22 @@ namespace ProjectEcho
             animator.SetFloat(MoveXId, direction.x, 0.1f, delta);
             animator.SetFloat(MoveZId, direction.y, 0.1f, delta);
             animator.SetFloat(CadenceId, Mathf.Clamp(speed / (crouched ? crouchSpeed : runSpeed), 1, cadenceLimit));
-            TickBase(grounded, crouched);
+            TickBase(grounded, crouched, lying);
             TickAction(delta);
 
-            // Lướt: chưa có clip Dash nên chồm người tới trước; bị bắt: chưa có clip Captured nên ngả người, ngồi thụp (cúi).
-            transform.localRotation = Quaternion.Euler(dashLean * dash - 14 * captured, 0, 0);
+            // Lướt: chưa có clip Dash nên chồm người tới trước; bị bắt: chưa có clip Captured nên ngả người, ngồi thụp (cúi);
+            // nằm nấp: chưa có clip Prone nên dáng đứng yên ngả hẳn về trước thành nằm sấp, thân nằm giữa điểm nấp.
+            transform.localRotation = Quaternion.Euler(dashLean * dash - 14 * captured + proneTilt * prone, 0, 0);
+            transform.localPosition = new Vector3(0, proneLift * prone, -proneCenter * prone);
             TuckForCamera();
         }
 
-        private void TickBase(bool grounded, bool crouched)
+        private void TickBase(bool grounded, bool crouched, bool lying)
         {
             string target;
             bool finished = baseState != null && Finished(0, baseState, 0.95f);
             if (!grounded && (airTime > 0.3f || player.VerticalSpeed > 1)) target = JumpAir;
+            else if (lying) target = Locomotion;
             else if (crouched) target = Crouch;
             else if (baseState == JumpAir) target = airTime == 0 && speed < 1.2f ? Land : Locomotion;
             else if (wasCrouched && speed < 0.6f) target = StandUp;

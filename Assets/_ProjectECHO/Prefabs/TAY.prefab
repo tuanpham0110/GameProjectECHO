@@ -270,6 +270,9 @@ MonoBehaviour:
   cadenceLimit: 2
   dashLean: 12
   cameraClearance: 0.35
+  proneTilt: 90
+  proneCenter: 0.75
+  proneLift: 0.27
 --- !u!1001 &5230842706426512878
 PrefabInstance:
   m_ObjectHideFlags: 0

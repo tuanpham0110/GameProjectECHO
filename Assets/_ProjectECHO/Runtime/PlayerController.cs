@@ -29,6 +29,8 @@ namespace ProjectEcho
         public bool HideWitnessed => hiding != null && hiding.absolute && entryWitnessed && hideRemaining <= 0 && !exitingHide;
         public bool IsHiding => hiding != null;
         public HideSpot CurrentHide => hiding;
+        /// <summary>Đã vào hẳn chỗ nấp kiểu Nằm (không tính lúc đang vào hoặc đang ra).</summary>
+        public bool IsLyingHidden => hiding != null && !hiding.absolute && hiding.prone && hideRemaining <= 0 && !exitingHide;
         public float HiddenSeconds { get; private set; }
         public bool IsCrouched => motor.height < standingHeight - 0.01f;
         public bool Grounded => motor.isGrounded;
