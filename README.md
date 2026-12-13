@@ -9,7 +9,7 @@ Game kinh dị lén lút góc nhìn thứ ba, làm bằng Unity 6 (URP). Ngườ
 ## Lối chơi
 
 - **Mục tiêu:** tìm 6 gói dữ liệu, kích hoạt Data Relay rồi đứng trong vùng truyền 20 giây, sau đó ra cổng thoát trước khi hết 12:00.
-- **Hunter** lên cấp theo số dữ liệu đã lấy: PATROL → SEARCH → HUNT → LOCKDOWN. Mỗi cấp nhanh hơn, nhìn xa hơn và nghe rõ hơn. Bị bắt thì mất 2 gói và đồng hồ vẫn chạy.
+- **Hunter** lên cấp theo số dữ liệu đã lấy: PATROL → SEARCH → HUNT → LOCKDOWN. Mỗi cấp nhanh hơn và có góc nhìn rộng hơn (90° → 150°); tầm nhìn luôn là 8 m. Từ cấp HUNT, Hunter nghe được tiếng động trong 15 m. Bị bắt thì mất 2 gói và đồng hồ vẫn chạy.
 - **Ẩn nấp:** cúi, nằm trong chỗ nấp, núp trong tủ. Đèn pin giúp soi vật phẩm nhưng làm Hunter thấy TAY từ xa hơn.
 - **Đồ đạc:** một số gói dữ liệu nằm trong ngăn kéo, hộp lưu trữ hoặc tủ đồ; phải mở ra mới nhặt được.
 - **Kỹ năng** (chọn 1 trước mỗi màn):
