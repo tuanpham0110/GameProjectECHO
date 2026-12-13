@@ -229,6 +229,66 @@ namespace ProjectEcho.Tests
             }
         }
 
+        // GDD 2.2.2, 4.5.5: Office có một chỗ nấp kiểu Nằm sau sofa sảnh. Thân TAY nằm vừa khe, không điểm NavMesh nào trong tầm nhìn
+        // xa nhất của Hunter (kể cả khi đèn pin bật) thấy được mắt TAY lúc nằm, lối vào đi được từ điểm xuất phát
+        // và Hunter đứng ở lối vào vẫn kiểm tra được chỗ nấp (HunterBrain.CheckLongHide).
+        [Test] public void OfficeProneHideSpotKeepsTayOutOfSightBehindTheLobbySofa()
+        {
+            var scene = EditorSceneManager.OpenScene(OfficeLevelTools.ScenePath, OpenSceneMode.Additive);
+            var others = Unity.AI.Navigation.NavMeshSurface.activeSurfaces.Where(s => s.gameObject.scene != scene).ToList();
+            foreach (var surface in others) surface.RemoveData();
+            try
+            {
+                var level = OfficeLevelTools.Components<LevelManager>(scene).Single();
+                if (level.navigation.isActiveAndEnabled) level.navigation.AddData();
+                Physics.SyncTransforms();
+                var spots = OfficeLevelTools.Components<HideSpot>(scene).Where(s => s.prone).ToArray();
+                Assert.That(spots, Has.Length.EqualTo(1));
+                var spot = spots[0];
+                Assert.That(spot.absolute, Is.False);
+                Assert.That(level.interactions, Does.Contain(spot));
+                var tuning = level.player.tuning;
+                var profile = level.hunter.profile;
+                int mask = profile.obstructionMask & level.worldMask;
+                Vector3 inside = spot.inside.position, along = spot.inside.forward;
+
+                // Thân nằm dài ~1,5 m theo hướng inside, rộng ~0,4 m; capsule CharacterController lúc nằm cũng không chồng vật nào.
+                var body = Physics.OverlapCapsule(inside - along * 0.55f + Vector3.up * 0.3f, inside + along * 0.55f + Vector3.up * 0.3f, 0.2f,
+                    ~0, QueryTriggerInteraction.Ignore).Select(c => c.name).ToArray();
+                Assert.That(body, Is.Empty, "Thân TAY lúc nằm chồng vật cản.");
+                float radius = level.player.GetComponent<CharacterController>().radius;
+                var motor = Physics.OverlapCapsule(inside + Vector3.up * (radius + 0.03f), inside + Vector3.up * (tuning.proneHeight - radius), radius,
+                    ~0, QueryTriggerInteraction.Ignore).Select(c => c.name).ToArray();
+                Assert.That(motor, Is.Empty, "Capsule TAY lúc nằm chồng vật cản.");
+                Assert.That(Physics.Raycast(inside + Vector3.up * 0.5f, Vector3.down, out var floor, 1, ~0, QueryTriggerInteraction.Ignore), Is.True);
+                Assert.That(inside.y - floor.point.y, Is.InRange(-0.01f, 0.02f), "Điểm nằm đặt sát mặt sàn.");
+
+                Vector3 eye = inside + Vector3.up * (tuning.proneHeight - 0.22f); // PlayerController.Eye lúc nằm
+                float range = Mathf.Max(profile.patrol.sight, profile.search.sight, profile.hunt.sight, profile.lockdown.sight) * profile.lightSightMultiplier;
+                var seenFrom = new System.Collections.Generic.List<Vector3>();
+                for (float x = -range; x <= range; x += 0.5f)
+                    for (float z = -range; z <= range; z += 0.5f)
+                    {
+                        if (x * x + z * z > range * range) continue;
+                        if (!NavMesh.SamplePosition(inside + new Vector3(x, 0, z), out var hit, 0.25f, NavMesh.AllAreas)) continue;
+                        if (HunterPerception.IsClear(hit.position + Vector3.up * profile.eyeHeight, eye, mask)) seenFrom.Add(hit.position);
+                    }
+                Assert.That(seenFrom, Is.Empty, "Hunter thấy TAY đang nằm từ các điểm này.");
+
+                Assert.That(NavMesh.SamplePosition(level.playerSpawn.position, out var start, 1.25f, NavMesh.AllAreas), Is.True);
+                Assert.That(NavMesh.SamplePosition(spot.outside.position, out var entry, 0.3f, NavMesh.AllAreas), Is.True, "Lối vào chỗ nấp phải đi được.");
+                var route = new NavMeshPath();
+                Assert.That(NavMesh.CalculatePath(start.position, entry.position, NavMesh.AllAreas, route) && route.status == NavMeshPathStatus.PathComplete,
+                    Is.True, "Có đường từ điểm xuất phát tới lối vào.");
+                Assert.That(Vector3.Distance(entry.position, spot.outside.position), Is.LessThan(profile.captureRange), "Hunter tới được tầm kiểm tra chỗ nấp.");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+                foreach (var surface in others) if (surface != null && surface.isActiveAndEnabled) surface.AddData();
+            }
+        }
+
         // GDD 4.4.2: 5 nhóm vật phẩm nhiệm vụ; Q13: lore tạm có cấu trúc cho tới khi có nội dung chính thức.
         [TestCase("Office_Level01_Layout")] [TestCase("Blockout_Sandbox_Layout")]
         public void LayoutMissionDataCoversAllFiveCategoriesWithLore(string asset)

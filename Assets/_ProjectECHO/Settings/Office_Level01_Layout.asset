@@ -144,26 +144,37 @@ MonoBehaviour:
     absolute: 1
     prone: 0
     buildLocker: 0
+    insideFacing: {x: 0, y: 0, z: 0}
   - inside: {x: -4, y: 0.12, z: -33.88}
     outside: {x: -5.1, y: 0, z: -33.88}
     absolute: 1
     prone: 0
     buildLocker: 0
+    insideFacing: {x: 0, y: 0, z: 0}
   - inside: {x: 13.41, y: 0.12, z: 5.82}
     outside: {x: 13.41, y: 0, z: 4.7}
     absolute: 1
     prone: 0
     buildLocker: 0
+    insideFacing: {x: 0, y: 0, z: 0}
   - inside: {x: -10.75, y: 0, z: -18.6}
     outside: {x: -9.9, y: 0, z: -18.6}
     absolute: 0
     prone: 0
     buildLocker: 0
+    insideFacing: {x: 0, y: 0, z: 0}
   - inside: {x: 6.05, y: 0, z: -21.4}
     outside: {x: 5.2, y: 0, z: -21.4}
     absolute: 0
     prone: 0
     buildLocker: 0
+    insideFacing: {x: 0, y: 0, z: 0}
+  - inside: {x: -9.4, y: 0, z: -30.085}
+    outside: {x: -7.8, y: 0, z: -31.4}
+    absolute: 0
+    prone: 1
+    buildLocker: 0
+    insideFacing: {x: 1, y: 0, z: 0}
   doors:
   - name: Meeting Room Side Door
     modelPaths:

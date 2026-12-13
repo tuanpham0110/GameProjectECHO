@@ -97,7 +97,11 @@ namespace ProjectEcho.Editor
                 new LevelLayout.HidePoint { inside = new Vector3(13.41f, 0.12f, 5.82f), outside = new Vector3(13.41f, 0, 4.7f), absolute = true },
                 // Nấp tương đối: sát quầy lễ tân phụ (−11,84; −18,61) và kệ Shelf.004 (6,8; −21,4).
                 new LevelLayout.HidePoint { inside = new Vector3(-10.75f, 0, -18.6f), outside = new Vector3(-9.9f, 0, -18.6f), absolute = false },
-                new LevelLayout.HidePoint { inside = new Vector3(6.05f, 0, -21.4f), outside = new Vector3(5.2f, 0, -21.4f), absolute = false }
+                new LevelLayout.HidePoint { inside = new Vector3(6.05f, 0, -21.4f), outside = new Vector3(5.2f, 0, -21.4f), absolute = false },
+                // Nằm (GDD 2.2.2, 4.5.5): khe 0,89 m giữa tường (z −29,64) và lưng sofa sảnh "Lobby sofa A | base.001" (cao 1,19 m, z −30,53).
+                // Hunter không vào được khe (NavMesh không phủ); vào/ra ở đầu đông sofa, cạnh tủ hồ sơ. TAY nằm dọc sofa, đầu hướng về lối ra.
+                new LevelLayout.HidePoint { inside = new Vector3(-9.4f, 0, -30.085f), outside = new Vector3(-7.8f, 0, -31.4f), absolute = false,
+                    prone = true, insideFacing = Vector3.right }
             };
 
             // Mọi ô cửa trong FBX đều có cánh đang đóng: 2 cửa đơn "Door handle"
