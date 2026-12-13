@@ -314,7 +314,9 @@ namespace ProjectEcho.Editor
             spot.inside = Node("Inside", spot.transform, point.inside - point.outside);
             Vector3 facing = point.outside - point.inside;
             facing.y = 0;
-            if (facing.sqrMagnitude > 0.0001f) spot.inside.rotation = Quaternion.LookRotation(facing);
+            Vector3 lying = Vector3.ProjectOnPlane(point.insideFacing, Vector3.up);
+            Vector3 inward = lying.sqrMagnitude > 0.0001f ? lying : facing;
+            if (inward.sqrMagnitude > 0.0001f) spot.inside.rotation = Quaternion.LookRotation(inward);
             spot.outside = Node("Outside", spot.transform);
             if (facing.sqrMagnitude > 0.0001f) spot.outside.rotation = Quaternion.LookRotation(facing);
             Box("Hide spot marker", spot.transform, new Vector3(0, 0.04f, 0), new Vector3(0.34f, 0.07f, 0.34f),
