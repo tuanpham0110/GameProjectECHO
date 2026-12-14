@@ -2,6 +2,8 @@
 
 **Phạm vi có thể nghiệm thu là bản Office trên Windows x64. Chưa đủ cơ sở nghiệm thu toàn bộ chiến dịch.** Cần duyệt hình ảnh trong game và xử lý các mục liên quan đến FBX trước khi ký nhận chất lượng hình ảnh.
 
+> Báo cáo này ghi kết quả của lần kiểm tra đầu. Xem [bản RC tiếp theo](OFFICE_RC_REVIEW.md) cho cập nhật về rig, vật thể ngoài sàn, giao diện, vật phẩm và kết quả kiểm thử mới.
+
 ## Căn cứ
 
 - Dùng Unity 6000.3.29f1 trên bản sao từ `Assets`, `Packages` và `ProjectSettings`. Đối chiếu mã, prefab, controller, thông số lưu trong asset và cảnh Office. Kiểm tra tự động bao phủ cả cảnh Sandbox.

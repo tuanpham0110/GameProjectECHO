@@ -58,7 +58,7 @@ Menu dùng phím mũi tên, Enter và Esc.
 
   Chi tiết ở mục 6.3 của [IMPLEMENTATION_PLAN.md](Docs/Technical/IMPLEMENTATION_PLAN.md).
 
-Xem [báo cáo rà soát Office ngày 14/12/2026](Docs/Technical/HANDOVER_REVIEW_2026-12-14.md) về kết quả kiểm thử, những điểm khác mockup và các mục còn chờ duyệt.
+Xem [hướng dẫn chơi Office](Docs/Technical/OFFICE_QUICK_START.md), [kết quả kiểm tra bản RC](Docs/Technical/OFFICE_RC_REVIEW.md) và [báo cáo rà soát Office ngày 14/12/2026](Docs/Technical/HANDOVER_REVIEW_2026-12-14.md) về kết quả kiểm thử, những điểm khác mockup và các mục còn chờ duyệt.
 
 ## Yêu cầu
 

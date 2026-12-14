@@ -485,4 +485,4 @@ Nguồn: GDD là chuẩn cho luật và thông số; `UI.pdf` và `[Game PrjE] U
   - Test `CollectingDataPlaysAFadingEffectFromItsHologram`. PlayMode 101/101, EditMode 109/109; `dotnet build` 4 assembly 0 lỗi, 0 cảnh báo.
 
 ### 8.2. Còn lệch, chờ nhóm
-- 6 gói dữ liệu dùng chung một model; GDD 4.4.2 đề xuất ngoại hình riêng từng loại (tập hồ sơ, chip, thẻ clone, ống nghiệm, khóa điện tử). Chờ asset Art.
+- Cập nhật 14/12/2026. Office đã dùng năm mẫu 3D riêng cho sáu gói dữ liệu theo GDD 4.4.2. Xem [đợt kiểm tra bản RC](OFFICE_RC_REVIEW.md) để biết phạm vi xác minh và các mục cần duyệt.
