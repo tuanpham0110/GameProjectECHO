@@ -26,7 +26,6 @@ MonoBehaviour:
   hideInteractionRange: 1.5
   scannerExposure: 20
   scannerCooldown: 2
-  scannerDecayRate: 1
   scannerSignalRadius: 15
   scannerRange: 9
   scannerAngle: 50

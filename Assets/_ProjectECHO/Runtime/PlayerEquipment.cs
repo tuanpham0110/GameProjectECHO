@@ -15,7 +15,7 @@ namespace ProjectEcho
         private bool scannerAlert;
         /// <summary>Số giây còn lại trước khi bật lại được Scanner sau khi người chơi tắt.</summary>
         public float ScannerCooldown => scannerRest;
-        /// <summary>Accumulated exposure in seconds; toggling never clears it.</summary>
+        /// <summary>Thời gian quét liên tục từ lần bật hoặc phát tín hiệu gần nhất.</summary>
         public float ScannerExposure => scannerTime;
         public float SkillSeconds => active > 0 ? active : cooldown;
         public bool SkillActive => active > 0;
@@ -59,11 +59,7 @@ namespace ProjectEcho
             }
             else cooldown = Mathf.Max(0, cooldown - delta);
             if (!canUse && ScannerOn) ToggleScanner();
-            if (!ScannerOn)
-            {
-                scannerRest = Mathf.Max(0, scannerRest - delta);
-                scannerTime = Mathf.Max(0, scannerTime - player.tuning.scannerDecayRate * delta);
-            }
+            if (!ScannerOn) scannerRest = Mathf.Max(0, scannerRest - delta);
             if (!canUse) return;
 
             var input = player.input;
@@ -79,8 +75,7 @@ namespace ProjectEcho
                 scannerLight.transform.rotation = player.view.transform.rotation;
                 RefreshScanner(true);
                 scannerTime += delta;
-                // GDD 4.4.4: dùng liên tục tới ngưỡng 20 s là phát tín hiệu điện từ. Bật tiếp thì cứ mỗi 20 s phát lại, không chỉ
-                // một lần (cách lặp lại là quyết định playtest, Q08).
+                // GDD 4.4.4 yêu cầu quét liên tục. Giữ đèn bật thì tín hiệu lặp lại sau mỗi chu kỳ.
                 if (scannerTime >= player.tuning.scannerExposure)
                 {
                     scannerTime %= player.tuning.scannerExposure;
@@ -188,6 +183,7 @@ namespace ProjectEcho
 
         private void SetScanner(bool enabled)
         {
+            scannerTime = 0;
             scannerAlert = false;
             if (scannerLight != null)
             {
@@ -255,7 +251,6 @@ namespace ProjectEcho
             EndActive();
             cooldown = 0;
             scannerRest = 0;
-            scannerTime = 0;
             SelectedItem = SupportItem.Emp;
             SetScanner(false);
         }
