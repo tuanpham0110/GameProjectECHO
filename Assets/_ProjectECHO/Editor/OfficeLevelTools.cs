@@ -94,13 +94,14 @@ namespace ProjectEcho.Editor
             GameObject model = FindOfficeModel();
             if (model == null) problems.Add($"Không tìm được FBX Office trong {OfficeFolder}.");
             else Debug.Log($"Project ECHO: Office FBX hợp lệ tại {AssetDatabase.GetAssetPath(model)}.");
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayModelPath) == null)
-                problems.Add($"Không tìm được model TAY tại {CharacterModels.TayModelPath}; TAY sẽ dùng capsule tạm.");
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayRigPath) == null)
+                problems.Add($"Không tìm được rig TAY tại {CharacterModels.TayRigPath}.");
             if (AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.HunterModelPath) == null)
                 problems.Add($"Không tìm được model Hunter tại {CharacterModels.HunterModelPath}; Hunter sẽ dùng capsule tạm.");
             if (GraphicsSettings.currentRenderPipeline == null) problems.Add("URP chưa được gán.");
             var layout = Layout(Office);
             var rules = OfficeSceneFactory.Settings<LevelRules>(Office.RulesName);
+            if (rules.playtestSkills is { Length: > 0 }) problems.Add("Office: bỏ kỹ năng mở thử trước khi bàn giao.");
             if (layout.data.Length != rules.requiredData) problems.Add($"Layout có {layout.data.Length} dữ liệu, LevelRules yêu cầu {rules.requiredData}.");
             if (layout.data.Select(d => d.id).Distinct().Count() != layout.data.Length) problems.Add("ID dữ liệu trong layout bị trùng.");
             if (layout.waypoints.Length < 2) problems.Add("Layout cần ít nhất hai waypoint.");
