@@ -218,7 +218,7 @@ namespace ProjectEcho
             Status = null;
             EvidenceReadout = null;
             evidenceReadoutRemaining = 0;
-            // IMPLEMENTATION_PLAN 2.3: nhớ kỹ năng dùng gần nhất làm mặc định ở sảnh, kể cả khi lượt này thất bại.
+            // Nhớ kỹ năng dùng gần nhất làm mặc định ở sảnh, kể cả khi lượt này thất bại.
             if (profile.lastSkill != Equipped)
             {
                 profile.lastSkill = Equipped;
