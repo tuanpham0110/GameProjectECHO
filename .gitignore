@@ -16,6 +16,9 @@
 *.pdf
 *.pdf.meta
 
+# FBX bàn giao từ thiết kế đã có bản dùng trong Assets/_ProjectECHO/Art.
+/Docs/Design/**/*.fbx
+
 # Asset Store tools
 /[Aa]ssets/AssetStoreTools*
 

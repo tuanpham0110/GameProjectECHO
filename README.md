@@ -4,9 +4,9 @@ Bản Windows 1.0.0 gồm một màn Office chơi ngoại tuyến. Các Arc còn
 
 ## Chạy dự án
 
-1. Cài Git LFS. Dùng Unity Hub để cài Unity Editor `6000.3.29f1`.
-2. Sau khi clone, chạy `git lfs pull` trong thư mục dự án để lấy tài nguyên.
-3. Mở dự án bằng Unity Hub và đợi Unity cài các package.
+1. Dùng Unity Hub để cài Unity Editor `6000.3.29f1`.
+2. Với gói ZIP source bàn giao, giải nén toàn bộ vào một thư mục mới. Gói này đã chứa các tài nguyên thật. Nếu lấy source từ GitHub, cài Git LFS, clone repo rồi chạy `git lfs pull` tại thư mục dự án.
+3. Trong Unity Hub, mở thư mục chứa `Assets`, `Packages` và `ProjectSettings`. Đợi Unity cài package và import tài nguyên. Các FBX dùng cho game nằm trong `Assets/_ProjectECHO/Art`.
 4. Mở `Assets/_ProjectECHO/Scenes/Office_Level01.unity` rồi nhấn **Play**.
 
 ## Kiểm thử
