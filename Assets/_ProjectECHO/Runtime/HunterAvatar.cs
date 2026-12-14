@@ -113,7 +113,7 @@ namespace ProjectEcho
             float cadence = Mathf.Lerp(1, Mathf.Clamp(speed / gaitSpeed, cadenceRange.x, cadenceRange.y), Mathf.Clamp01(move));
             if (stunned && target == Locomotion) cadence = 0.18f; // không có clip choáng: gần như đông cứng
             else if (hunter.EmpRemaining > 0) cadence *= 0.8f;
-            if (animator != null)
+            if (animator != null && animator.runtimeAnimatorController != null)
             {
                 animator.SetFloat(MoveId, prowling ? Mathf.Clamp01(speed / prowlClipSpeed) : move);
                 animator.SetFloat(CadenceId, target is Locomotion or Prowl ? cadence : 1);
@@ -123,6 +123,13 @@ namespace ProjectEcho
                     baseState = target;
                 }
                 TickUpper(state, delta);
+            }
+            else
+            {
+                // Thiếu controller: chỉ dùng tư thế thủ tục. Khi gắn lại, phát lại trạng thái hiện tại.
+                baseState = Locomotion;
+                upperState = null;
+                upper = 0;
             }
             previous = state;
 
