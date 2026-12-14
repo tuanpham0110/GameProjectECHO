@@ -28,7 +28,7 @@ namespace ProjectEcho.Editor
         /// <summary>Dựng lại phần hình của các prefab đã có (prefab chưa có thì OfficeSceneFactory tạo mới bằng các hàm Build bên dưới).</summary>
         internal static void UpgradePrefabs()
         {
-            Upgrade("Mission Data", root => BuildData(root));
+            Upgrade("Mission Data", BuildData, "Data v4");
             Upgrade("EMP Mine Pickup", root => BuildSupport(root, SupportItem.Emp));
             Upgrade("Stun Grenade Pickup", root => BuildSupport(root, SupportItem.Stun));
             Upgrade("Data Relay", root => BuildRelay(root));
@@ -36,11 +36,11 @@ namespace ProjectEcho.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static void Upgrade(string prefab, Action<Transform> build)
+        private static void Upgrade(string prefab, Action<Transform> build, string version = LookName)
         {
             string path = $"{OfficeLevelTools.Root}/Prefabs/{prefab}.prefab";
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (asset == null || asset.transform.Find(LookName) != null) return;
+            if (asset == null || asset.transform.Find(version) != null) return;
             var contents = PrefabUtility.LoadPrefabContents(path);
             try
             {
@@ -77,6 +77,25 @@ namespace ProjectEcho.Editor
         internal static void BuildData(Transform root)
         {
             var look = Reset(root);
+            look.name = "Data v4";
+            var models = new GameObject[Enum.GetValues(typeof(MissionDataType)).Length];
+            foreach (MissionDataType type in Enum.GetValues(typeof(MissionDataType)))
+            {
+                var group = models[(int)type] = new GameObject(type.ToString());
+                group.transform.SetParent(look, false);
+                group.SetActive(type == MissionDataType.ResearchFile);
+                if (type == MissionDataType.ResearchFile) BuildFile(group.transform);
+                else BuildEvidence(group.transform, type);
+            }
+            root.GetComponent<DataPickup>().models = models;
+            var ring = new MeshBuild();
+            ring.Torus(0.17f, 0.006f, 40, 6, Matrix4x4.Translate(Vector3.up * 0.2f));
+            Part(look, "Holo ring", ring, "Data", Additive("Prop holo cyan", new Color(0.2f, 0.95f, 1f, 1), null), false);
+            Beam(look, "Beacon", 0.26f, 1.9f, 0.1f, "Data", new Color(0.25f, 1f, 0.95f, 1));
+        }
+
+        private static void BuildFile(Transform look)
+        {
             var body = new MeshBuild();
             body.Bevel(Chamfered(0.40f, 0.28f, 0.05f), -0.06f, 0.12f, 0.016f);
             body.Bevel(Chamfered(0.12f, 0.05f, 0.012f), -0.03f, 0.05f, 0.008f, Matrix4x4.Translate(new Vector3(0.21f, 0, 0)));
@@ -92,10 +111,71 @@ namespace ProjectEcho.Editor
             var tab = new MeshBuild();
             tab.Bevel(Chamfered(0.05f, 0.03f, 0.008f), 0.05f, 0.018f, 0.004f, Matrix4x4.Translate(new Vector3(-0.155f, 0, 0.115f)));
             Part(look, "Tab", tab, "Data", Lit("Prop magenta glow", new Color(0.85f, 0.05f, 0.55f), 0, 0.6f, new Color(1.5f, 0.05f, 0.9f)));
-            var ring = new MeshBuild();
-            ring.Torus(0.17f, 0.006f, 40, 6, Matrix4x4.Translate(Vector3.up * 0.2f));
-            Part(look, "Holo ring", ring, "Data", Additive("Prop holo cyan", new Color(0.2f, 0.95f, 1f, 1), null), false);
-            Beam(look, "Beacon", 0.26f, 1.9f, 0.1f, "Data", new Color(0.25f, 1f, 0.95f, 1));
+        }
+
+        // GDD tr. 48. Đáy ở y = -0,06 m, vừa ngăn kéo. Các nhóm dùng chung vòng hologram và cột sáng.
+        private static void BuildEvidence(Transform parent, MissionDataType type)
+        {
+            var shell = new MeshBuild();
+            var signal = new MeshBuild();
+            var trim = new MeshBuild();
+            static Matrix4x4 At(float x, float y, float z) => Matrix4x4.Translate(new Vector3(x, y, z));
+            static void Mark(MeshBuild mesh, float x, float z, float width, float depth) =>
+                mesh.Bevel(Chamfered(width, depth, 0.004f), -0.022f, 0.005f, 0.001f, At(x, 0, z));
+
+            if (type == MissionDataType.MemoryFragment)
+            {
+                shell.Bevel(Regular(8, 0.136f, 22.5f), -0.06f, 0.058f, 0.012f);
+                trim.Torus(0.089f, 0.007f, 24, 6, Matrix4x4.identity);
+                signal.Bevel(Chamfered(0.104f, 0.104f, 0.01f), -0.052f, 0.104f, 0.006f,
+                    Matrix4x4.TRS(Vector3.up * 0.095f, Quaternion.Euler(20, 30, 12), Vector3.one));
+                for (int i = 0; i < 6; i++)
+                {
+                    var rotation = Quaternion.Euler(0, i * 60, 0);
+                    var p = rotation * new Vector3(0.108f, 0.05f + i % 3 * 0.033f, 0);
+                    trim.Bevel(Chamfered(0.012f, 0.04f, 0.003f), 0, 0.028f, 0.002f, Matrix4x4.TRS(p, rotation, Vector3.one));
+                }
+            }
+            else if (type == MissionDataType.DnaSample)
+            {
+                // Ống ngang với nắp, hai ray bảo vệ và lõi xoắn kép.
+                var axis = Matrix4x4.Rotate(Quaternion.Euler(0, 0, -90));
+                foreach (int side in new[] { -1, 1 })
+                {
+                    shell.Bevel(Regular(12, 0.06f, 0), side * 0.149f - 0.032f, 0.064f, 0.008f, axis);
+                    trim.Bevel(Regular(12, 0.061f, 0), side * 0.139f - 0.006f, 0.012f, 0.002f, axis);
+                    shell.Bevel(Chamfered(0.25f, 0.014f, 0.003f), -0.009f, 0.018f, 0.003f, At(0, 0, side * 0.048f));
+                    for (int i = 0; i < 24; i++)
+                    {
+                        float angle = i * Mathf.PI / 6;
+                        var point = At((i - 11.5f) * 0.01f, side * 0.023f * Mathf.Sin(angle), side * 0.023f * Mathf.Cos(angle));
+                        signal.Bevel(Regular(6, 0.01f, 0), -0.009f, 0.018f, 0.003f, point);
+                    }
+                }
+            }
+            else
+            {
+                shell.Bevel(Chamfered(0.36f, 0.218f, 0.026f), -0.06f, 0.04f, 0.006f);
+                Mark(trim, 0, 0.087f, 0.31f, 0.012f);
+                if (type == MissionDataType.CloneId)
+                {
+                    signal.Bevel(Regular(16, 0.034f, 0), -0.022f, 0.006f, 0.001f, At(-0.102f, 0, 0.029f));
+                    Mark(signal, -0.102f, -0.035f, 0.096f, 0.04f);
+                    for (int i = 0; i < 10; i++) Mark(signal, -0.018f + i * 0.018f, -0.03f, i % 3 == 0 ? 0.012f : 0.006f, 0.068f);
+                    Mark(trim, 0.06f, 0.036f, 0.165f, 0.016f);
+                }
+                else
+                {
+                    signal.Torus(0.037f, 0.009f, 20, 6, At(-0.09f, -0.018f, 0.005f));
+                    Mark(signal, 0.006f, 0.005f, 0.13f, 0.018f);
+                    foreach (float x in new[] { 0.032f, 0.062f }) Mark(signal, x, -0.014f, 0.016f, 0.04f);
+                    for (int i = 0; i < 6; i++) Mark(trim, 0.111f + i % 2 * 0.026f, 0.024f - i / 2 * 0.026f, 0.021f, 0.021f);
+                }
+            }
+            string group = "Data " + type;
+            Part(parent, "Body", shell, group, Lit("Prop gunmetal", new Color(0.13f, 0.16f, 0.2f), 0.75f, 0.58f));
+            Part(parent, "Core", signal, group, Lit("Data amber", new Color(1, 0.36f, 0.08f), 0, 0.6f, new Color(1.4f, 0.24f, 0.025f)));
+            Part(parent, "Trim", trim, group, Lit("Prop cyan glow", new Color(0.1f, 0.85f, 0.92f), 0, 0.6f, new Color(0.1f, 1.6f, 1.6f)));
         }
 
         // ───────────────────────────── Vật phẩm hỗ trợ ─────────────────────────────

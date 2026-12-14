@@ -9,6 +9,16 @@ namespace ProjectEcho
         public string dataId;
         public string displayName = "Gói dữ liệu";
         public MissionDataType category;
+        [Tooltip("Các mẫu 3D theo thứ tự MissionDataType. Vòng và cột sáng dùng chung nằm ngoài các nhóm này.")]
+        public GameObject[] models;
+
+        private void Awake()
+        {
+            if (models == null || (uint)category >= models.Length || models[(int)category] == null) return;
+            for (int i = 0; i < models.Length; i++)
+                if (models[i] != null) models[i].SetActive(i == (int)category);
+        }
+
         public string loreTitle;
         [TextArea(2, 5)] public string logSnippet;
         public string EvidenceTitle => !string.IsNullOrWhiteSpace(loreTitle) ? loreTitle :

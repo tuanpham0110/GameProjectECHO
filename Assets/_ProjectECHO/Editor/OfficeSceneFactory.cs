@@ -255,8 +255,9 @@ namespace ProjectEcho.Editor
         private static DataPickup MakeData()
         {
             var root = new GameObject("Mission Data");
+            var data = root.AddComponent<DataPickup>();
             OfficeProps.BuildData(root.transform);
-            return root.AddComponent<DataPickup>();
+            return data;
         }
 
         private static DataRelay MakeRelay()
