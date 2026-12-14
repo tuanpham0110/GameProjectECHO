@@ -96,6 +96,7 @@ namespace ProjectEcho.Tests
             var buy = Find($"NÂNG CẤP · {game.level.player.tuning.upgradePrice} xu");
             Assert.That(buy, Is.Not.Null);
             Assert.That(buy.interactable, Is.False);
+            Assert.That(buy.GetComponentInChildren<Text>().color.a, Is.GreaterThan(0.9f), "Giá vẫn đọc được khi chưa đủ xu.");
             yield return Click(">");
             yield return Click("TRANG PHỤC");
             yield return Click("BACK");

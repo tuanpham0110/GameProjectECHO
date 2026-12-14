@@ -737,6 +737,8 @@ namespace ProjectEcho
             buyLabel.text = upgraded ? "ĐÃ NÂNG CẤP\n<size=20>CẤP TỐI ĐA</size>" : $"NÂNG CẤP\n<size=22>{tuning.upgradePrice} xu</size>";
             buyLabel.lineSpacing = 1.1f;
             SetInteractable(buy, blocker == null);
+            // Nền nút khóa đã chuyển sang xám. Giữ giá và trạng thái nâng cấp đủ sáng để đọc.
+            if (blocker != null) buyLabel.color = ink;
             string note = shopNotice ?? (blocker != null && !upgraded ? blocker
                 : upgraded ? "Thông số cấp 2 đang được dùng trong màn chơi." : "Mua một lần, nâng cả bậc và áp dụng ngay cho các lượt sau.");
             bool warn = shopNotice != null ? shopNoticeError : blocker != null && !upgraded;
