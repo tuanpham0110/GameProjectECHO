@@ -36,8 +36,9 @@ namespace ProjectEcho
 
         public static string Briefing(LevelRules rules) =>
             $"1. Tìm {rules.requiredData} gói dữ liệu, F để nhặt. T bật đèn pin dò tín hiệu; bật lâu Hunter sẽ bắt sóng.\n" +
-            $"2. Đủ dữ liệu, Hunter chuyển LOCKDOWN. Tới Data Relay ({rules.relayLocation}), F rồi ở trong vùng {rules.relaySeconds:0} giây. Rời vùng vẫn giữ tiến độ.\n" +
-            $"3. Về cổng thoát ({rules.exitLocation}) trước khi hết {Clock(rules.timeLimit)}. Bị bắt mất {rules.captureLoss} gói và về điểm xuất phát.";
+            $"2. Đủ dữ liệu, Hunter chuyển LOCKDOWN. Đến Data Relay ({rules.relayLocation}), nhấn F và ở trong vùng {rules.relaySeconds:0} giây. Rời vùng chỉ tạm dừng truyền.\n" +
+            $"3. Về cổng thoát ({rules.exitLocation}) trước khi hết {Clock(rules.timeLimit)}.\n" +
+            $"Khi bị bắt, TAY về điểm xuất phát. Không có Giáp, TAY mất tối đa {rules.captureLoss} gói. Dù có Giáp, nếu đang truyền thì phải truyền lại từ đầu.";
 
         public const string Controls = "WASD di chuyển  ·  Chuột xoay camera  ·  Shift chạy  ·  Ctrl cúi  ·  Space nhảy  ·  C nằm/ngồi nấp\n" +
             "F tương tác, tủ kín  ·  E kỹ năng  ·  T đèn pin  ·  1–4 chọn vật phẩm, Q dùng  ·  Esc tạm dừng";

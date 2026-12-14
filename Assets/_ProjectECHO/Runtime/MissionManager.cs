@@ -75,6 +75,7 @@ namespace ProjectEcho
 
         public IReadOnlyList<string> ApplyCapture(bool protectedByArmor, Func<int, int> selectIndex)
         {
+            // GDD 6.3.3, tr. 81. Giáp giữ các gói dữ liệu. Bị bắt giữa lúc truyền vẫn hủy lượt truyền.
             bool protectDelivery = Relay == RelayState.Complete && (!rules.invalidateCompletedRelay || protectedByArmor);
             var lost = new List<string>();
             if (!protectedByArmor && !protectDelivery)

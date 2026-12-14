@@ -245,8 +245,8 @@ namespace ProjectEcho
             var goal = Label(task, TopLeft, new Vector2(239, -88), new Vector2(370, 56),
                 $"Thu thập {rules.requiredData} gói dữ liệu, kích hoạt Data Relay rồi thoát ra trước khi hết giờ.", 19, ink, TextAnchor.UpperLeft);
             goal.horizontalOverflow = HorizontalWrapMode.Wrap;
-            Mono(Label(task, TopLeft, new Vector2(239, -144), new Vector2(370, 24),
-                $"{MissionGuide.Clock(rules.timeLimit)} · Relay {rules.relaySeconds:0}s · bị bắt -{rules.captureLoss} gói", 16, cyan));
+            Fit(Mono(Label(task, TopLeft, new Vector2(223, -144), new Vector2(420, 24),
+                $"{MissionGuide.Clock(rules.timeLimit)} · Relay {rules.relaySeconds:0}s · Không Giáp, mất tối đa {rules.captureLoss} gói", 16, cyan)), 13);
 
             startButton = AddButton(root, Center, new Vector2(683, -450), new Vector2(447, 91), "VÀO GAME", "play", true, game.StartRun);
             // Enter/A ở màn này: vào game nếu đã sẵn sàng, không thì chọn kỹ năng đã mở đầu tiên (không mặc định BACK).

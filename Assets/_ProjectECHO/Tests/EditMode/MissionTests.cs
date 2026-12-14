@@ -37,6 +37,16 @@ namespace ProjectEcho.Tests
             finally { UnityEngine.Object.DestroyImmediate(profile); }
         }
 
+        [Test] public void GuideDistinguishesLeavingRelayRangeFromCaptureWithArmor()
+        {
+            rules.captureLoss = 3;
+            string guide = MissionGuide.Briefing(rules);
+            Assert.That(guide, Does.Contain("tạm dừng truyền"));
+            Assert.That(guide, Does.Contain("truyền lại từ đầu"));
+            Assert.That(guide, Does.Contain("Không có Giáp, TAY mất tối đa 3 gói"));
+            Assert.That(MenuPresenter.ItemEffect(SupportItem.Armor, null), Does.Contain("bắt đầu lại ở Relay"));
+        }
+
         [TestCase(false, 4, 2)] [TestCase(true, 6, 4)]
         public void CaptureCancelsTransmissionAndRecalculatesThreat(bool armor, int remaining, int threat)
         {

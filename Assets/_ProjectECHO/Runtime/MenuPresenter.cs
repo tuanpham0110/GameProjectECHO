@@ -150,7 +150,7 @@ namespace ProjectEcho
             SupportItem.Stun => $"Ném; Hunter trong {t.stunRadius:0.#} m bị choáng {t.stunSeconds:0.#} s, sau đó nổi giận nhanh hơn trong {t.enrageSeconds:0.#} s.",
             SupportItem.Decoy => $"Ném mồi nhử; Hunter bị kéo tới và mất {t.decoySeconds:0.#} s để phá.",
             SupportItem.Smoke => $"Khói bán kính {t.smokeRadius:0.#} m trong {t.smokeSeconds:0.#} s; Hunter trong khói mất dấu {t.smokeConfuseSeconds:0.#} s.",
-            _ => "Tự kích hoạt khi bị bắt: không mất dữ liệu và không tính một lần bị bắt."
+            _ => "Giáp tự dùng một lần khi bị bắt. Bạn giữ các gói dữ liệu và không bị tính lần bắt này khi xếp sao. Nếu đang truyền, bạn phải bắt đầu lại ở Relay."
         };
 
         public static string ItemIcon(SupportItem item) => item switch

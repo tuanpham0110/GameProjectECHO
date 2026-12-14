@@ -999,7 +999,7 @@ namespace ProjectEcho
             var card = Card(new Vector2(1440, 860), "HƯỚNG DẪN CHƠI", cyan, 520, 30);
             var steps = Panel(card, Top, new Vector2(0, -230), new Vector2(1290, 250), new Color(0.025f, 0.08f, 0.1f, 0.9f), new Color(cyan.r, cyan.g, cyan.b, 0.4f), 1.6f);
             var text = Label(steps, Center, Vector2.zero, new Vector2(1220, 220), MissionGuide.Briefing(rules), 20, ink, TextAnchor.MiddleLeft);
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Fit(text, 17);
             text.lineSpacing = 1.25f;
             var keys = Label(card, Top, new Vector2(0, -420), new Vector2(1290, 60), MissionGuide.Controls, 18, cyan, TextAnchor.MiddleCenter);
             keys.horizontalOverflow = HorizontalWrapMode.Wrap;
