@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ProjectEcho
 {
-    /// <summary>Cử chỉ một lần của TAY. Throw chưa có clip (GDD 4.1.9 ThrowItem) nên lớp hoạt ảnh bỏ qua.</summary>
+    /// <summary>Cử chỉ một lần của TAY. Throw dùng xương tay phải (GDD 4.1.9 ThrowItem).</summary>
     public enum TayGesture { None, PickLow, PickHigh, OpenDoor, PushButton, PlaceMine, Throw }
 
     public abstract class Interactable : MonoBehaviour

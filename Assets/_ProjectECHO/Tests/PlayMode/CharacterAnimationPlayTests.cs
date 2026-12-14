@@ -108,8 +108,15 @@ namespace ProjectEcho.Tests
                 yield return Frames(2.2f, d => player.ApplyMovement(Vector3.down * d));
                 Assert.That(driver.Action, Is.Null, $"{gesture} must end on its own.");
             }
+            var hand = driver.animator.GetBoneTransform(HumanBodyBones.RightHand);
+            var shoulder = driver.animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            var rest = player.transform.InverseTransformPoint(hand.position);
             player.Perform(TayGesture.Throw);
-            Assert.That(driver.Action, Is.Null, "No ThrowItem clip exists; nothing may play.");
+            yield return Frames(0.27f, d => player.ApplyMovement(Vector3.down * d));
+            Assert.That(Vector3.Dot(hand.position - shoulder.position, player.transform.forward), Is.GreaterThan(0.25f));
+            Assert.That(driver.Action, Is.Null, "Throw must leave the full-body action layer free.");
+            yield return Frames(0.5f, d => player.ApplyMovement(Vector3.down * d));
+            Assert.That(Vector3.Distance(player.transform.InverseTransformPoint(hand.position), rest), Is.LessThan(0.15f));
 
             player.SetWorking(true);
             yield return Frames(2.5f, d => player.ApplyMovement(Vector3.down * d));

@@ -8,7 +8,7 @@ namespace ProjectEcho
     /// nhảy, đáp, đứng dậy. Lớp 1 (toàn thân)
     /// và lớp 2 (nửa trên, mask) cùng phát cử chỉ: đứng yên thì lớp 1 thắng, đang đi thì chỉ nửa trên làm động tác để chân vẫn bước.
     /// Clip thiếu so với GDD 4.1.9 (bị bắt, nằm, nấp, ném, lướt…) không được thay bằng clip giả: bị bắt và lướt nghiêng node Visual,
-    /// nằm nấp điều khiển thân và hai tay trên rig Humanoid, các chỗ nấp khác dùng tư thế cúi.
+    /// ném và nằm nấp điều khiển xương trên rig Humanoid, các chỗ nấp khác dùng tư thế cúi.
     /// Gắn trên node "Visual" con của TAY, thay <see cref="TayAvatar"/> khi có model rig.
     /// </summary>
     public sealed class TayAnimator : MonoBehaviour
@@ -49,6 +49,9 @@ namespace ProjectEcho
         private bool wasCrouched, repeatingRelay;
         private string baseState, action;
         private float actionTime;
+        private const float ThrowSeconds = 0.7f;
+        private float throwRemaining;
+        private Vector3 throwDirection;
         private bool frozen;
         private float frozenSpeed = 1;
 
@@ -72,6 +75,7 @@ namespace ProjectEcho
             }
             baseState = null;
             action = null;
+            throwRemaining = 0;
             wasCrouched = repeatingRelay = false;
             speed = airTime = act = moving = dash = captured = prone = tuckLegs = 0;
         }
@@ -102,6 +106,13 @@ namespace ProjectEcho
 
         private void OnGesture(TayGesture gesture)
         {
+            if (gesture == TayGesture.Throw)
+            {
+                // Vật phẩm đã rời tay ở PlayerEquipment.UseItem. Giữ hướng lúc thả dù camera quay sau đó.
+                throwDirection = player.view != null ? player.view.Heading * Vector3.forward : player.transform.forward;
+                throwRemaining = ThrowSeconds;
+                return;
+            }
             string state = gesture switch
             {
                 TayGesture.PickLow => "PickLow",
@@ -109,7 +120,7 @@ namespace ProjectEcho
                 TayGesture.OpenDoor => "OpenDoor",
                 TayGesture.PushButton => "PushButton",
                 TayGesture.PlaceMine => "PlaceMine",
-                _ => null // Throw: chưa có clip ThrowItem
+                _ => null
             };
             if (state != null) PlayAction(state);
         }
@@ -121,6 +132,7 @@ namespace ProjectEcho
         private void PlayAction(string state)
         {
             if (animator == null || !animator.isActiveAndEnabled || !Has(FullLayer, state)) return;
+            throwRemaining = 0;
             repeatingRelay = false;
             action = state;
             actionTime = 0;
@@ -139,6 +151,7 @@ namespace ProjectEcho
             {
                 // Animator vẫn ghi tư thế clip khi speed = 0.
                 if (prone > 0 || tuckLegs > 0) PoseProne(Mathf.SmoothStep(0, 1, prone));
+                else if (throwRemaining > 0) PoseThrow();
                 return;
             }
             if (animator.runtimeAnimatorController == null)
@@ -186,7 +199,38 @@ namespace ProjectEcho
             transform.localRotation = Quaternion.Euler(dashLean * dash - 14 * captured + tilt, 0, 0);
             if (weight > 0 || tuckLegs > 0) PoseProne(weight);
             else transform.localPosition = Vector3.zero;
+            if (hiding || isCaptured || player.IsWorking || weight > 0 || tuckLegs > 0) throwRemaining = 0;
+            if (throwRemaining > 0)
+            {
+                throwRemaining = Mathf.Max(0, throwRemaining - delta);
+                PoseThrow();
+            }
             TuckForCamera();
+        }
+
+        // GDD 4.1.9 ThrowItem. Vung cánh tay phải rồi thu về dáng nền, giữ nguyên chân và hướng di chuyển.
+        private void PoseThrow()
+        {
+            if (!animator.isActiveAndEnabled || animator.runtimeAnimatorController == null || !animator.isHuman) return;
+            var shoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            var elbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (shoulder == null || elbow == null || hand == null) return;
+
+            float t = ThrowSeconds - throwRemaining;
+            float weight = Mathf.SmoothStep(0, 1, t / 0.09f) * Mathf.SmoothStep(0, 1, throwRemaining / 0.36f);
+            float swing = Mathf.SmoothStep(0, 1, t / 0.27f);
+            var frame = player.transform;
+            float yaw = Mathf.Clamp(Vector3.SignedAngle(frame.forward, throwDirection, Vector3.up), -45, 55);
+            var aim = Quaternion.AngleAxis(yaw, Vector3.up) * frame.rotation;
+            Point(shoulder, elbow, Vector3.Lerp(new Vector3(0.85f, 0.32f, -0.32f), new Vector3(0.27f, 0.06f, 1), swing));
+            Point(elbow, hand, Vector3.Lerp(new Vector3(-0.18f, 1, 0.1f), new Vector3(-0.15f, 0.3f, 1), swing));
+
+            void Point(Transform bone, Transform end, Vector3 direction)
+            {
+                var rotation = Quaternion.FromToRotation(end.position - bone.position, aim * direction);
+                bone.rotation = Quaternion.Slerp(Quaternion.identity, rotation, weight) * bone.rotation;
+            }
         }
 
         // Chống khuỷu tay, đưa cẳng tay ra trước và ngẩng đầu. Chỉ tác động đến tư thế sau khi Animator lấy mẫu.
