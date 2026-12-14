@@ -641,7 +641,7 @@ namespace ProjectEcho
             bool detailIcon = ArtImage(box, LoreArt(loreCategory), TopLeft, new Vector2(80, -80), Vector2.one * 120, Color.white) != null;
             Fit(Mono(Label(box, TopLeft, new Vector2(detailIcon ? 340 : 266, -34), new Vector2(detailIcon ? 360 : 500, 34), DataPickup.CategoryTitle(loreCategory), 22, ink, TextAnchor.MiddleLeft, true)), 14);
             var text = Label(box, TopLeft, new Vector2(detailIcon ? 340 : 266, -130), new Vector2(detailIcon ? 360 : 500, 150), string.Join("\n", lines), 16, muted, TextAnchor.UpperLeft);
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Fit(text, 14);
         }
 
         /// <summary>Chữ dài tự thu nhỏ (tối đa cỡ gốc, tối thiểu <paramref name="min"/>) để không tràn khung.</summary>
@@ -658,11 +658,12 @@ namespace ProjectEcho
         /// <summary>Ảnh Arc (cắt từ mockup Arc); Arc 5 chưa có ảnh trong tài liệu.</summary>
         private static string ArcArt(int index) => index >= 0 && index < 4 ? $"arc_{index + 1}" : null;
 
-        /// <summary>Ảnh vật phẩm cốt truyện theo mockup Arc; Access Key chưa có ảnh trong tài liệu.</summary>
+        /// <summary>Ảnh theo mockup Arc và thẻ Access Key trong GDD 4.4.2, trang 48.</summary>
         private static string LoreArt(MissionDataType type) => type switch
         {
             MissionDataType.ResearchFile => "lore_research", MissionDataType.MemoryFragment => "lore_memory",
-            MissionDataType.CloneId => "lore_clone", MissionDataType.DnaSample => "lore_dna", _ => null
+            MissionDataType.CloneId => "lore_clone", MissionDataType.DnaSample => "lore_dna",
+            MissionDataType.AccessKey => "lore_access", _ => null
         };
 
         // ------------------------------------------------------------------------------------------------- Cửa hàng
