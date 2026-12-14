@@ -73,6 +73,88 @@ namespace ProjectEcho.Tests
             return false;
         }
 
+        [UnityTest] public IEnumerator OfficeResultsMatchWorldStateAndPersistOnlyEarnedRewards()
+        {
+            var level = game.level;
+            Assert.That(level.rules.playtestSkills, Is.Null.Or.Empty);
+            var scaler = Object.FindFirstObjectByType<GameplayHud>().GetComponent<CanvasScaler>();
+            scaler.referenceResolution = new Vector2(1920, 1080) / Mathf.Max(GameSettings.UiScales);
+            yield return null;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            var types = new HashSet<MissionDataType>();
+            int packets = 0;
+            foreach (var item in level.interactions)
+            {
+                if (item is not DataPickup data) continue;
+                if (data.Container != null) data.Container.SetOpen(true, true);
+                Assert.That(data.Available, Is.True);
+                Assert.That(data.models.Length, Is.EqualTo(5));
+                foreach (var model in data.models)
+                {
+                    bool current = data.category.ToString() == model.name;
+                    Assert.That(model.activeInHierarchy, Is.EqualTo(current), data.dataId + " / " + model.name);
+                    if (current) Assert.That(model.GetComponentsInChildren<MeshRenderer>().Length, Is.GreaterThanOrEqualTo(3));
+                }
+                types.Add(data.category);
+                data.Interact(level.player);
+                Assert.That(game.Mission.ValidData, Is.EqualTo(++packets));
+            }
+            Assert.That(types.Count, Is.EqualTo(5));
+            Assert.That(packets, Is.EqualTo(level.rules.requiredData));
+            var panel = level.relay.transform;
+            level.player.Teleport(panel.position - panel.forward, panel.rotation);
+            game.BeginRelay();
+            Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Transmitting));
+            var driver = level.player.GetComponentInChildren<TayAnimator>();
+            yield return new WaitForSeconds(1.9f);
+            Assert.That(driver.Action, Is.EqualTo("PushButton"));
+            var block = new MaterialPropertyBlock();
+            level.relay.screen.GetPropertyBlock(block);
+            var color = block.GetColor("_EmissionColor");
+            float progress = game.Mission.RelayProgress;
+            game.TogglePause();
+            yield return new WaitForSecondsRealtime(0.25f);
+            level.relay.screen.GetPropertyBlock(block);
+            Assert.That(block.GetColor("_EmissionColor"), Is.EqualTo(color));
+            Assert.That(game.Mission.RelayProgress, Is.EqualTo(progress));
+            game.TogglePause();
+            level.player.Teleport(level.playerSpawn.position, level.playerSpawn.rotation);
+            yield return null;
+            yield return null;
+            Assert.That(driver.Action, Is.Null);
+            level.player.Teleport(panel.position - panel.forward, panel.rotation);
+            game.Step(level.rules.relaySeconds);
+            game.Step(level.exit.openSeconds);
+            level.player.Teleport(level.exit.passage.position, level.exit.transform.rotation);
+            Assert.That(game.TryExit(), Is.True);
+            yield return null;
+            yield return null;
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Complete));
+            Assert.That(game.LastResult.Stars, Is.EqualTo(3));
+            AssertInsideFrame("Hoàn thành");
+            string rewardedTime = MissionGuide.Clock(game.LastResult.Coins - LevelResult.BaseCoins);
+            Assert.That(Array.Exists(Object.FindObjectsByType<Text>(FindObjectsSortMode.None), t => t.text == rewardedTime),
+                Is.True, "Đồng hồ trên màn kết quả phải khớp số giây được thưởng.");
+            int coins = game.Coins;
+            Assert.That(coins, Is.EqualTo(game.LastResult.Coins));
+            yield return Click("CHƠI LẠI");
+            Assert.That(game.Mission.ValidData, Is.Zero);
+            game.Step(game.Timer.Remaining);
+            yield return null;
+            yield return null;
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Failed));
+            Assert.That(game.LastResult.Coins, Is.Zero);
+            AssertInsideFrame("Hết giờ");
+            yield return Click("SẢNH CHÍNH");
+            game.LoadProfile(new SaveSystem(saveDirectory));
+            Assert.That(game.Coins, Is.EqualTo(coins));
+            Assert.That(game.BestStars, Is.EqualTo(3));
+            Assert.That(game.LoreCount, Is.EqualTo(packets));
+        }
+
         [UnityTest] public IEnumerator LobbyScreensAreWiredToRealLogic()
         {
             yield return null;
