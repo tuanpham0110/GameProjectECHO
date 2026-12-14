@@ -58,6 +58,8 @@ Menu dùng phím mũi tên, Enter và Esc.
 
   Chi tiết ở mục 6.3 của [IMPLEMENTATION_PLAN.md](Docs/Technical/IMPLEMENTATION_PLAN.md).
 
+Xem [báo cáo rà soát Office ngày 14/12/2026](Docs/Technical/HANDOVER_REVIEW_2026-12-14.md) về kết quả kiểm thử, những điểm khác mockup và các mục còn chờ duyệt.
+
 ## Yêu cầu
 
 - Unity **6000.3.29f1**.
