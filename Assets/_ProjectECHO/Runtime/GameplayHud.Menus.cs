@@ -522,7 +522,8 @@ namespace ProjectEcho
                 Label(rating, Center, new Vector2((i - 1) * 380, -76), new Vector2(380, 52), criteria[i], 19, lit ? cyan : muted, TextAnchor.MiddleCenter);
             }
 
-            StatCard(card, new Vector2(-435, -486), "timer", "THỜI GIAN CÒN LẠI", MissionGuide.Clock(result.Remaining));
+            // Q05: khi chốt điểm chỉ hiển thị số giây trọn vẹn như tiền thưởng. HUD khi chơi vẫn đếm ngược lên giây.
+            StatCard(card, new Vector2(-435, -486), "timer", "THỜI GIAN CÒN LẠI", MissionGuide.Clock(Mathf.Floor(result.Remaining)));
             StatCard(card, new Vector2(0, -486), "layers", "DỮ LIỆU THU THẬP", $"{mission.ValidData}/{mission.RequiredData}");
             StatCard(card, new Vector2(435, -486), "skull", "SỐ LẦN BỊ BẮT", result.Captures.ToString());
 
