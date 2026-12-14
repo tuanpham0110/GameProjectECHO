@@ -340,6 +340,7 @@ namespace ProjectEcho.Tests
             player.Teleport(new Vector3(10, 0, 0), Quaternion.identity);
             game.Step(5);
             Assert.That(game.Mission.RelayProgress, Is.EqualTo(0.25f));
+            Assert.That(level.relay.Available, Is.False, "Không yêu cầu bấm F lần nữa khi đang truyền.");
             Assert.That(game.Mission.Threat, Is.EqualTo(4));
             player.Teleport(level.relay.transform.position, Quaternion.identity);
             game.Step(5);

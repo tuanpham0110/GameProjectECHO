@@ -13,6 +13,10 @@ namespace ProjectEcho
         private MaterialPropertyBlock block;
         private MissionStage stage;
         private bool missionKnown;
+        private float pulseTime;
+
+        // Sau khi bắt đầu, chỉ cần ở trong vùng. Không chiếm phím F của các vật khác gần máy.
+        public override bool Available => !missionKnown || stage is MissionStage.Collect or MissionStage.Relay;
 
         public override string Prompt => !missionKnown ? "Data Relay" : stage switch
         {
@@ -27,6 +31,7 @@ namespace ProjectEcho
 
         public void SetStage(MissionStage value)
         {
+            if (!missionKnown || stage != value) pulseTime = 0;
             missionKnown = true;
             stage = value;
             Apply(1);
@@ -39,7 +44,9 @@ namespace ProjectEcho
 
         private void Update()
         {
-            if (missionKnown && stage == MissionStage.Transmit) Apply(0.45f + 0.55f * Mathf.Abs(Mathf.Sin(Time.time * 3.2f)));
+            if (!missionKnown || stage != MissionStage.Transmit || GameClock.Paused) return;
+            pulseTime += GameClock.Delta;
+            Apply(0.45f + 0.55f * Mathf.Abs(Mathf.Cos(pulseTime * 3.2f)));
         }
 
         private void Apply(float pulse)
