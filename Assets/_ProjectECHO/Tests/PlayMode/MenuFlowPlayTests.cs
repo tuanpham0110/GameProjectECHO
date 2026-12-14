@@ -330,8 +330,16 @@ namespace ProjectEcho.Tests
 
             yield return Click("Đổi Arc");
             AssertInsideFrame("Arc 1");
+            yield return Click("Access Key");
+            Assert.That(HasNode("Art lore_access"), Is.True);
+            AssertInsideFrame("Access Key");
             yield return Click("ARC 3");
             AssertInsideFrame("Arc 3");
+            yield return Click("ARC 5");
+            AssertInsideFrame("Arc 5");
+            Assert.That(Find("VÀO LEVEL").interactable, Is.False);
+            foreach (var text in Object.FindObjectsByType<Text>(FindObjectsSortMode.None))
+                Assert.That(text.text, Does.Not.Contain("mở Arc kế tiếp"));
             yield return Click("BACK");
 
             yield return Click("Cửa hàng");

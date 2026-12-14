@@ -454,6 +454,15 @@ namespace ProjectEcho
                 Image(rect, new Color(0.02f, 0.1f, 0.13f, 1)).raycastTarget = false;
                 var thumb = ArtImage(rect, ArcArt(i), Center, Vector2.zero, size - Vector2.one * 6, arcLocked ? new Color(0.36f, 0.4f, 0.43f, 1) : Color.white, true);
                 if (thumb != null) thumb.uvRect = new Rect(0.04f, 0.05f, 0.92f, 0.9f);
+                else
+                {
+                    // Arc 5 chưa có tranh trong mockup. Dùng ký hiệu khoá cùng bộ icon của sảnh.
+                    var seal = Rect("Arc seal", rect, Center, new Vector2(0, 6), new Vector2(246, 76));
+                    Sprite(Stretched("Grid", seal), UiArt.Grid, new Color(0.1f, 0.75f, 0.86f, 0.18f));
+                    Sprite(Rect("Halo", seal, Center, Vector2.zero, Vector2.one * 74), UiArt.Ring, new Color(0.12f, 0.46f, 0.52f));
+                    Sprite(Rect("Core", seal, Center, Vector2.zero, Vector2.one * 56), UiArt.ThickRing, new Color(0.1f, 0.32f, 0.4f));
+                    Sprite(Rect("Symbol", seal, Center, Vector2.zero, Vector2.one * 32), UiArt.Icon(arcLocked ? "lock" : "hex"), muted);
+                }
                 var frame = Image(Rect("Frame", rect, Center, Vector2.zero, size), Color.white);
                 frame.raycastTarget = true;
                 var button = rect.gameObject.AddComponent<Button>();
@@ -489,8 +498,9 @@ namespace ProjectEcho
             int stars = Campaign.Stars(arc, game.StarsOf);
             string unlock = arcIndex == 0 ? "Arc đầu tiên, luôn mở." : locked ?? $"Đã mở (đạt {Campaign.StarsToAdvance(Campaign.Arcs[arcIndex - 1])} sao ở Arc {arc.number - 1}).";
             Label(body, TopLeft, new Vector2(451, -496), new Vector2(862, 24), unlock, 17, locked != null ? orange : cyan);
-            Label(body, TopLeft, new Vector2(451, -522), new Vector2(862, 24),
-                $"Sao của Arc: {stars}/{Campaign.MaxStars(arc)}  ·  cần {Campaign.StarsToAdvance(arc)} để mở Arc kế tiếp", 17, muted);
+            string progress = $"Sao của Arc: {stars}/{Campaign.MaxStars(arc)}";
+            if (arcIndex < Campaign.Arcs.Length - 1) progress += $"  ·  cần {Campaign.StarsToAdvance(arc)} để mở Arc kế tiếp";
+            Label(body, TopLeft, new Vector2(451, -522), new Vector2(862, 24), progress, 17, muted);
 
             // Khung chi tiết Level đang chọn.
             var node = nodes[arcLevel];
@@ -508,8 +518,8 @@ namespace ProjectEcho
             string about = node.Playable && locked == null
                 ? $"Mô tả ngắn: {Campaign.OfficeSummary}\nThời gian {MissionGuide.Clock(game.level.rules.timeLimit)}  ·  Sao tốt nhất {Stars(node.stars)}"
                 : locked != null ? $"Arc {arc.number} đang khóa: mở Arc bằng sao của Arc trước (xem điều kiện phía trên)."
-                : playable < 0 ? "Arc này chưa có Level nào trong bản demo."
-                : "Level này chưa mở trong bản demo. Chọn Level đang mở trên lộ trình để vào chơi.";
+                : playable < 0 ? "Arc này chưa có màn chơi trong bản Office."
+                : "Bản Office chỉ có màn 03. Chọn Văn phòng AETHER trên lộ trình để vào chơi.";
             var text = Label(detail, TopLeft, new Vector2(431, -104), new Vector2(822, 60), about, 18, canEnter ? muted : orange, TextAnchor.UpperLeft);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             Image(Rect("Line", detail, Top, new Vector2(0, -150), new Vector2(822, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.5f));
@@ -532,7 +542,7 @@ namespace ProjectEcho
             var random = new System.Random(7 + arcIndex);
             for (float x = 10; x < 850; x += 22 + random.Next(0, 26))
             {
-                float w = 16 + random.Next(0, 30), h = 30 + random.Next(0, 110);
+                float w = Mathf.Min(16 + random.Next(0, 30), 860 - x), h = 30 + random.Next(0, 110);
                 var building = Rect("Building", map, new Vector2(0, 0), new Vector2(x + w * 0.5f, h * 0.5f + 2), new Vector2(w, h));
                 Image(building, new Color(cyan.r, cyan.g, cyan.b, 0.07f));
                 Image(Rect("Roof", building, new Vector2(0.5f, 1), Vector2.zero, new Vector2(w, 2)), new Color(cyan.r, cyan.g, cyan.b, 0.3f));
@@ -570,10 +580,12 @@ namespace ProjectEcho
                     arcLevel = index;
                     menuDirty = true;
                 });
-                var tag = Rect("Place", map, Center, points[i] + new Vector2(0, 66), new Vector2(150, 34));
+                // Tên dài nhất ở Arc 5 cần ba dòng. Giữ đáy nhãn cách mép mốc tròn 10 px.
+                float tagHeight = info.name.Length > 32 ? 58 : 48;
+                var tag = Rect("Place", map, Center, points[i] + new Vector2(0, 45 + tagHeight * 0.5f), new Vector2(162, tagHeight));
                 Kit(tag, UiKit.Style.Chip);
                 Sprite(Rect("Pin", tag, new Vector2(0, 0.5f), new Vector2(17, 0), Vector2.one * 18), UiArt.Icon("pin"), here ? cyan : muted);
-                var name = Label(tag, Center, new Vector2(10, 0), new Vector2(118, 32), info.name, 13, here ? ink : muted, TextAnchor.MiddleCenter);
+                var name = Label(tag, Center, new Vector2(10, 0), new Vector2(128, tagHeight - 8), info.name, 13, here ? ink : muted, TextAnchor.MiddleCenter);
                 name.horizontalOverflow = HorizontalWrapMode.Wrap;
                 name.lineSpacing = 0.85f;
                 name.resizeTextForBestFit = true;
@@ -582,7 +594,7 @@ namespace ProjectEcho
                 var level = Rect("Level tag", map, Center, points[i] + new Vector2(0, -54), new Vector2(84, 22));
                 Kit(level, UiKit.Style.Field);
                 Mono(Label(level, Center, Vector2.zero, new Vector2(84, 20), $"LEVEL {i + 1}", 12, here ? cyan : muted, TextAnchor.MiddleCenter, true));
-                Label(map, Center, points[i] + new Vector2(0, -78), new Vector2(150, 24), info.Playable ? Stars(info.stars) : "", 16, gold, TextAnchor.MiddleCenter);
+                Label(map, Center, points[i] + new Vector2(0, -78), new Vector2(150, 24), info.Playable ? Stars(info.stars) : "", 16, info.stars > 0 ? gold : muted, TextAnchor.MiddleCenter);
             }
         }
 
