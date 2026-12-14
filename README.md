@@ -12,7 +12,7 @@ Game kinh dị lén lút góc nhìn thứ ba, làm bằng Unity 6 (URP). Ngườ
 - **Hunter** lên cấp theo số dữ liệu đã lấy: PATROL → SEARCH → HUNT → LOCKDOWN. Mỗi cấp nhanh hơn và có góc nhìn rộng hơn (90° → 150°); tầm nhìn luôn là 8 m. Từ cấp HUNT, Hunter nghe được tiếng động trong 15 m. Bị bắt thì mất 2 gói và đồng hồ vẫn chạy.
 - **Ẩn nấp:** cúi, nằm trong chỗ nấp, núp trong tủ. Đèn pin giúp soi vật phẩm nhưng làm Hunter thấy TAY từ xa hơn.
 - **Đồ đạc:** một số gói dữ liệu nằm trong ngăn kéo, hộp lưu trữ hoặc tủ đồ; phải mở ra mới nhặt được.
-- **Kỹ năng** (chọn 1 trước mỗi màn):
+- **Kỹ năng** (chọn 1 trong số đã mở trước mỗi màn). Hồ sơ mới ở Office có Bứt tốc. Tốc biến và Cảm biến mở từ Arc 2 và Arc 3, chưa thể mở qua tiến trình của bản một màn.
 
   | Kỹ năng | Tác dụng |
   |---|---|

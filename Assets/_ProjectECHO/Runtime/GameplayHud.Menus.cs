@@ -178,7 +178,7 @@ namespace ProjectEcho
             var skills = Rect("Skills", root, Center, new Vector2(-559, 21), new Vector2(660, 602));
             Plate(skills, UiKit.Plate);
             PanelTab(skills, "CHỌN KỸ NĂNG", 324);
-            Label(skills, TopLeft, new Vector2(300, -78), new Vector2(520, 30), "Chọn 1 trong 3 kỹ năng để trang bị cho TAY", 21, ink);
+            Label(skills, TopLeft, new Vector2(300, -78), new Vector2(520, 30), "Chọn một kỹ năng đã mở để trang bị cho TAY", 21, ink);
             // ⓘ mở hộp Thông tin kỹ năng (UI tr. 37–39) cho kỹ năng đang chọn, hoặc Tốc biến nếu chưa chọn.
             var info = Rect("Info", skills, Vector2.one, new Vector2(-42, -78), Vector2.one * 44);
             var infoHit = Image(info, new Color(0, 0, 0, 0));
