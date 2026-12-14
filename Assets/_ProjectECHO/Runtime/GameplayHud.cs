@@ -229,7 +229,7 @@ namespace ProjectEcho
             if (feedback == null) feedback = game.GetComponent<AudioFeedback>();
             float noiseLevel = feedback != null ? feedback.StaticIntensity : 0;
             screenNoise.color = new Color(0.75f, 0.92f, 1, NoiseAlpha(noiseLevel));
-            if (noiseLevel > 0) screenNoise.uvRect = new Rect(Random.value, Random.value, 4, 2.25f);
+            if (noiseLevel > 0) screenNoise.uvRect = new Rect(NextNoise(), NextNoise(), 8, 4.5f);
             bool danger = mission.Threat >= 4;
             dangerEdge.enabled = danger;
             if (danger) dangerEdge.color = new Color(red.r, red.g, red.b, 0.6f + 0.25f * Mathf.Sin(Time.unscaledTime * 4));
@@ -321,6 +321,11 @@ namespace ProjectEcho
             return text;
         }
 
+        // Số khung hình vẽ nhiễu không được thay đổi lượt chọn gói mất hoặc hành vi Hunter.
+        private readonly System.Random visualRandom = new(439);
+        private float NextNoise() => (float)visualRandom.NextDouble();
+        private float NoiseRange(float min, float max) => Mathf.Lerp(min, max, NextNoise());
+
         private void UpdateGlitch(float level)
         {
             bool on = level > 0.3f;
@@ -331,19 +336,19 @@ namespace ProjectEcho
             }
             glitchNext -= Time.unscaledDeltaTime;
             if (glitchNext > 0) return;
-            glitchNext = Random.Range(0.05f, 0.12f);
+            glitchNext = NoiseRange(0.05f, 0.12f);
             foreach (var stripe in glitch)
             {
-                stripe.enabled = Random.value < 0.15f + level * 0.35f;
+                stripe.enabled = NextNoise() < 0.15f + level * 0.35f;
                 if (!stripe.enabled) continue;
                 var rect = stripe.rectTransform;
-                float y = Random.value;
-                float x = Random.Range(0, 0.55f);
+                float y = NextNoise();
+                float x = NoiseRange(0, 0.55f);
                 rect.anchorMin = new Vector2(x, y);
-                rect.anchorMax = new Vector2(Mathf.Min(1, x + Random.Range(0.2f, 0.6f)), y);
-                rect.sizeDelta = new Vector2(0, Random.Range(3f, 14f));
-                stripe.uvRect = new Rect(Random.value, Random.value, Random.Range(2f, 6f), 0.05f);
-                stripe.color = Random.value < 0.5f ? new Color(0.3f, 1, 1, 0.25f * level) : new Color(1, 0.2f, 0.5f, 0.2f * level);
+                rect.anchorMax = new Vector2(Mathf.Min(1, x + NoiseRange(0.2f, 0.6f)), y);
+                rect.sizeDelta = new Vector2(0, NoiseRange(3f, 14f));
+                stripe.uvRect = new Rect(NextNoise(), NextNoise(), NoiseRange(2f, 6f), 0.05f);
+                stripe.color = NextNoise() < 0.5f ? new Color(0.3f, 1, 1, 0.25f * level) : new Color(1, 0.2f, 0.5f, 0.2f * level);
             }
         }
 
@@ -955,16 +960,17 @@ namespace ProjectEcho
         /// Độ đậm lớp nhiễu hình khi Hunter tới gần. GDD chỉ yêu cầu nhiễu âm thanh; lớp hình giữ nhẹ (tối đa 0.16) để vẫn đọc được
         /// địa hình khi đang bị đuổi (review: 0.3 cộng sọc glitch che gần hết khung hình khi Hunter cách khoảng 4.5 m).
         /// </summary>
-        public static float NoiseAlpha(float staticIntensity) => 0.16f * Mathf.Clamp01(staticIntensity);
+        public static float NoiseAlpha(float staticIntensity) => 0.16f * Mathf.Pow(Mathf.Clamp01(staticIntensity), 2);
 
         private static Texture2D NoiseTexture()
         {
-            var texture = new Texture2D(128, 128, TextureFormat.RGBA32, false) { name = "Screen noise (placeholder)", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
+            var random = new System.Random(6905);
+            var texture = new Texture2D(128, 128, TextureFormat.RGBA32, false) { name = "Hunter interference", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
             var pixels = new Color32[128 * 128];
             for (int i = 0; i < pixels.Length; i++)
             {
-                byte value = (byte)Random.Range(0, 256);
-                pixels[i] = new Color32(value, value, value, (byte)Random.Range(60, 256));
+                byte value = (byte)random.Next(0, 256);
+                pixels[i] = new Color32(value, value, value, (byte)random.Next(60, 256));
             }
             texture.SetPixels32(pixels);
             texture.Apply();

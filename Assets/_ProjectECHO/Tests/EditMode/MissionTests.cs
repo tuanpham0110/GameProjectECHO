@@ -266,6 +266,7 @@ namespace ProjectEcho.Tests
             Assert.That(HunterFeedback.Static(0.9f), Is.GreaterThan(HunterFeedback.Static(0.5f)));
             Assert.That(HunterFeedback.Static(1), Is.EqualTo(1));
             Assert.That(GameplayHud.NoiseAlpha(1), Is.EqualTo(0.16f).Within(0.0001f), "Nhiễu hình tối đa vẫn để lộ địa hình.");
+            Assert.That(GameplayHud.NoiseAlpha(0.5f), Is.LessThan(0.06f), "Hunter còn xa thì giữ rõ lối đi.");
             Assert.That(GameplayHud.NoiseAlpha(0), Is.Zero);
         }
 
