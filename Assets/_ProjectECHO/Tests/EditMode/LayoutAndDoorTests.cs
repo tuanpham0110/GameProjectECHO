@@ -87,6 +87,27 @@ namespace ProjectEcho.Tests
                 Is.EqualTo(MaterialGlobalIlluminationFlags.None));
         }
 
+        [Test] public void OnlyMissionPickupsUseTheVioletAndAmberPalette()
+        {
+            GameObject Prefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{OfficeLevelTools.Root}/Prefabs/{name}.prefab");
+            var data = Prefab("Mission Data").GetComponent<DataPickup>();
+            Assert.That(data.models.Length, Is.EqualTo(Enum.GetValues(typeof(MissionDataType)).Length));
+            foreach (var model in data.models)
+            {
+                var body = model.transform.Find("Body").GetComponent<MeshRenderer>().sharedMaterial;
+                Assert.That(body.name, Is.EqualTo("Data violet"));
+                var color = body.GetColor("_BaseColor");
+                Assert.That(color.b > color.r && color.r > color.g, Is.True);
+                var trim = model.transform.Find(model.name == "ResearchFile" ? "Glow" : "Trim");
+                var accent = trim.GetComponent<MeshRenderer>().sharedMaterial;
+                Assert.That(accent.name, Is.EqualTo("Data amber"));
+                Assert.That(accent.IsKeywordEnabled("_EMISSION"), Is.True);
+            }
+            foreach (string name in new[] { "Data Relay", "Exit Gate", "EMP Mine Pickup", "Stun Grenade Pickup" })
+                foreach (var renderer in Prefab(name).GetComponentsInChildren<MeshRenderer>(true))
+                    Assert.That(new[] { "Data violet", "Data amber" }, Does.Not.Contain(renderer.sharedMaterial.name), name);
+        }
+
         [Test] public void OfficeQuarantinesOnlyTheTwoOutlyingMeshesAndTheirProxies()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath);

@@ -11,7 +11,7 @@ namespace ProjectEcho.Editor
     /// <summary>
     /// Hình dáng các đối tượng gameplay của Office (review map 2026-12-10, M03): gói dữ liệu, vật phẩm hỗ trợ, Data Relay và cổng
     /// thoát. Thay khối hộp/trụ tạm bằng mesh nhiều cạnh vát góc cùng phong cách icon HUD (UI Resources/item_*.png, card_*.png):
-    /// thân kim loại xám xanh đậm, dải phát sáng cyan, điểm nhấn magenta. Giữ nguyên kích thước tương tác, collider và
+    /// riêng gói dữ liệu dùng tím và cam theo GDD, đạo cụ khác dùng thân kim loại xám xanh đậm, dải phát sáng cyan, điểm nhấn magenta. Giữ nguyên kích thước tương tác, collider và
     /// các tham chiếu gameplay (màn hình Relay, tấm chắn và đèn mở của cổng).
     /// </summary>
     internal static class OfficeProps
@@ -28,7 +28,7 @@ namespace ProjectEcho.Editor
         /// <summary>Dựng lại phần hình của các prefab đã có (prefab chưa có thì OfficeSceneFactory tạo mới bằng các hàm Build bên dưới).</summary>
         internal static void UpgradePrefabs()
         {
-            Upgrade("Mission Data", BuildData, "Data v4");
+            Upgrade("Mission Data", BuildData, "Data v5");
             Upgrade("EMP Mine Pickup", root => BuildSupport(root, SupportItem.Emp));
             Upgrade("Stun Grenade Pickup", root => BuildSupport(root, SupportItem.Stun));
             Upgrade("Data Relay", root => BuildRelay(root));
@@ -71,13 +71,13 @@ namespace ProjectEcho.Editor
         // ───────────────────────────── Gói dữ liệu ─────────────────────────────
 
         /// <summary>
-        /// Thẻ dữ liệu 0,40 × 0,12 × 0,28 m (vừa ngăn kéo 0,52 m): thân vát góc, mặt kính, dải cyan và mấu magenta; vòng hologram
+        /// Thẻ dữ liệu 0,40 × 0,12 × 0,28 m (vừa ngăn kéo 0,52 m): thân tím vát góc, mặt kính và viền cam; vòng hologram
         /// mảnh phía trên và cột sáng mờ dần lên trên (thay cột trụ đặc) để thấy từ xa sau bàn ghế, không đổ bóng.
         /// </summary>
         internal static void BuildData(Transform root)
         {
             var look = Reset(root);
-            look.name = "Data v4";
+            look.name = "Data v5";
             var models = new GameObject[Enum.GetValues(typeof(MissionDataType)).Length];
             foreach (MissionDataType type in Enum.GetValues(typeof(MissionDataType)))
             {
@@ -94,12 +94,16 @@ namespace ProjectEcho.Editor
             Beam(look, "Beacon", 0.26f, 1.9f, 0.1f, "Data", new Color(0.25f, 1f, 0.95f, 1));
         }
 
+        // GDD 4.4.2, tr. 48. Tách khỏi vật liệu của Relay, cổng thoát và vật phẩm hỗ trợ.
+        private static Material DataBody() => Lit("Data violet", new Color(0.32f, 0.22f, 0.52f), 0.35f, 0.58f);
+        private static Material DataAccent() => Lit("Data amber", new Color(1, 0.36f, 0.08f), 0, 0.6f, new Color(1.4f, 0.24f, 0.025f));
+
         private static void BuildFile(Transform look)
         {
             var body = new MeshBuild();
             body.Bevel(Chamfered(0.40f, 0.28f, 0.05f), -0.06f, 0.12f, 0.016f);
             body.Bevel(Chamfered(0.12f, 0.05f, 0.012f), -0.03f, 0.05f, 0.008f, Matrix4x4.Translate(new Vector3(0.21f, 0, 0)));
-            Part(look, "Body", body, "Data", Lit("Prop gunmetal", new Color(0.13f, 0.16f, 0.2f), 0.75f, 0.58f));
+            Part(look, "Body", body, "Data", DataBody());
             var glass = new MeshBuild();
             glass.Bevel(Chamfered(0.27f, 0.17f, 0.03f), 0.058f, 0.012f, 0.004f, Matrix4x4.Translate(new Vector3(-0.02f, 0, 0)));
             Part(look, "Glass", glass, "Data", Lit("Prop dark glass", new Color(0.02f, 0.05f, 0.07f), 0.1f, 0.92f));
@@ -107,10 +111,10 @@ namespace ProjectEcho.Editor
             strip.Bevel(Chamfered(0.30f, 0.022f, 0.008f), 0.05f, 0.016f, 0.004f, Matrix4x4.Translate(new Vector3(-0.02f, 0, 0.115f)));
             strip.Bevel(Chamfered(0.30f, 0.022f, 0.008f), 0.05f, 0.016f, 0.004f, Matrix4x4.Translate(new Vector3(-0.02f, 0, -0.115f)));
             strip.Bevel(Chamfered(0.012f, 0.2f, 0.004f), -0.02f, 0.04f, 0.003f, Matrix4x4.Translate(new Vector3(0.201f, 0, 0)));
-            Part(look, "Glow", strip, "Data", Lit("Prop cyan glow", new Color(0.1f, 0.85f, 0.92f), 0, 0.6f, new Color(0.1f, 1.6f, 1.6f)));
+            Part(look, "Glow", strip, "Data", DataAccent());
             var tab = new MeshBuild();
             tab.Bevel(Chamfered(0.05f, 0.03f, 0.008f), 0.05f, 0.018f, 0.004f, Matrix4x4.Translate(new Vector3(-0.155f, 0, 0.115f)));
-            Part(look, "Tab", tab, "Data", Lit("Prop magenta glow", new Color(0.85f, 0.05f, 0.55f), 0, 0.6f, new Color(1.5f, 0.05f, 0.9f)));
+            Part(look, "Tab", tab, "Data", DataAccent());
         }
 
         // GDD tr. 48. Đáy ở y = -0,06 m, vừa ngăn kéo. Các nhóm dùng chung vòng hologram và cột sáng.
@@ -173,9 +177,9 @@ namespace ProjectEcho.Editor
                 }
             }
             string group = "Data " + type;
-            Part(parent, "Body", shell, group, Lit("Prop gunmetal", new Color(0.13f, 0.16f, 0.2f), 0.75f, 0.58f));
-            Part(parent, "Core", signal, group, Lit("Data amber", new Color(1, 0.36f, 0.08f), 0, 0.6f, new Color(1.4f, 0.24f, 0.025f)));
-            Part(parent, "Trim", trim, group, Lit("Prop cyan glow", new Color(0.1f, 0.85f, 0.92f), 0, 0.6f, new Color(0.1f, 1.6f, 1.6f)));
+            Part(parent, "Body", shell, group, DataBody());
+            Part(parent, "Core", signal, group, DataAccent());
+            Part(parent, "Trim", trim, group, DataAccent());
         }
 
         // ───────────────────────────── Vật phẩm hỗ trợ ─────────────────────────────
