@@ -128,9 +128,25 @@ namespace ProjectEcho.Tests
         [Test] public void DisplayAndGraphicsDefaultsMatchSettingsMockups()
         {
             var defaults = GameSettings.Defaults;
-            Assert.That(defaults.mode, Is.EqualTo(FullScreenMode.ExclusiveFullScreen));
+            Assert.That(defaults.mode, Is.EqualTo(GameSettings.DisplayMode.Fullscreen));
             Assert.That(GameSettings.ModeName(defaults.mode), Is.EqualTo("TOÀN MÀN HÌNH"));
             Assert.That(GameSettings.AntialiasingNames[defaults.antialiasing], Is.EqualTo("NONE"));
+        }
+
+        [Test] public void HalfScreenUsesTheDisplayAndPreservesLegacyScreenModes()
+        {
+            var v = GameSettings.Defaults;
+            v.width = 1280;
+            v.height = 720;
+            var display = new Vector2Int(1920, 1080);
+            v.mode = GameSettings.DisplayMode.HalfScreen;
+            Assert.That(GameSettings.ResolveDisplay(v, display), Is.EqualTo((FullScreenMode.Windowed, 960, 540)));
+            foreach (var mode in new[] { FullScreenMode.Windowed, FullScreenMode.ExclusiveFullScreen, FullScreenMode.FullScreenWindow })
+            {
+                v.mode = (GameSettings.DisplayMode)(int)mode;
+                Assert.That(GameSettings.Modes, Does.Contain(v.mode));
+                Assert.That(GameSettings.ResolveDisplay(v, display), Is.EqualTo((mode, 1280, 720)));
+            }
         }
 
         [Test] public void ResetSectionRestoresOnlyTheFieldsOfThatTab()
@@ -139,7 +155,7 @@ namespace ProjectEcho.Tests
             var changed = new GameSettings.Values
             {
                 sensitivity = 1.7f, brightness = 0.6f, uiScale = d.uiScale == GameSettings.UiScales.Length - 1 ? 0 : GameSettings.UiScales.Length - 1,
-                mode = d.mode == FullScreenMode.Windowed ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed,
+                mode = d.mode == GameSettings.DisplayMode.Windowed ? GameSettings.DisplayMode.Fullscreen : GameSettings.DisplayMode.Windowed,
                 width = d.width + 1, height = d.height + 1,
                 master = 0.1f, music = 0.2f, effects = 0.3f, voice = 0.4f, mute = !d.mute,
                 quality = d.quality + 1, textures = d.textures + 1, shadows = d.shadows + 1, antialiasing = d.antialiasing + 1, motionBlur = !d.motionBlur

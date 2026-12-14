@@ -641,16 +641,28 @@ namespace ProjectEcho
                 Mono(Label(panel, TopLeft, new Vector2(243, rows[i]), new Vector2(400, 40), names[i], 24, ink));
                 Separator(panel, rows[i] - 56, 43, 1137);
             }
+            Button resolution = null;
+            void RefreshResolution()
+            {
+                var target = GameSettings.ResolveDisplay(pending, GameSettings.DisplaySize);
+                resolution.interactable = pending.mode != GameSettings.DisplayMode.HalfScreen;
+                resolution.GetComponentInChildren<Text>().text = $"{target.width} × {target.height}";
+            }
             var modes = System.Array.ConvertAll(GameSettings.Modes, GameSettings.ModeName);
             AddDropdown(panel, new Vector2(875, rows[0]), "Chế độ màn hình", modes, () => System.Array.IndexOf(GameSettings.Modes, pending.mode),
-                i => pending.mode = GameSettings.Modes[i]);
+                i =>
+                {
+                    pending.mode = GameSettings.Modes[i];
+                    RefreshResolution();
+                });
             var sizes = GameSettings.Resolutions(new Vector2Int(pending.width, pending.height));
-            AddDropdown(panel, new Vector2(875, rows[1]), "Độ phân giải", sizes.ConvertAll(size => $"{size.x} × {size.y}").ToArray(),
+            resolution = AddDropdown(panel, new Vector2(875, rows[1]), "Độ phân giải", sizes.ConvertAll(size => $"{size.x} × {size.y}").ToArray(),
                 () => sizes.IndexOf(new Vector2Int(pending.width, pending.height)), i =>
                 {
                     pending.width = sizes[i].x;
                     pending.height = sizes[i].y;
                 });
+            RefreshResolution();
             var value = Mono(Label(panel, TopLeft, new Vector2(1047, rows[2]), new Vector2(90, 36), Percent(pending.brightness), 22, ink));
             AddSlider(panel, new Vector2(670, rows[2]), 616, 0, 1, pending.brightness, v =>
             {

@@ -303,6 +303,27 @@ namespace ProjectEcho.Tests
 
         private static readonly FieldInfo PendingField = typeof(GameplayHud).GetField("pending", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        [UnityTest] public IEnumerator HalfScreenShowsItsSizeWithoutLosingTheSelectedResolution()
+        {
+            var hud = Object.FindFirstObjectByType<GameplayHud>();
+            yield return Click("Cài đặt");
+            yield return Click("HIỂN THỊ");
+            yield return Click("KHÔI PHỤC MẶC ĐỊNH");
+            var resolution = Find("Độ phân giải");
+            var original = resolution.GetComponentInChildren<Text>().text;
+            yield return Click("Chế độ màn hình");
+            yield return Click("NỬA MÀN HÌNH");
+            var half = (GameSettings.Values)PendingField.GetValue(hud);
+            Assert.That(half.mode, Is.EqualTo(GameSettings.DisplayMode.HalfScreen));
+            var target = GameSettings.ResolveDisplay(half, GameSettings.DisplaySize);
+            Assert.That(resolution.interactable, Is.False);
+            Assert.That(resolution.GetComponentInChildren<Text>().text, Is.EqualTo($"{target.width} × {target.height}"));
+            yield return Click("Chế độ màn hình");
+            yield return Click("CỬA SỔ VIỀN");
+            Assert.That(resolution.interactable, Is.True);
+            Assert.That(resolution.GetComponentInChildren<Text>().text, Is.EqualTo(original));
+        }
+
         [UnityTest] public IEnumerator SettingsResetOnlyRestoresTheOpenTab()
         {
             var hud = Object.FindFirstObjectByType<GameplayHud>();
@@ -315,7 +336,7 @@ namespace ProjectEcho.Tests
             changed.sensitivity = 1.7f;
             changed.uiScale = d.uiScale == GameSettings.UiScales.Length - 1 ? 0 : GameSettings.UiScales.Length - 1;
             changed.brightness = 0.6f;
-            changed.mode = d.mode == FullScreenMode.Windowed ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed;
+            changed.mode = d.mode == GameSettings.DisplayMode.Windowed ? GameSettings.DisplayMode.Fullscreen : GameSettings.DisplayMode.Windowed;
             changed.quality = d.quality == 0 ? 1 : 0;
             changed.motionBlur = !d.motionBlur;
             PendingField.SetValue(hud, changed);

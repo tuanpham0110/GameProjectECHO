@@ -19,8 +19,17 @@ namespace ProjectEcho
         public static readonly float[] UiScales = { 1f, 0.8f, 0.6f, 0.5f };
         /// <summary>Các mức của bản cũ (lưu theo chỉ số ở khóa "echo.uiScale"), chỉ để đọc lại tùy chọn đã lưu.</summary>
         private static readonly float[] LegacyUiScales = { 0.8f, 0.9f, 1f, 1.1f, 1.2f };
-        /// <summary>Chế độ màn hình theo thứ tự mockup (UI Design Full tr. 32): Toàn màn hình, Cửa sổ viền, Cửa sổ không viền.</summary>
-        public static readonly FullScreenMode[] Modes = { FullScreenMode.ExclusiveFullScreen, FullScreenMode.Windowed, FullScreenMode.FullScreenWindow };
+        // Giữ các mã echo.screenMode đã lưu. Nửa màn hình dùng cửa sổ có kích thước tính theo màn hình hiện tại.
+        public enum DisplayMode
+        {
+            Fullscreen = (int)FullScreenMode.ExclusiveFullScreen,
+            Borderless = (int)FullScreenMode.FullScreenWindow,
+            Windowed = (int)FullScreenMode.Windowed,
+            HalfScreen = 4
+        }
+
+        public static readonly DisplayMode[] Modes =
+            { DisplayMode.Fullscreen, DisplayMode.HalfScreen, DisplayMode.Windowed, DisplayMode.Borderless };
         /// <summary>
         /// Mức chung cho Chất lượng tổng thể / bề mặt / bóng đổ theo mockup (UI Design Full tr. 53): 0 Cao, 1 Trung bình, 2 Thấp.
         /// </summary>
@@ -39,7 +48,7 @@ namespace ProjectEcho
             public float brightness;
             /// <summary>Chỉ số trong <see cref="UiScales"/>.</summary>
             public int uiScale;
-            public FullScreenMode mode;
+            public DisplayMode mode;
             public int width;
             public int height;
             // Âm thanh (0..1).
@@ -121,7 +130,7 @@ namespace ProjectEcho
 
         public static Values Defaults => new()
         {
-            sensitivity = 1, brightness = 1, uiScale = Array.IndexOf(UiScales, 1f), mode = FullScreenMode.ExclusiveFullScreen,
+            sensitivity = 1, brightness = 1, uiScale = Array.IndexOf(UiScales, 1f), mode = DisplayMode.Fullscreen,
             width = Screen.currentResolution.width, height = Screen.currentResolution.height,
             master = 0.8f, music = 0.5f, effects = 0.7f, voice = 0.9f, mute = false,
             quality = 0, textures = 0, shadows = 0, antialiasing = 0, motionBlur = false
@@ -137,7 +146,7 @@ namespace ProjectEcho
                 sensitivity = PlayerPrefs.GetFloat("echo.sensitivity", d.sensitivity),
                 brightness = PlayerPrefs.GetFloat("echo.brightness", d.brightness),
                 uiScale = StoredUiScale(d.uiScale),
-                mode = (FullScreenMode)PlayerPrefs.GetInt("echo.screenMode", (int)d.mode),
+                mode = (DisplayMode)PlayerPrefs.GetInt("echo.screenMode", (int)d.mode),
                 width = PlayerPrefs.GetInt("echo.width", Screen.width),
                 height = PlayerPrefs.GetInt("echo.height", Screen.height),
                 master = PlayerPrefs.GetFloat("echo.master", d.master),
@@ -271,11 +280,22 @@ namespace ProjectEcho
             return index >= 0 ? index : name == "Mobile" ? 0 : Mathf.Max(0, QualitySettings.names.Length - 1);
         }
 
+        internal static Vector2Int DisplaySize => new(Screen.currentResolution.width, Screen.currentResolution.height);
+
+        // Không ghi đè độ phân giải người chơi đã chọn khi chuyển sang Nửa màn hình.
+        internal static (FullScreenMode mode, int width, int height) ResolveDisplay(Values values, Vector2Int display)
+        {
+            if (values.mode == DisplayMode.HalfScreen)
+                return (FullScreenMode.Windowed, Mathf.Max(1, display.x / 2), Mathf.Max(1, display.y / 2));
+            return ((FullScreenMode)values.mode, values.width, values.height);
+        }
+
         private static void ApplyScreen(Values values)
         {
 #if !UNITY_EDITOR
-            if (Screen.fullScreenMode != values.mode || Screen.width != values.width || Screen.height != values.height)
-                Screen.SetResolution(values.width, values.height, values.mode);
+            var target = ResolveDisplay(values, DisplaySize);
+            if (Screen.fullScreenMode != target.mode || Screen.width != target.width || Screen.height != target.height)
+                Screen.SetResolution(target.width, target.height, target.mode);
 #endif
         }
 
@@ -284,7 +304,7 @@ namespace ProjectEcho
             v.sensitivity = Mathf.Clamp(v.sensitivity, MinSensitivity, MaxSensitivity);
             v.brightness = Mathf.Clamp01(v.brightness);
             v.uiScale = Mathf.Clamp(v.uiScale, 0, UiScales.Length - 1);
-            if (Array.IndexOf(Modes, v.mode) < 0) v.mode = FullScreenMode.ExclusiveFullScreen;
+            if (Array.IndexOf(Modes, v.mode) < 0) v.mode = DisplayMode.Fullscreen;
             v.master = Mathf.Clamp01(v.master);
             v.music = Mathf.Clamp01(v.music);
             v.effects = Mathf.Clamp01(v.effects);
@@ -315,10 +335,11 @@ namespace ProjectEcho
             return list;
         }
 
-        public static string ModeName(FullScreenMode mode) => mode switch
+        public static string ModeName(DisplayMode mode) => mode switch
         {
-            FullScreenMode.ExclusiveFullScreen => "TOÀN MÀN HÌNH",
-            FullScreenMode.Windowed => "CỬA SỔ VIỀN",
+            DisplayMode.Fullscreen => "TOÀN MÀN HÌNH",
+            DisplayMode.HalfScreen => "NỬA MÀN HÌNH",
+            DisplayMode.Windowed => "CỬA SỔ VIỀN",
             _ => "CỬA SỔ KHÔNG VIỀN"
         };
     }
