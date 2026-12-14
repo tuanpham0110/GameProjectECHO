@@ -41,7 +41,7 @@ namespace ProjectEcho.Editor
             layout.boundaryHeight = 4.7f;
             layout.minColliderSize = 0.3f;
             layout.maxColliderBottom = 2.3f;
-            layout.collisionExclusions = new[] { "light pipe", "Neon", "LED", "spill", "luminous", "Glow", "VentStripe",
+            layout.collisionExclusions = new[] { "light pipe", "Neon", "LED", "luminous", "Glow", "VentStripe",
                 // Lá chậu cây cạnh cửa phụ phòng họp chặn TAY ở (-3,3; 0,2) dù NavMesh coi là đi được (playtest 2026-11-22).
                 "faceted leaf", "Plant stem" };
 
