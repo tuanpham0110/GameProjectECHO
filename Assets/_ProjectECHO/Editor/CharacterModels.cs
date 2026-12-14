@@ -72,11 +72,11 @@ namespace ProjectEcho.Editor
         internal readonly struct ClipSpec
         {
             public readonly string file, name, take;
-            public readonly int first, last;
+            public readonly float first, last;
             public readonly bool loop, bakeY, feet;
             public readonly float lift;
 
-            public ClipSpec(string file, string name, string take, int first, int last, bool loop, bool bakeY = true, bool feet = false,
+            public ClipSpec(string file, string name, string take, float first, float last, bool loop, bool bakeY = true, bool feet = false,
                 float lift = 0)
             {
                 this.file = file;
@@ -129,8 +129,10 @@ namespace ProjectEcho.Editor
             new("Hunter_Locomotion", IdleClip, "hunter - idle", -1, -1, true),
             new("Hunter_Locomotion", WalkClip, "walk - 2", -1, -1, true),
             new("Hunter_Locomotion", RunClip, "run - 2", -1, -1, true),
-            new("Hunter_Actions", "ProwlIdle", "di chuyen cui | cui", -1, -1, true),
-            new("Hunter_Actions", "Prowl", "san moi", -1, -1, true),
+            // "Cúi" là chuyển động từ đứng sang cúi. Chỉ giữ cuối tư thế, đi rình dùng một chu kỳ bước khép kín.
+            // Unity bỏ tư thế cuối nếu first == last. Giữ 0,05 khung cuối và kéo dài thành 2 s trong blend tree.
+            new("Hunter_Actions", "ProwlIdle", "di chuyen cui | cui", 13.95f, 14, true),
+            new("Hunter_Actions", "Prowl", "di chuyen cui | di chuyen", 31, 67, true),
             new("Hunter_Actions", "LookLow", "cui tim 2", -1, -1, true),
             new("Hunter_Actions", "Expose", "hit duoi ban", -1, -1, false),
             new("Hunter_Actions", "Smash", "hit duoi ban", -1, -1, true),
@@ -357,7 +359,8 @@ namespace ProjectEcho.Editor
                 if (Get("Prowl") != null)
                 {
                     var prowl = State(machine, HunterAvatar.Prowl, null);
-                    Tree(controller, prowl, "Move", new ChildMotion { motion = Get("ProwlIdle") ?? idle, threshold = 0, timeScale = 1 },
+                    var resting = Get("ProwlIdle");
+                    Tree(controller, prowl, "Move", new ChildMotion { motion = resting ?? idle, threshold = 0, timeScale = resting != null ? resting.length / 2 : 1 },
                         new ChildMotion { motion = Get("Prowl"), threshold = 1, timeScale = 1 });
                     prowl.speedParameter = "Cadence";
                     prowl.speedParameterActive = true;

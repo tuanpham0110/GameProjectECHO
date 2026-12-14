@@ -87,6 +87,42 @@ namespace ProjectEcho.Tests
                 Is.EqualTo(MaterialGlobalIlluminationFlags.None));
         }
 
+        [Test] public void HunterProwlKeepsTheCrouchedPoseAcrossTheLoop()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/Hunter.prefab");
+            var hunter = Object.Instantiate(prefab);
+            try
+            {
+                var avatar = hunter.GetComponentInChildren<HunterAvatar>();
+                var animator = avatar.animator;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+                animator.SetFloat(HunterAvatar.CadenceId, 1);
+                var bones = animator.GetComponentsInChildren<Transform>();
+                var spine = bones.First(t => t.name == "spine");
+                animator.Play(HunterAvatar.Locomotion, 0, 0);
+                animator.Update(0);
+                float standing = spine.position.y;
+                foreach (float move in new[] { 0f, 0.5f, 1f })
+                {
+                    animator.SetFloat(HunterAvatar.MoveId, move);
+                    animator.Play(HunterAvatar.Prowl, 0, 0);
+                    animator.Update(0);
+                    Assert.That(spine.position.y, Is.LessThan(standing - 0.1f));
+                    var first = bones.Select(t => t.position).ToArray();
+                    animator.Play(HunterAvatar.Prowl, 0, 0.9999f);
+                    animator.Update(0);
+                    float gap = bones.Select((t, i) => Vector3.Distance(first[i], t.position)).Max();
+                    Assert.That(gap, Is.LessThan(0.01f), $"Move = {move}");
+                }
+                var walk = animator.runtimeAnimatorController.animationClips.Single(c => c.name == HunterAvatar.Prowl);
+                float measured = CharacterModels.FootSpeed(AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.HunterModelPath),
+                    walk, animator.transform.localScale.x);
+                Assert.That(avatar.prowlClipSpeed, Is.EqualTo(measured).Within(0.01f));
+            }
+            finally { Object.DestroyImmediate(hunter); }
+        }
+
         [Test] public void CharacterPrefabsUseTheAuthoredFbxAndHunterAnimation()
         {
             var tayModel = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayRigPath);

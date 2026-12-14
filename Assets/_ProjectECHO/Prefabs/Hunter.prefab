@@ -119,7 +119,7 @@ MonoBehaviour:
   animator: {fileID: 1917995937524308453}
   clipSpeed: 0.4877155
   runClipSpeed: 1.6911222
-  prowlClipSpeed: 0.57532954
+  prowlClipSpeed: 0.65692955
   moveThreshold: 0.35
   cadenceRange: {x: 0.75, y: 3.2}
   chaseLean: 9

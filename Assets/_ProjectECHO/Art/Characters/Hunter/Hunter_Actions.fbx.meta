@@ -35,7 +35,7 @@ ModelImporter:
       name: ProwlIdle
       takeName: "metarig|Hunter  Di chuy\u1EC3n c\xFAi | C\xFAi "
       internalID: 6708091613840456874
-      firstFrame: 0
+      firstFrame: 13.95
       lastFrame: 14
       wrapMode: 0
       orientationOffsetY: 0
@@ -62,10 +62,10 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Prowl
-      takeName: "metarig|Crouch Walk - S\u0103n m\u1ED3i"
-      internalID: 4823993687102961229
-      firstFrame: 0
-      lastFrame: 50
+      takeName: "metarig|Hunter  Di chuy\u1EC3n c\xFAi | Di chuy\u1EC3n"
+      internalID: -8252563216394555305
+      firstFrame: 31
+      lastFrame: 67
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
