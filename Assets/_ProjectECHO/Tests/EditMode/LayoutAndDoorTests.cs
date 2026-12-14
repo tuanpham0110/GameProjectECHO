@@ -70,9 +70,9 @@ namespace ProjectEcho.Tests
             }
         }
 
-        [TestCase("Data cartridge")] [TestCase("Data signal")] [TestCase("Relay screen")]
-        [TestCase("Hunter visor")] [TestCase("Open gate")] [TestCase("Locked gate")]
-        [TestCase("Sensor")] [TestCase("Emp pickup")] [TestCase("Stun pickup")]
+        [TestCase("Props/Data amber")] [TestCase("Props/Prop cyan glow")] [TestCase("Props/Prop relay screen")]
+        [TestCase("Props/Prop green glow")] [TestCase("Props/Prop energy cell")] [TestCase("Props/Prop magenta glow")]
+        [TestCase("Hunter visor")] [TestCase("Locked gate")] [TestCase("Sensor")]
         [TestCase("Hide marker")] [TestCase("Floor marking")]
         public void GeneratedSignalMaterialsKeepEmissionEnabled(string name)
         {
