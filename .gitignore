@@ -9,15 +9,18 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 
-# Bản build / backup thủ công của dự án
+# Các gói bàn giao, bản sao lưu và kết quả kiểm tra chỉ lưu trên máy.
+/*.zip
 /[Bb]ackups/
+/[Rr]eports/
+/[Ss]creenshots/
 
 # Tài liệu PDF (không đẩy lên GitHub)
 *.pdf
 *.pdf.meta
 
-# FBX bàn giao từ thiết kế đã có bản dùng trong Assets/_ProjectECHO/Art.
-/Docs/Design/**/*.fbx
+# Giữ bản gốc của nhóm thiết kế ở máy cá nhân. Unity dùng tài nguyên trong Assets.
+/Docs/Design/
 
 # Asset Store tools
 /[Aa]ssets/AssetStoreTools*
