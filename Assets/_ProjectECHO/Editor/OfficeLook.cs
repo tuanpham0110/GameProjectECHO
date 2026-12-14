@@ -19,7 +19,7 @@ namespace ProjectEcho.Editor
     /// </summary>
     internal sealed class OfficeMapImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
 
         private bool IsOffice => assetPath == OfficeLook.ModelPath;
 
@@ -77,10 +77,30 @@ namespace ProjectEcho.Editor
             return Kind.Keep;
         }
 
+        // Chỉ khôi phục các dải sáng đã biết bị mất emission khi xuất FBX. Giữ nguyên cả các bản có màu phát
+        // khác với tên vật liệu (ví dụ Pink luminous.004 phát cyan), ảnh màn hình và màu nền do artist đặt.
+        private static void RestoreEmission(Material material)
+        {
+            if (!material.HasProperty("_EmissionColor") || material.IsKeywordEnabled("_EMISSION") ||
+                material.GetColor("_EmissionColor").maxColorComponent > 0 || material.GetTexture("_BaseMap") != null) return;
+            string name = System.Text.RegularExpressions.Regex.Replace(material.name, @"\.\d{3}$", "");
+            Color glow = name switch
+            {
+                "NeonPink" or "ScrPinkLines" => new Color(1.8f, 0.02f, 0.8f),
+                "NeonCyan" or "ScrCyanLines" => new Color(0.02f, 1.2f, 1.8f),
+                "Pink luminous" or "Cyan luminous" or "Blue laptop luminous" or "Exit sign" => material.GetColor("_BaseColor") * 1.5f,
+                _ => Color.black
+            };
+            if (glow.maxColorComponent <= 0) return;
+            material.SetColor("_EmissionColor", glow);
+            material.EnableKeyword("_EMISSION");
+        }
+
         /// <summary>Độ kim loại / độ bóng theo loại; màu gốc giữ nguyên (chỉ sàn được nâng nhẹ để phân biệt với chân tường tối).</summary>
         internal static void Tune(Material material)
         {
             if (!material.HasProperty("_Smoothness")) return;
+            RestoreEmission(material);
             var kind = Classify(material);
             void Set(float metallic, float smoothness)
             {

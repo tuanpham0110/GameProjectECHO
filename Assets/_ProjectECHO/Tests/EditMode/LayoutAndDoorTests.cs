@@ -87,6 +87,22 @@ namespace ProjectEcho.Tests
                 Is.EqualTo(MaterialGlobalIlluminationFlags.None));
         }
 
+        [Test] public void OfficeSignsAndNeonKeepTheirEmissionAfterImport()
+        {
+            var materials = AssetDatabase.LoadAllAssetsAtPath(OfficeLook.ModelPath).OfType<Material>().ToDictionary(m => m.name);
+            foreach (string name in new[] { "NeonPink.007", "NeonCyan", "ScrPinkLines", "ScrCyanLines.002",
+                         "Exit sign.002", "Pink luminous", "Cyan luminous", "Blue laptop luminous" })
+            {
+                var material = materials[name];
+                Assert.That(material.IsKeywordEnabled("_EMISSION"), Is.True, name);
+                Assert.That(material.GetColor("_EmissionColor").maxColorComponent, Is.GreaterThan(0.2f), name);
+                Assert.That(material.globalIlluminationFlags, Is.EqualTo(MaterialGlobalIlluminationFlags.BakedEmissive), name);
+            }
+            var existing = materials["Pink luminous.004"].GetColor("_EmissionColor");
+            Assert.That(existing.b, Is.GreaterThan(existing.r), "Keep the original cyan emission despite the name.");
+            Assert.That(materials["Screens _ dark glass"].IsKeywordEnabled("_EMISSION"), Is.False);
+        }
+
         [Test] public void BothTayActionLayersFollowGestureDurations()
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(CharacterModels.TayControllerPath);
