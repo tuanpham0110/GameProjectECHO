@@ -45,7 +45,7 @@ namespace ProjectEcho
         private Camera view;
         private Vector3 lastPosition;
         private float speed, airTime, act, moving, dash, captured, prone;
-        private bool wasCrouched;
+        private bool wasCrouched, repeatingRelay;
         private string baseState, action;
         private float actionTime;
         private bool frozen;
@@ -71,6 +71,7 @@ namespace ProjectEcho
             }
             baseState = null;
             action = null;
+            wasCrouched = repeatingRelay = false;
             speed = airTime = act = moving = dash = captured = prone = 0;
         }
 
@@ -119,6 +120,7 @@ namespace ProjectEcho
         private void PlayAction(string state)
         {
             if (animator == null || !animator.isActiveAndEnabled || !Has(FullLayer, state)) return;
+            repeatingRelay = false;
             action = state;
             actionTime = 0;
             animator.CrossFadeInFixedTime(state, 0.12f, FullLayer, 0);
@@ -133,6 +135,13 @@ namespace ProjectEcho
             if (player == null || animator == null) return;
             // Pause: đóng băng Animator tại đúng tư thế hiện tại (kể cả đang bị bắt hoặc đang làm cử chỉ), không blend ra.
             if (Freeze(animator, GameClock.Paused, ref frozen, ref frozenSpeed)) return;
+            if (animator.runtimeAnimatorController == null)
+            {
+                baseState = action = null;
+                lastPosition = player.transform.position;
+                TuckForCamera();
+                return;
+            }
             float delta = Time.deltaTime;
             if (delta <= 0) return;
             Vector3 position = player.transform.position;
@@ -189,22 +198,46 @@ namespace ProjectEcho
 
         private void TickAction(float delta)
         {
+            if (animator.layerCount <= FullLayer) return;
             bool working = player.IsWorking;
             if (working && action != Unlock) PlayAction(Unlock);
+            // GDD 4.1.9: chỉ lặp thao tác khi đứng trước bảng điều khiển, không bấm vào không khí khi di chuyển.
+            bool usingRelay = AtRelayPanel();
+            if (usingRelay && action == null) RepeatRelay();
             if (action != null)
             {
                 actionTime += delta;
                 bool done = action == Unlock ? !working : Finished(FullLayer, action, 1) || actionTime > 6;
-                if (done || player.IsHiding || !player.Grounded)
+                bool interrupted = (repeatingRelay && !usingRelay) || player.IsHiding || !player.Grounded || player.Level?.game?.State.Current == GameState.Captured;
+                if (!interrupted && done && usingRelay && action == "PushButton") RepeatRelay();
+                else if (done || interrupted)
                 {
                     action = null;
                     animator.CrossFadeInFixedTime(Empty, 0.15f, FullLayer);
-                    animator.CrossFadeInFixedTime(Empty, 0.15f, UpperLayer);
+                    if (Has(UpperLayer, Empty)) animator.CrossFadeInFixedTime(Empty, 0.15f, UpperLayer);
                 }
             }
             act = Smooth(act, action != null ? 1 : 0, action != null ? 14 : 8, delta);
-            animator.SetLayerWeight(FullLayer, act * (1 - moving));
-            animator.SetLayerWeight(UpperLayer, act * moving);
+            bool upper = animator.layerCount > UpperLayer;
+            animator.SetLayerWeight(FullLayer, upper ? act * (1 - moving) : act);
+            if (upper) animator.SetLayerWeight(UpperLayer, act * moving);
+        }
+
+        private void RepeatRelay()
+        {
+            PlayAction("PushButton");
+            repeatingRelay = action == "PushButton";
+        }
+
+        private bool AtRelayPanel()
+        {
+            var level = player.Level;
+            if (level == null || level.relay == null || level.game == null || !level.game.CanAct || level.game.Mission.Relay != RelayState.Transmitting ||
+                !level.IsInRelayRange || !player.Grounded || player.IsCrouched || player.IsHiding || speed > 0.2f) return false;
+            Vector3 offset = level.relay.transform.position - player.transform.position;
+            offset.y = 0;
+            return offset.sqrMagnitude <= 1.5f * 1.5f && Vector3.Dot(level.relay.transform.forward, offset.normalized) >= 0.5f &&
+                Vector3.Dot(player.transform.forward, offset.normalized) >= 0.7f;
         }
 
         /// <summary>Trạng thái một lần đã phát gần hết. Ngay sau CrossFade, Animator còn báo trạng thái cũ nên phải so tên.</summary>
