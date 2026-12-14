@@ -620,6 +620,25 @@ namespace ProjectEcho.Tests
 
         // ------------------------------------------------------------------ Vòng đời tài nguyên tạo lúc chạy
 
+        [Test] public void OfficeSoundsHaveHeadroomAndSeamlessLoopsWithoutConsumingGameplayRandom()
+        {
+            var before = Random.state;
+            var feedback = root.AddComponent<AudioFeedback>();
+            feedback.enabled = false;
+            Assert.That(Random.state, Is.EqualTo(before));
+            foreach (var clip in new[] { feedback.lobbyTheme, feedback.cityAmbience, feedback.staticNoise,
+                         feedback.hunterMechanical, feedback.collect, feedback.relayDone, feedback.success, feedback.timeout })
+            {
+                var data = new float[clip.samples];
+                Assert.That(clip.GetData(data, 0), Is.True, clip.name);
+                float peak = 0;
+                foreach (float sample in data) peak = Mathf.Max(peak, Mathf.Abs(sample));
+                Assert.That(peak, Is.InRange(0.08f, 0.96f), clip.name);
+                if (clip == feedback.staticNoise || clip == feedback.cityAmbience) continue;
+                Assert.That(Mathf.Abs(data[0] - data[^1]), Is.LessThan(0.02f), clip.name);
+            }
+        }
+
         [UnityTest] public IEnumerator SynthesizedClipsAreDestroyedWithTheirAudioFeedback()
         {
             int before = Resources.FindObjectsOfTypeAll<AudioClip>().Length;

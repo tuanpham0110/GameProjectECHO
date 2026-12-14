@@ -1,16 +1,16 @@
 using UnityEngine;
+using static ProjectEcho.OfficeAudio;
 
 namespace ProjectEcho
 {
     /// <summary>
     /// Phản hồi âm thanh (GDD 2.7.4, 4.3.9, 6.9.5): bước chân và âm cơ khí của Hunter (3D), nhịp tim khi Hunter
     /// ở gần hoặc đang đuổi, còi khi Hunter tăng cấp, "tít tít" khi Data Relay đang truyền, âm xác nhận khi nhặt dữ liệu, truyền
-    /// xong, bị bắt. Project chưa có file âm thanh nên clip để trống sẽ được tổng hợp placeholder lúc chạy; gán clip thật vào
-    /// Inspector để thay. <see cref="GameManager"/> tự thêm component này nếu scene chưa có.
+    /// xong, bị bắt. Âm thanh mặc định được tổng hợp theo từng tín hiệu.
+    /// Có thể thay từng clip trong Inspector. <see cref="GameManager"/> tự thêm component này nếu scene chưa có.
     /// </summary>
     public sealed class AudioFeedback : MonoBehaviour
     {
-        private const int Rate = 44100;
         public GameManager game;
         [Range(0, 1)] public float volume = 0.7f;
         [Tooltip("Hunter bắt đầu được nghe thấy nhịp tim khi ở trong khoảng này (m).")] [Min(1)] public float heartbeatRange = 12;
@@ -22,6 +22,7 @@ namespace ProjectEcho
         [Range(0, 1)] public float staticVolume = 0.35f;
         [Tooltip("GDD 6.3.1 bước 1, 6.9.5: âm nền đô thị ở sảnh và lúc chuẩn bị; bắt đầu nhiệm vụ thì tắt dần (trạng thái ngưng đọng).")]
         public AudioClip cityAmbience;
+        public AudioClip lobbyTheme, success, timeout;
         [Range(0, 1)] public float cityVolume = 0.3f;
         [Tooltip("Số giây âm nền đô thị tắt hẳn khi bắt đầu nhiệm vụ.")] [Min(0.05f)] public float freezeFade = 1.2f;
         /// <summary>0..1: mức âm nền đô thị hiện tại (1 ở sảnh/chuẩn bị, về 0 khi vào trạng thái ngưng đọng).</summary>
@@ -35,6 +36,8 @@ namespace ProjectEcho
         private AudioSource staticVoice;
         private AudioSource cityVoice;
         private AudioSource mechanicalVoice;
+        private AudioSource musicVoice;
+        private readonly System.Random footsteps = new(439);
         private AudioSource ui;
         private AudioSource hunterVoice;
         /// <summary>Âm lượng hiệu ứng theo Cài đặt › Âm thanh › Hiệu ứng (âm lượng tổng và tắt tiếng qua AudioListener).</summary>
@@ -49,35 +52,49 @@ namespace ProjectEcho
             ui = gameObject.AddComponent<AudioSource>();
             ui.playOnAwake = false;
             ui.spatialBlend = 0;
-            if (lockdown == null) lockdown = Synth("Relay Lockdown", 0.9f, t =>
-                Square(t < 0.3f ? 440 : t < 0.6f ? 660 : 880, t) * 0.3f * Envelope(t, 0.02f, 0.88f));
-            if (doorUnlock == null) doorUnlock = Synth("Door unlock", 0.32f, t =>
-                (Noise() * Envelope(t, 0.002f, 0.03f) + Sine(t < 0.12f ? 740 : 1110, t) * Envelope(t, 0.005f, 0.3f)) * 0.45f);
-            if (doorCancel == null) doorCancel = Synth("Door cancel", 0.28f, t => Square(t < 0.14f ? 220 : 165, t) * 0.25f * Envelope(t, 0.01f, 0.27f));
-            // Vòng lặp liền mạch: 2 s chứa số chu kỳ nguyên của mọi tần số.
-            if (hunterMechanical == null) hunterMechanical = Synth("Hunter mechanical", 2, t =>
-                (Saw(55, t) * 0.5f + Sine(110, t) * 0.3f + Square(220, t) * 0.06f) * (0.65f + 0.35f * Sine(1.5f, t)) * 0.5f);
-            if (staticNoise == null) staticNoise = Synth("Static", 1, _ => Noise() * 0.5f);
-            staticVoice = gameObject.AddComponent<AudioSource>();
-            staticVoice.playOnAwake = false;
-            staticVoice.spatialBlend = 0;
-            staticVoice.loop = true;
-            staticVoice.clip = staticNoise;
-            staticVoice.volume = 0;
-            if (cityAmbience == null) cityAmbience = CityPlaceholder(6);
-            cityVoice = gameObject.AddComponent<AudioSource>();
-            cityVoice.playOnAwake = false;
-            cityVoice.spatialBlend = 0;
-            cityVoice.loop = true;
-            cityVoice.clip = cityAmbience;
-            cityVoice.volume = 0;
-            if (hunterStep == null) hunterStep = Synth("Hunter step", 0.16f, t => Noise() * Envelope(t, 0.004f, 0.12f) * 0.8f + Sine(62, t) * Envelope(t, 0.002f, 0.09f));
-            if (heartbeat == null) heartbeat = Synth("Heartbeat", 0.42f, t => Sine(52, t) * (Envelope(t, 0.01f, 0.1f) + 0.7f * Envelope(t - 0.2f, 0.01f, 0.12f)));
-            if (alarm == null) alarm = Synth("Alarm", 0.9f, t => Square(t < 0.45f ? Mathf.Lerp(620, 900, t / 0.45f) : Mathf.Lerp(900, 620, (t - 0.45f) / 0.45f), t) * 0.35f * Envelope(t, 0.02f, 0.85f));
-            if (relayBeep == null) relayBeep = Synth("Relay beep", 0.26f, t => Sine(1320, t) * 0.5f * (Gate(t, 0, 0.07f) + Gate(t, 0.14f, 0.21f)));
-            if (relayDone == null) relayDone = Synth("Relay done", 0.6f, t => Sine(t < 0.2f ? 660 : t < 0.4f ? 880 : 1100, t) * 0.5f * Envelope(t, 0.01f, 0.58f));
-            if (collect == null) collect = Synth("Collect", 0.3f, t => Sine(t < 0.12f ? 990 : 1480, t) * 0.45f * Envelope(t, 0.005f, 0.28f));
-            if (capture == null) capture = Synth("Capture", 0.8f, t => (Sine(Mathf.Lerp(180, 55, t / 0.8f), t) + Noise() * 0.3f) * 0.6f * Envelope(t, 0.01f, 0.75f));
+            void Use(ref AudioClip target, string name, float seconds, System.Func<float, float> wave, bool loop = false)
+            {
+                if (target != null) return;
+                target = Render(name, seconds, wave, loop);
+                synthesized.Add(target);
+            }
+
+            var city = Noise(6905, 0.04f);
+            var impact = Noise(43, 0.55f);
+            var latch = Noise(453, 0.7f);
+            Use(ref cityAmbience, "Office skyline", 12, t => City(t, city(t)), true);
+            Use(ref lobbyTheme, "Echoes of Aether", 24, Theme, true);
+            Use(ref staticNoise, "Interference", 2, Noise(41, 0.32f), true);
+            Use(ref hunterMechanical, "Hunter servo", 2, t =>
+                (0.18f * Sin(55, t) + 0.14f * Sin(110, t) + 0.07f * Sin(221, t) + 0.03f * Sin(660, t)) *
+                (0.65f + 0.35f * Sin(1.5f, t)), true);
+            Use(ref hunterStep, "Hunter step", 0.24f, t => Impact(t, impact(t)));
+            Use(ref heartbeat, "Heartbeat", 0.42f, t => Sweep(t, 83, 39, 0.17f) + 0.73f * Sweep(t - 0.18f, 96, 48, 0.19f));
+            Use(ref lockdown, "Relay lockdown", 1, t => Bell(t, 440) + Bell(t - 0.25f, 660) + Bell(t - 0.5f, 880));
+            Use(ref alarm, "Alert", 1, t => Sweep(t, 460, 900, 0.52f) + Sweep(t - 0.4f, 620, 1000, 0.6f));
+            Use(ref doorUnlock, "Door unlock", 0.46f, t => 0.6f * Impact(t, latch(t)) + Bell(t - 0.1f, 880, 0.35f));
+            Use(ref doorCancel, "Door cancel", 0.36f, t => Bell(t, 330, 0.2f) + Bell(t - 0.11f, 220, 0.24f));
+            Use(ref relayBeep, "Relay pulse", 0.28f, t => Bell(t, 988, 0.11f) + Bell(t - 0.14f, 1175, 0.13f));
+            Use(ref relayDone, "Relay online", 1, t => Bell(t, 440) + Bell(t - 0.16f, 659) + Bell(t - 0.32f, 880, 0.68f));
+            Use(ref collect, "Data packet", 0.5f, t => Bell(t, 659, 0.27f) + Bell(t - 0.1f, 988, 0.4f));
+            Use(ref capture, "Capture", 0.85f, t => Sweep(t, 180, 50, 0.84f) + 0.3f * Sweep(t, 355, 95, 0.48f));
+            Use(ref success, "Extraction", 2, t => Bell(t, 294, 1.5f) + Bell(t - 0.18f, 440, 1.2f) +
+                Bell(t - 0.36f, 587, 1.2f) + Bell(t - 0.72f, 880, 1.28f));
+            Use(ref timeout, "Signal lost", 1.6f, t => Bell(t, 330, 0.8f) + Bell(t - 0.35f, 220, 1.2f) +
+                Sweep(t - 0.35f, 110, 73, 1.2f) * 0.5f);
+            staticVoice = Loop(staticNoise);
+            cityVoice = Loop(cityAmbience);
+            musicVoice = Loop(lobbyTheme);
+        }
+
+        private AudioSource Loop(AudioClip clip)
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.volume = 0;
+            source.clip = clip;
+            source.loop = true;
+            return source;
         }
 
         private void OnEnable()
@@ -88,14 +105,26 @@ namespace ProjectEcho
         private void OnDisable()
         {
             if (game != null) game.Feedback -= OnFeedback;
+            foreach (var source in Sources()) if (source != null) source.Stop();
         }
 
-        /// <summary>Clip placeholder do component này tự tổng hợp; clip gán từ asset không nằm ở đây nên không bị hủy.</summary>
+        private System.Collections.Generic.IEnumerable<AudioSource> Sources()
+        {
+            yield return ui;
+            yield return cityVoice;
+            yield return musicVoice;
+            yield return staticVoice;
+            yield return hunterVoice;
+            yield return mechanicalVoice;
+        }
+
+        /// <summary>Clip do component này tự tổng hợp; clip gán từ asset không nằm ở đây nên không bị hủy.</summary>
         private readonly System.Collections.Generic.List<AudioClip> synthesized = new();
         internal int SynthesizedClipCount => synthesized.Count;
 
         private void OnDestroy()
         {
+            foreach (var source in Sources()) if (source != null) Destroy(source);
             foreach (var clip in synthesized) if (clip != null) Destroy(clip);
             synthesized.Clear();
         }
@@ -138,7 +167,9 @@ namespace ProjectEcho
             UpdateCity(state);
             if (state != lastState)
             {
-                if (state == GameState.Captured) Play(capture, 1);
+                if (state == GameState.Captured && lastState != GameState.Paused) Play(capture, 1);
+                if (state == GameState.Complete) Play(success, 0.75f);
+                if (state == GameState.Failed) Play(timeout, 0.75f);
                 if (state == GameState.Playing && lastState is GameState.Briefing) ResetRun();
                 lastState = state;
             }
@@ -170,7 +201,7 @@ namespace ProjectEcho
             if (hunterSpeed > 0.3f && stepTimer <= 0)
             {
                 stepTimer = Mathf.Clamp(1.7f / hunterSpeed, 0.24f, 0.7f);
-                hunterVoice.pitch = Random.Range(0.9f, 1.08f);
+                hunterVoice.pitch = 0.92f + 0.14f * (float)footsteps.NextDouble();
                 hunterVoice.PlayOneShot(hunterStep, Level);
             }
 
@@ -197,16 +228,14 @@ namespace ProjectEcho
             if (staticVoice != null)
             {
                 staticVoice.volume = Level * staticVolume * StaticIntensity;
-                if (playing && StaticIntensity > 0 && !staticVoice.isPlaying) staticVoice.Play();
-                else if ((!playing || StaticIntensity <= 0) && staticVoice.isPlaying) staticVoice.Stop();
+                SetPlaying(staticVoice, playing && StaticIntensity > 0);
             }
             if (mechanicalVoice == null) return;
             // Âm cơ khí khi Hunter hoạt động; choáng thì im. Cao độ tăng nhẹ theo cấp để nghe ra Hunter mạnh hơn.
             bool active = playing && game.level.hunter.Current != HunterState.Stunned;
             mechanicalVoice.volume = Level * 0.5f;
             mechanicalVoice.pitch = 1 + 0.06f * (game.Mission.Threat - 1);
-            if (active && !mechanicalVoice.isPlaying) mechanicalVoice.Play();
-            else if (!active && mechanicalVoice.isPlaying) mechanicalVoice.Stop();
+            SetPlaying(mechanicalVoice, active);
         }
 
         /// <summary>
@@ -219,35 +248,15 @@ namespace ProjectEcho
             float target = state is GameState.MainMenu or GameState.Briefing ? 1 : 0;
             CityLevel = Mathf.MoveTowards(CityLevel, target, Time.unscaledDeltaTime / (target > CityLevel ? 0.6f : freezeFade));
             cityVoice.volume = Level * cityVolume * CityLevel;
-            if (CityLevel > 0 && !cityVoice.isPlaying) cityVoice.Play();
-            else if (CityLevel <= 0 && cityVoice.isPlaying) cityVoice.Stop();
+            musicVoice.volume = GameSettings.Current.music * 0.48f * CityLevel;
+            SetPlaying(cityVoice, CityLevel > 0);
+            SetPlaying(musicVoice, CityLevel > 0);
         }
 
-        /// <summary>Placeholder âm nền đô thị: tiếng ù xe cộ xa (nhiễu nâu lọc thấp) và còi xe thưa; nối vòng bằng crossfade đầu–cuối.</summary>
-        private AudioClip CityPlaceholder(float seconds)
+        private static void SetPlaying(AudioSource source, bool active)
         {
-            int count = Mathf.CeilToInt(seconds * Rate), blend = Rate / 2;
-            var raw = new float[count + blend];
-            float brown = 0, smooth = 0;
-            var random = new System.Random(6905);
-            for (int i = 0; i < raw.Length; i++)
-            {
-                float t = (float)i / Rate;
-                brown = Mathf.Clamp(brown * 0.9995f + ((float)random.NextDouble() * 2 - 1) * 0.02f, -1, 1);
-                smooth += (brown - smooth) * 0.05f;
-                float horn = Sine(392, t) * Envelope(t - 2.1f, 0.05f, 0.5f) * 0.08f + Sine(330, t) * Envelope(t - 4.6f, 0.05f, 0.35f) * 0.06f;
-                raw[i] = smooth * 0.9f + Sine(48, t) * 0.06f * (0.7f + 0.3f * Sine(0.25f, t)) + horn;
-            }
-            var samples = new float[count];
-            for (int i = 0; i < count; i++)
-            {
-                float mix = i < blend ? (float)i / blend : 1;
-                samples[i] = Mathf.Clamp(raw[i] * mix + (i < blend ? raw[count + i] * (1 - mix) : 0), -1, 1);
-            }
-            var clip = AudioClip.Create("City ambience (placeholder)", count, 1, Rate, false);
-            clip.SetData(samples, 0);
-            synthesized.Add(clip);
-            return clip;
+            if (active && !source.isPlaying) source.Play();
+            else if (!active && source.isPlaying) source.Stop();
         }
 
         private void ResetRun()
@@ -259,30 +268,6 @@ namespace ProjectEcho
         private void Play(AudioClip clip, float scale)
         {
             if (clip != null) ui.PlayOneShot(clip, Level * scale);
-        }
-
-        private AudioClip Synth(string name, float seconds, System.Func<float, float> wave)
-        {
-            int count = Mathf.CeilToInt(seconds * Rate);
-            var samples = new float[count];
-            for (int i = 0; i < count; i++) samples[i] = Mathf.Clamp(wave((float)i / Rate), -1, 1);
-            var clip = AudioClip.Create(name + " (placeholder)", count, 1, Rate, false);
-            clip.SetData(samples, 0);
-            synthesized.Add(clip);
-            return clip;
-        }
-
-        private static float Sine(float frequency, float t) => Mathf.Sin(2 * Mathf.PI * frequency * t);
-        private static float Square(float frequency, float t) => Mathf.Sign(Sine(frequency, t));
-        private static float Saw(float frequency, float t) => 2 * (frequency * t - Mathf.Floor(frequency * t + 0.5f));
-        private static float Noise() => Random.value * 2 - 1;
-        private static float Gate(float t, float from, float to) => t >= from && t < to ? 1 : 0;
-
-        /// <summary>Đường bao lên nhanh, tắt dần: 0 trước khi bắt đầu, đạt 1 sau <paramref name="attack"/>, về 0 ở <paramref name="length"/>.</summary>
-        private static float Envelope(float t, float attack, float length)
-        {
-            if (t < 0 || t > length) return 0;
-            return t < attack ? t / attack : Mathf.Pow(1 - (t - attack) / Mathf.Max(0.0001f, length - attack), 2);
         }
     }
 }
