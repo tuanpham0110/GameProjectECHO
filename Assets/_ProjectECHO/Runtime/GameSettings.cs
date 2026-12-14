@@ -121,10 +121,10 @@ namespace ProjectEcho
 
         public static Values Defaults => new()
         {
-            sensitivity = 1, brightness = 1, uiScale = Array.IndexOf(UiScales, 1f), mode = FullScreenMode.FullScreenWindow,
+            sensitivity = 1, brightness = 1, uiScale = Array.IndexOf(UiScales, 1f), mode = FullScreenMode.ExclusiveFullScreen,
             width = Screen.currentResolution.width, height = Screen.currentResolution.height,
             master = 0.8f, music = 0.5f, effects = 0.7f, voice = 0.9f, mute = false,
-            quality = 0, textures = 0, shadows = 0, antialiasing = 1, motionBlur = false
+            quality = 0, textures = 0, shadows = 0, antialiasing = 0, motionBlur = false
         };
 
         private static void EnsureLoaded()
@@ -137,7 +137,7 @@ namespace ProjectEcho
                 sensitivity = PlayerPrefs.GetFloat("echo.sensitivity", d.sensitivity),
                 brightness = PlayerPrefs.GetFloat("echo.brightness", d.brightness),
                 uiScale = StoredUiScale(d.uiScale),
-                mode = (FullScreenMode)PlayerPrefs.GetInt("echo.screenMode", (int)Screen.fullScreenMode),
+                mode = (FullScreenMode)PlayerPrefs.GetInt("echo.screenMode", (int)d.mode),
                 width = PlayerPrefs.GetInt("echo.width", Screen.width),
                 height = PlayerPrefs.GetInt("echo.height", Screen.height),
                 master = PlayerPrefs.GetFloat("echo.master", d.master),
@@ -284,7 +284,7 @@ namespace ProjectEcho
             v.sensitivity = Mathf.Clamp(v.sensitivity, MinSensitivity, MaxSensitivity);
             v.brightness = Mathf.Clamp01(v.brightness);
             v.uiScale = Mathf.Clamp(v.uiScale, 0, UiScales.Length - 1);
-            if (Array.IndexOf(Modes, v.mode) < 0) v.mode = FullScreenMode.FullScreenWindow;
+            if (Array.IndexOf(Modes, v.mode) < 0) v.mode = FullScreenMode.ExclusiveFullScreen;
             v.master = Mathf.Clamp01(v.master);
             v.music = Mathf.Clamp01(v.music);
             v.effects = Mathf.Clamp01(v.effects);

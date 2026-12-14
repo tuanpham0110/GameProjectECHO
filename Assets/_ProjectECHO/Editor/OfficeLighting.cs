@@ -69,12 +69,12 @@ namespace ProjectEcho.Editor
             RenderSettings.ambientGroundColor = AmbientGround;
         }
 
-        /// <summary>Camera chính bật post-processing (Bloom, tonemapping) và FXAA.</summary>
+        /// <summary>Camera chính bật Bloom và tonemapping. Khử răng cưa theo cài đặt người chơi.</summary>
         internal static void ConfigureCamera(Camera camera)
         {
             var data = camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
-            data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            data.antialiasing = AntialiasingMode.None;
             EditorUtility.SetDirty(data);
         }
 

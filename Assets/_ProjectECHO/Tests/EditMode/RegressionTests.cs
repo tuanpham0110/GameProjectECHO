@@ -125,6 +125,14 @@ namespace ProjectEcho.Tests
 
         // ------------------------------------------------------------------ Reset theo tab (mockup UI tr. 18–23)
 
+        [Test] public void DisplayAndGraphicsDefaultsMatchSettingsMockups()
+        {
+            var defaults = GameSettings.Defaults;
+            Assert.That(defaults.mode, Is.EqualTo(FullScreenMode.ExclusiveFullScreen));
+            Assert.That(GameSettings.ModeName(defaults.mode), Is.EqualTo("TOÀN MÀN HÌNH"));
+            Assert.That(GameSettings.AntialiasingNames[defaults.antialiasing], Is.EqualTo("NONE"));
+        }
+
         [Test] public void ResetSectionRestoresOnlyTheFieldsOfThatTab()
         {
             var d = GameSettings.Defaults;
