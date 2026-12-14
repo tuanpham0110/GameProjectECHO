@@ -36,6 +36,27 @@ namespace ProjectEcho.Tests
 
         // ------------------------------------------------------------------ Hồ sơ hỏng, IO lỗi, migration
 
+#if UNITY_EDITOR_WIN
+        [Test] public void ReleaseReadsLegacyBackupWithoutModifyingItOrReplacingAnExistingProfile()
+        {
+            string oldRoot = Path.Combine(directory, "DefaultCompany", "ProjectECHO");
+            string newRoot = Path.Combine(directory, "Project ECHO", "ProjectECHO");
+            var old = new SaveSystem(oldRoot);
+            Assert.That(old.Save(ProfileWith(250, "a")), Is.True);
+            File.Move(Path.Combine(oldRoot, "echo-profile.json"), Path.Combine(oldRoot, "echo-profile.json.bak"));
+            var release = SaveSystem.ForPlayer(newRoot);
+            var profile = release.Load();
+            Assert.That(profile.coins, Is.EqualTo(250));
+            Assert.That(profile.lore, Is.EquivalentTo(new[] { "a" }));
+            Assert.That(Directory.Exists(newRoot), Is.False);
+            Assert.That(release.Save(ProfileWith(400)), Is.True);
+            Assert.That(old.Load().coins, Is.EqualTo(250));
+            Assert.That(SaveSystem.ForPlayer(newRoot).Load().coins, Is.EqualTo(400));
+            File.WriteAllText(Path.Combine(newRoot, "echo-profile.json"), "{}");
+            Assert.That(release.Load().coins, Is.Zero);
+        }
+#endif
+
         [Test] public void CorruptProfileFallsBackToTheBackupAndIsKeptAsideOnNextSave()
         {
             var save = new SaveSystem(directory);

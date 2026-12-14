@@ -62,7 +62,7 @@ namespace ProjectEcho
 
         private void Awake()
         {
-            LoadProfile(new SaveSystem(Application.persistentDataPath));
+            LoadProfile(SaveSystem.ForPlayer(Application.persistentDataPath));
             Mission = new MissionManager(level.rules);
             Inventory = new InventorySystem();
             // GDD 4.3.9, 6.9.5: phản hồi âm thanh. Scene dựng trước khi có component này nên tự thêm nếu thiếu.

@@ -40,7 +40,26 @@ namespace ProjectEcho
         private readonly string path;
         public SaveSystem(string directory) => path = Path.Combine(directory, "echo-profile.json");
 
-        public SaveProfile Load() => Read(path) ?? Read(path + ".bak") ?? new SaveProfile();
+        // Windows 0.1 lưu dưới LocalLow/DefaultCompany/ProjectECHO. Chỉ đọc hồ sơ cũ
+        // khi chưa có hồ sơ 1.0. Lần lưu tiếp theo luôn ghi vào thư mục mới.
+        private string legacyPath;
+        internal static SaveSystem ForPlayer(string directory)
+        {
+            var save = new SaveSystem(directory);
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+            var product = new DirectoryInfo(directory);
+            if (product.Name == "ProjectECHO" && product.Parent?.Name == "Project ECHO" &&
+                product.Parent.Parent is DirectoryInfo root)
+                save.legacyPath = Path.Combine(root.FullName, "DefaultCompany", product.Name, Path.GetFileName(save.path));
+#endif
+            return save;
+        }
+
+        public SaveProfile Load()
+        {
+            string source = legacyPath != null && !File.Exists(path) && !File.Exists(path + ".bak") ? legacyPath : path;
+            return Read(source) ?? Read(source + ".bak") ?? new SaveProfile();
+        }
 
         public static bool IsValidSkill(Skill skill) => skill is Skill.BurstSprint or Skill.Dash or Skill.HunterSensor;
 
