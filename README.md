@@ -117,7 +117,7 @@ Docs/
   Technical/   IMPLEMENTATION_PLAN.md: đối chiếu GDD, tiến độ, quyết định, câu hỏi còn mở
 ```
 
-GDD và mockup UI (PDF) không nằm trong repo.
+GDD và mockup UI (PDF) được lưu cục bộ trong `Docs/Design`, không theo dõi bằng Git.
 
 ### Công cụ Editor hay dùng (`Tools > Project ECHO`)
 
