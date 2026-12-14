@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace ProjectEcho
 {
     /// <summary>
-    /// HUD và menu dựng bằng code theo mockup UI (Docs/pdf24_merged.pdf): HUD trong màn chơi, Hunter Lv.1–4, bị bắt,
+    /// HUD và menu dựng bằng code theo mockup UI (Docs/Design/UI/UI.pdf): HUD trong màn chơi, Hunter Lv.1–4, bị bắt,
     /// Level Complete, Game Over, Tạm dừng, Điều khiển, Hiển thị. Phần menu ở GameplayHud.Menus.cs.
     /// </summary>
     [RequireComponent(typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster))]
@@ -773,8 +773,8 @@ namespace ProjectEcho
             }
             Sprite(Rect("Chevron", hud, tl, new Vector2(466, -82), Vector2.one * 30), UiArt.Icon("chevron"), cyan);
             Sprite(Rect("Chevron", hud, tl, new Vector2(486, -82), Vector2.one * 30), UiArt.Icon("chevron"), new Color(cyan.r, cyan.g, cyan.b, 0.55f));
-            objective = Shade(Label(hud, tl, new Vector2(368, -136), new Vector2(640, 30), "", 18, teal));
-            warning = Shade(Mono(Label(hud, tl, new Vector2(368, -163), new Vector2(640, 28), "", 17, teal, TextAnchor.MiddleLeft, true)));
+            objective = Shade(Label(hud, tl, new Vector2(368, -154), new Vector2(640, 30), "", 18, teal));
+            warning = Shade(Mono(Label(hud, tl, new Vector2(368, -181), new Vector2(640, 28), "", 17, teal, TextAnchor.MiddleLeft, true)));
         }
 
         /// <summary>Đồng hồ (Full tr. 9): khung cánh gấp vẽ bằng UiKit, giờ ở ô lục giác giữa; đổi sang bản đỏ khi báo động.</summary>
