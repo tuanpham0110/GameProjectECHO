@@ -5,8 +5,8 @@ using UnityEngine;
 namespace ProjectEcho
 {
     /// <summary>
-    /// Sprite UI vẽ bằng code (khung vát góc, vòng, sao, icon) theo bản mockup UI. Dự án chưa có art UI nên mọi hình đều
-    /// trắng và được tô màu qua Image.color; thay bằng sprite thật chỉ cần đổi các thuộc tính ở đây.
+    /// Sprite UI vẽ bằng code (khung vát góc, vòng, sao, icon) theo bản mockup UI, tô màu qua Image.color.
+    /// Các ảnh minh họa riêng của giao diện nằm trong Resources/UI/Art.
     /// </summary>
     internal static class UiArt
     {
