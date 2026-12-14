@@ -8,7 +8,7 @@ namespace ProjectEcho
     /// nhảy, đáp, đứng dậy. Lớp 1 (toàn thân)
     /// và lớp 2 (nửa trên, mask) cùng phát cử chỉ: đứng yên thì lớp 1 thắng, đang đi thì chỉ nửa trên làm động tác để chân vẫn bước.
     /// Clip thiếu so với GDD 4.1.9 (bị bắt, nằm, nấp, ném, lướt…) không được thay bằng clip giả: bị bắt và lướt nghiêng node Visual,
-    /// nằm nấp đặt dáng đứng yên nằm sấp bằng cách xoay node Visual, các chỗ nấp khác dùng tư thế cúi.
+    /// nằm nấp điều khiển thân và hai tay trên rig Humanoid, các chỗ nấp khác dùng tư thế cúi.
     /// Gắn trên node "Visual" con của TAY, thay <see cref="TayAvatar"/> khi có model rig.
     /// </summary>
     public sealed class TayAnimator : MonoBehaviour
@@ -44,7 +44,8 @@ namespace ProjectEcho
         private bool tucked;
         private Camera view;
         private Vector3 lastPosition;
-        private float speed, airTime, act, moving, dash, captured, prone;
+        private const float LieDownSeconds = 0.8f, ProneLoopSeconds = 2f, RiseSeconds = 0.55f;
+        private float speed, airTime, act, moving, dash, captured, prone, tuckLegs;
         private bool wasCrouched, repeatingRelay;
         private string baseState, action;
         private float actionTime;
@@ -72,7 +73,7 @@ namespace ProjectEcho
             baseState = null;
             action = null;
             wasCrouched = repeatingRelay = false;
-            speed = airTime = act = moving = dash = captured = prone = 0;
+            speed = airTime = act = moving = dash = captured = prone = tuckLegs = 0;
         }
 
         private void OnDisable()
@@ -134,7 +135,12 @@ namespace ProjectEcho
         {
             if (player == null || animator == null) return;
             // Pause: đóng băng Animator tại đúng tư thế hiện tại (kể cả đang bị bắt hoặc đang làm cử chỉ), không blend ra.
-            if (Freeze(animator, GameClock.Paused, ref frozen, ref frozenSpeed)) return;
+            if (Freeze(animator, GameClock.Paused, ref frozen, ref frozenSpeed))
+            {
+                // Animator vẫn ghi tư thế clip khi speed = 0.
+                if (prone > 0 || tuckLegs > 0) PoseProne(Mathf.SmoothStep(0, 1, prone));
+                return;
+            }
             if (animator.runtimeAnimatorController == null)
             {
                 baseState = action = null;
@@ -160,22 +166,80 @@ namespace ProjectEcho
             moving = Smooth(moving, speed > 0.6f ? 1 : 0, 8, delta);
             dash = Smooth(dash, player.IsDashing ? 1 : 0, 20, delta);
             captured = Smooth(captured, isCaptured ? 1 : 0, 8, delta);
-            prone = Smooth(prone, lying ? 1 : 0, 6, delta);
+            prone = Mathf.MoveTowards(prone, lying ? 1 : 0, delta / (lying ? LieDownSeconds : RiseSeconds));
+            bool narrow = player.CurrentHide != null && player.CurrentHide.prone && !player.CurrentHide.absolute;
+            tuckLegs = Mathf.MoveTowards(tuckLegs, narrow ? 1 : 0, delta / 0.2f);
 
             animator.SetFloat(SpeedId, speed);
             Vector3 local = hiding || isCaptured ? Vector3.zero : player.transform.InverseTransformDirection(velocity);
             var direction = Vector2.ClampMagnitude(new Vector2(local.x, local.z) / crouchSpeed, 1);
             animator.SetFloat(MoveXId, direction.x, 0.1f, delta);
             animator.SetFloat(MoveZId, direction.y, 0.1f, delta);
-            animator.SetFloat(CadenceId, Mathf.Clamp(speed / (crouched ? crouchSpeed : runSpeed), 1, cadenceLimit));
+            // Dáng nền Idle dài 3 s. Khi nằm, đồng bộ nhịp thở theo chu kỳ 2 s của GDD 4.1.9.
+            float cadence = Mathf.Clamp(speed / (crouched ? crouchSpeed : runSpeed), 1, cadenceLimit);
+            animator.SetFloat(CadenceId, lying ? 3f / ProneLoopSeconds : cadence);
             TickBase(grounded, crouched, lying);
             TickAction(delta);
 
-            // Lướt: chưa có clip Dash nên chồm người tới trước; bị bắt: chưa có clip Captured nên ngả người, ngồi thụp (cúi);
-            // nằm nấp: chưa có clip Prone nên dáng đứng yên ngả hẳn về trước thành nằm sấp, thân nằm giữa điểm nấp.
-            transform.localRotation = Quaternion.Euler(dashLean * dash - 14 * captured + proneTilt * prone, 0, 0);
-            transform.localPosition = new Vector3(0, proneLift * prone, -proneCenter * prone);
+            float weight = Mathf.SmoothStep(0, 1, prone);
+            float tilt = proneTilt * weight;
+            transform.localRotation = Quaternion.Euler(dashLean * dash - 14 * captured + tilt, 0, 0);
+            if (weight > 0 || tuckLegs > 0) PoseProne(weight);
+            else transform.localPosition = Vector3.zero;
             TuckForCamera();
+        }
+
+        // Chống khuỷu tay, đưa cẳng tay ra trước và ngẩng đầu. Chỉ tác động đến tư thế sau khi Animator lấy mẫu.
+        private void PoseProne(float weight)
+        {
+            // Giữ hông gần tâm chỗ nấp khi trọng tâm chuyển từ chân sang thân.
+            transform.localPosition = new Vector3(0, proneLift * weight, -proneCenter * Mathf.Sin(proneTilt * weight * Mathf.Deg2Rad));
+            if (!animator.isHuman || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            var frame = player.transform;
+            // Clip cúi xoè chân rộng hơn khe sofa. Thu cẳng chân vào dưới gối trước khi hạ người.
+            float tuck = tuckLegs * (1 - weight);
+            if (tuck > 0)
+            {
+                float lift = Mathf.Max(
+                    Tuck(HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes),
+                    Tuck(HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, HumanBodyBones.RightToes));
+                transform.localPosition += Vector3.up * Mathf.Max(0, lift) * tuckLegs;
+            }
+            if (weight <= 0) return;
+            var neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            if (neck != null) neck.rotation = Quaternion.AngleAxis(-22 * weight, frame.right) * neck.rotation;
+            Brace(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, -1);
+            Brace(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 1);
+
+            float Tuck(HumanBodyBones knee, HumanBodyBones ankle, HumanBodyBones toes)
+            {
+                var shin = animator.GetBoneTransform(knee);
+                var foot = animator.GetBoneTransform(ankle);
+                var toe = animator.GetBoneTransform(toes);
+                if (shin == null || foot == null || toe == null) return 0;
+                Vector3 axis = foot.position - shin.position;
+                var turn = Quaternion.FromToRotation(axis, Vector3.ProjectOnPlane(axis, frame.right));
+                shin.rotation = Quaternion.Slerp(Quaternion.identity, turn, tuck) * shin.rotation;
+                // Gót và mũi giày của rig TAY cao lần lượt 14 cm và 6 cm so với đế.
+                return Mathf.Max(0.14f - frame.InverseTransformPoint(foot.position).y,
+                    0.06f - frame.InverseTransformPoint(toe.position).y);
+            }
+
+            void Brace(HumanBodyBones arm, HumanBodyBones elbow, HumanBodyBones wrist, float side)
+            {
+                var upper = animator.GetBoneTransform(arm);
+                var lower = animator.GetBoneTransform(elbow);
+                var hand = animator.GetBoneTransform(wrist);
+                if (upper == null || lower == null || hand == null) return;
+                Aim(upper, lower, new Vector3(0.52f * side, -0.85f, -0.22f));
+                Aim(lower, hand, new Vector3(0.08f * side, -0.1f, 1));
+            }
+
+            void Aim(Transform bone, Transform end, Vector3 direction)
+            {
+                var turn = Quaternion.FromToRotation(end.position - bone.position, frame.TransformDirection(direction));
+                bone.rotation = Quaternion.Slerp(Quaternion.identity, turn, weight) * bone.rotation;
+            }
         }
 
         private void TickBase(bool grounded, bool crouched, bool lying)
@@ -191,7 +255,14 @@ namespace ProjectEcho
             else target = Locomotion;
             wasCrouched = crouched;
             if (target == baseState) return;
-            float fade = target == JumpAir ? 0.1f : target == Land ? 0.06f : 0.22f;
+            float fade = target switch
+            {
+                Locomotion when lying => LieDownSeconds,
+                Crouch when prone > 0 => RiseSeconds,
+                JumpAir => 0.1f,
+                Land => 0.06f,
+                _ => 0.22f
+            };
             animator.CrossFadeInFixedTime(target, fade, 0);
             baseState = target;
         }

@@ -226,7 +226,7 @@ namespace ProjectEcho.Tests
         }
 
         /// <summary>Khung bao mesh TAY (nướng từ SkinnedMeshRenderer) trong hệ trục của gốc nhân vật.</summary>
-        private static Bounds LocalMeshBounds(GameObject tay)
+        internal static Bounds LocalMeshBounds(GameObject tay)
         {
             var bounds = new Bounds();
             bool first = true;
@@ -275,6 +275,10 @@ namespace ProjectEcho.Tests
             yield return Frames(1.2f);
             Assert.That(driver.BaseState, Is.EqualTo(TayAnimator.Locomotion), "Nằm dùng dáng đứng yên ngả ra, không dùng clip cúi.");
             Assert.That(Vector3.Angle(driver.transform.up, player.transform.forward), Is.LessThan(3), "Thân nằm dọc hướng chỗ nấp.");
+            Assert.That(driver.animator.GetFloat(TayAnimator.CadenceId), Is.EqualTo(1.5f).Within(0.01f));
+            Vector3 Bone(HumanBodyBones bone) => player.transform.InverseTransformPoint(driver.animator.GetBoneTransform(bone).position);
+            Assert.That(Bone(HumanBodyBones.LeftHand).z, Is.GreaterThan(Bone(HumanBodyBones.LeftLowerArm).z + 0.1f));
+            Assert.That(Bone(HumanBodyBones.RightHand).z, Is.GreaterThan(Bone(HumanBodyBones.RightLowerArm).z + 0.1f));
             var lying = LocalMeshBounds(player.gameObject);
             Assert.That(lying.min.y, Is.GreaterThan(-0.03f), "Không xuyên sàn.");
             Assert.That(lying.max.y, Is.LessThan(player.tuning.proneHeight), "Không cao hơn capsule TAY lúc nằm.");
@@ -282,7 +286,13 @@ namespace ProjectEcho.Tests
             Assert.That(Mathf.Max(-lying.min.z, lying.max.z), Is.LessThan(0.9f), "Thân nằm giữa điểm nấp.");
 
             SetHideState(player, spot, 0.8f, true);
-            yield return Frames(0.6f);
+            for (int i = 0; i < 7; i++)
+            {
+                yield return Frames(0.09f);
+                var bounds = LocalMeshBounds(player.gameObject);
+                Assert.That(bounds.min.y, Is.GreaterThan(-0.03f), $"Rời chỗ nấp, mẫu {i}: {bounds}");
+                Assert.That(Mathf.Max(-bounds.min.x, bounds.max.x), Is.LessThan(0.44f), $"Rời chỗ nấp, mẫu {i}: {bounds}");
+            }
             Assert.That(driver.BaseState, Is.EqualTo(TayAnimator.Crouch));
             Assert.That(Vector3.Angle(driver.transform.up, player.transform.up), Is.LessThan(8), "Đang ra: ngồi dậy.");
             SetHideState(player, null, 0, false);
