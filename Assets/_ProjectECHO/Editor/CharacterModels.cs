@@ -92,16 +92,14 @@ namespace ProjectEcho.Editor
         }
 
         /// <summary>
-        /// Khung hình đo từ đường cong xương (hông, cổ tay) của từng take: bỏ phần đứng chờ đầu/cuối take. JumpAir không giữ Y để
-        /// độ cao do CharacterController quyết định (clip tự nhảy lên 1,6 m sẽ cộng dồn với nhảy vật lý).
-        /// </summary>
-        /// <summary>
         /// Độ bù gốc chung cho 5 clip của blend Crouch: −0,1125 nâng TAY khoảng 8 cm (đo bằng mesh bake: CrouchIdle lún 8,3 → 0,3 cm).
         /// Không dùng "Based Upon Feet" ở đây vì Unity tính độ bù riêng từng clip (CrouchBack chỉ được nâng 0,7 cm, các hướng khác
         /// 6–7 cm), trộn hướng sẽ làm TAY tụt khi đi lùi. Cùng một độ bù thì đổi hướng không làm chân nhấp nhô.
         /// </summary>
         internal const float CrouchLift = -0.1125f;
 
+        // JumpAir để CharacterController quyết định độ cao. Bù riêng phần lún còn lại khi đứng dậy, nhặt thấp và đặt bẫy
+        // theo mesh đã biến dạng trên prefab có Animator, giữ nguyên độ cao của cả nhóm Crouch.
         internal static readonly ClipSpec[] TayClips =
         {
             new("TAY_Rig_Idle", "Idle", "dung yen", 0, 250, true),
@@ -111,17 +109,17 @@ namespace ProjectEcho.Editor
             new("TAY_Jump", "Land", "jumpp", 33, 51, false, feet: true),
             new("TAY_CrouchIdle", "CrouchIdle", "crouch idle", 0, 81, true, lift: CrouchLift),
             new("TAY_CrouchForward", "CrouchWalk", "crouch forward", 0, 85, true, lift: CrouchLift),
-            new("TAY_CrouchForward", "StandUp", "crouch idle to stand", 0, 29, false, feet: true),
+            new("TAY_CrouchForward", "StandUp", "crouch idle to stand", 0, 29, false, feet: true, lift: -0.023f),
             // Docs/Design "Tay - di ngoi lui.fbx" và "TAY - crouch (walk left +right…)": đi lùi và đi ngang khi cúi, tại chỗ, lặp.
             new("TAY_CrouchBack", "CrouchBack", "mixamo", 0, 46, true, lift: CrouchLift),
             new("TAY_CrouchStrafe", "CrouchLeft", "crouch walk left", 0, 86, true, lift: CrouchLift),
             new("TAY_CrouchStrafe", "CrouchRight", "crouch walk right", 0, 94, true, lift: CrouchLift),
-            new("TAY_PickGround", "PickLow", "pick duoi dat", 24, 156, false, feet: true),
+            new("TAY_PickGround", "PickLow", "pick duoi dat", 24, 156, false, feet: true, lift: -0.017f),
             new("TAY_PickWaist", "PickHigh", "pick ngang", 12, 70, false, feet: true),
             new("TAY_DoorRelay", "OpenDoor", "open the door", 15, 75, false),
             new("TAY_DoorRelay", "PushButton", "button relay", 15, 75, false),
             new("TAY_DoorRelay", "Unlock", "open the door", 15, 75, true),
-            new("TAY_PlaceTrap", "PlaceMine", "datbay", 3, 57, false),
+            new("TAY_PlaceTrap", "PlaceMine", "datbay", 3, 57, false, lift: -0.045f),
         };
 
         internal static readonly ClipSpec[] HunterClips =

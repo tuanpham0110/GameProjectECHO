@@ -312,9 +312,10 @@ namespace ProjectEcho.Tests
             var cases = new (string label, string state, int layer, float x, float z, float limit)[]
             {
                 (TayAnimator.Land, TayAnimator.Land, 0, 0, 0, 0.03f),
-                ("PickLow", "PickLow", TayAnimator.FullLayer, 0, 0, 0.03f),
+                ("PickLow", "PickLow", TayAnimator.FullLayer, 0, 0, 0.01f),
+                ("PlaceMine", "PlaceMine", TayAnimator.FullLayer, 0, 0, 0.01f),
                 ("PickHigh", "PickHigh", TayAnimator.FullLayer, 0, 0, 0.03f),
-                (TayAnimator.StandUp, TayAnimator.StandUp, 0, 0, 0, 0.04f),
+                (TayAnimator.StandUp, TayAnimator.StandUp, 0, 0, 0, 0.02f),
                 ("Crouch idle", TayAnimator.Crouch, 0, 0, 0, 0.03f),
                 ("Crouch tiến", TayAnimator.Crouch, 0, 0, 1, 0.03f),
                 ("Crouch lùi", TayAnimator.Crouch, 0, 0, -1, 0.03f),
@@ -335,6 +336,7 @@ namespace ProjectEcho.Tests
                     lowest = Mathf.Min(lowest, LowestVertex(player.gameObject));
                 }
                 Assert.That(standing - lowest, Is.LessThan(limit), $"{label}: chân không xuyên sàn quá {limit * 100:0} cm so với lúc đứng.");
+                Assert.That(lowest - standing, Is.LessThan(0.025f), $"{label}: phải có lúc chân chạm sàn.");
             }
         }
     }
