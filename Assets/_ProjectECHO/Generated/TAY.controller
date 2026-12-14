@@ -190,7 +190,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: StandUp
-  m_Speed: 1.3
+  m_Speed: 1.611111
   m_CycleOffset: 0
   m_Transitions: []
   m_StateMachineBehaviours: []
@@ -416,7 +416,7 @@ BlendTree:
     m_Motion: {fileID: 8042496757088535906, guid: 13fe9acc5b885944a8add8e588416d3d, type: 3}
     m_Threshold: 0
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 1
+    m_TimeScale: 2.777778
     m_CycleOffset: 0
     m_DirectBlendParameter: 
     m_Mirror: 0
@@ -455,7 +455,7 @@ BlendTree:
     m_Motion: {fileID: -445775869940998240, guid: 36933236189aad74aba20f894ae76ff9, type: 3}
     m_Threshold: 0
     m_Position: {x: 0, y: 0}
-    m_TimeScale: 1
+    m_TimeScale: 1.6875
     m_CycleOffset: 0
     m_DirectBlendParameter: 
     m_Mirror: 0
@@ -479,7 +479,7 @@ BlendTree:
     m_Motion: {fileID: 2873274770873792218, guid: 92eac83345f937946b5824b73aa2b277, type: 3}
     m_Threshold: 0
     m_Position: {x: -1, y: 0}
-    m_TimeScale: 1.1378717
+    m_TimeScale: 1.137872
     m_CycleOffset: 0
     m_DirectBlendParameter: 
     m_Mirror: 0

@@ -116,6 +116,20 @@ namespace ProjectEcho.Tests
             Assert.That(count, Is.EqualTo(927));
         }
 
+        [Test] public void TayRestAndStandUpFollowGddDurations()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(CharacterModels.TayControllerPath);
+            var states = controller.layers[0].stateMachine.states;
+            var stand = states.Single(s => s.state.name == TayAnimator.StandUp).state;
+            Assert.That(((AnimationClip)stand.motion).length / stand.speed, Is.EqualTo(0.6f).Within(0.001f));
+            foreach (var (name, clip, seconds) in new[] { (TayAnimator.Locomotion, "Idle", 3f), (TayAnimator.Crouch, "CrouchIdle", 2f) })
+            {
+                var tree = (BlendTree)states.Single(s => s.state.name == name).state.motion;
+                var rest = tree.children.Single(child => child.motion.name == clip);
+                Assert.That(((AnimationClip)rest.motion).length / rest.timeScale, Is.EqualTo(seconds).Within(0.001f));
+            }
+        }
+
         [Test] public void OfficeDoorLeavesMatchLayoutAndFbx()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath);

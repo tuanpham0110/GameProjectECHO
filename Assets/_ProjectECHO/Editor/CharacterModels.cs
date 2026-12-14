@@ -437,7 +437,7 @@ namespace ProjectEcho.Editor
 
             var locomotion = State(machine, TayAnimator.Locomotion, null, ik: true);
             Tree(controller, locomotion, "Speed",
-                new ChildMotion { motion = clips["Idle"], threshold = 0, timeScale = 1 },
+                new ChildMotion { motion = clips["Idle"], threshold = 0, timeScale = clips["Idle"].length / 3f },
                 new ChildMotion { motion = clips["Walk"], threshold = walk, timeScale = 1 },
                 new ChildMotion { motion = clips["Run"], threshold = run, timeScale = 1 });
             locomotion.speedParameter = "Cadence";
@@ -454,7 +454,7 @@ namespace ProjectEcho.Editor
                 return measured > 0.1f ? Mathf.Clamp(gait.crouch / measured, 0.5f, 2.5f) : 1;
             }
             Tree2D(controller, crouch, "MoveX", "MoveZ",
-                (clips["CrouchIdle"], Vector2.zero, 1),
+                (clips["CrouchIdle"], Vector2.zero, clips["CrouchIdle"].length / 2f),
                 (clips["CrouchWalk"], Vector2.up, 1),
                 (clips["CrouchBack"], Vector2.down, Pace("CrouchBack")),
                 (clips["CrouchLeft"], Vector2.left, Pace("CrouchLeft")),
@@ -464,7 +464,7 @@ namespace ProjectEcho.Editor
             // Nhảy: pha bay (0,45–1,1 s gốc) kéo theo thời gian bay thật ~0,8 s; đáp 0,6 s.
             State(machine, TayAnimator.JumpAir, clips["JumpAir"], 0.8f);
             State(machine, TayAnimator.Land, clips["Land"], 1.2f, true);
-            State(machine, TayAnimator.StandUp, clips["StandUp"], 1.3f, true);
+            State(machine, TayAnimator.StandUp, clips["StandUp"], clips["StandUp"].length / 0.6f, true);
 
             // GDD 4.1.9 (giây). Hai lớp phát cùng nhịp dù clip nguồn có độ dài và tốc độ khung hình khác nhau.
             var gestures = new (string name, float seconds)[]
