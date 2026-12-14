@@ -66,6 +66,38 @@ namespace ProjectEcho.Tests
 
         private static bool Has(string name) => Find(name) != null;
 
+        [UnityTest] public IEnumerator LobbyMusicAndCityEffectsRespectSeparateMixControls()
+        {
+            var audio = game.GetComponent<AudioFeedback>();
+            AudioSource Voice(AudioClip clip) => Array.Find(audio.GetComponents<AudioSource>(), source => source.clip == clip);
+            var music = Voice(audio.lobbyTheme);
+            var city = Voice(audio.cityAmbience);
+            Assert.That(music, Is.Not.Null);
+            Assert.That(city, Is.Not.Null);
+            Assert.That(city, Is.Not.SameAs(music));
+            // Thay giá trị trong bộ nhớ để bài thử không ghi PlayerPrefs của người dùng.
+            var field = typeof(GameSettings).GetField("current", BindingFlags.Static | BindingFlags.NonPublic);
+            var saved = GameSettings.Current;
+            try
+            {
+                var mix = saved;
+                mix.music = 1;
+                mix.effects = 0;
+                field.SetValue(null, mix);
+                yield return null;
+                Assert.That(music.volume, Is.Positive);
+                Assert.That(city.volume, Is.Zero);
+
+                mix.music = 0;
+                mix.effects = 1;
+                field.SetValue(null, mix);
+                yield return null;
+                Assert.That(music.volume, Is.Zero);
+                Assert.That(city.volume, Is.Positive);
+            }
+            finally { field.SetValue(null, saved); }
+        }
+
         private static bool HasNode(string name)
         {
             foreach (var rect in Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None))

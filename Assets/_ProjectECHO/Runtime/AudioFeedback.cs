@@ -22,7 +22,7 @@ namespace ProjectEcho
         [Range(0, 1)] public float staticVolume = 0.35f;
         [Tooltip("GDD 6.3.1 bước 1, 6.9.5: âm nền đô thị ở sảnh và lúc chuẩn bị; bắt đầu nhiệm vụ thì tắt dần (trạng thái ngưng đọng).")]
         public AudioClip cityAmbience;
-        public AudioClip lobbyTheme, success, timeout;
+        public AudioClip lobbyTheme, success, timeout, menuClick;
         [Range(0, 1)] public float cityVolume = 0.3f;
         [Tooltip("Số giây âm nền đô thị tắt hẳn khi bắt đầu nhiệm vụ.")] [Min(0.05f)] public float freezeFade = 1.2f;
         /// <summary>0..1: mức âm nền đô thị hiện tại (1 ở sảnh/chuẩn bị, về 0 khi vào trạng thái ngưng đọng).</summary>
@@ -76,6 +76,7 @@ namespace ProjectEcho
             Use(ref doorCancel, "Door cancel", 0.36f, t => Bell(t, 330, 0.2f) + Bell(t - 0.11f, 220, 0.24f));
             Use(ref relayBeep, "Relay pulse", 0.28f, t => Bell(t, 988, 0.11f) + Bell(t - 0.14f, 1175, 0.13f));
             Use(ref relayDone, "Relay online", 1, t => Bell(t, 440) + Bell(t - 0.16f, 659) + Bell(t - 0.32f, 880, 0.68f));
+            Use(ref menuClick, "Interface", 0.12f, t => Bell(t, 880, 0.07f) + 0.45f * Bell(t - 0.025f, 1320, 0.09f));
             Use(ref collect, "Data packet", 0.5f, t => Bell(t, 659, 0.27f) + Bell(t - 0.1f, 988, 0.4f));
             Use(ref capture, "Capture", 0.85f, t => Sweep(t, 180, 50, 0.84f) + 0.3f * Sweep(t, 355, 95, 0.48f));
             Use(ref success, "Extraction", 2, t => Bell(t, 294, 1.5f) + Bell(t - 0.18f, 440, 1.2f) +
@@ -264,6 +265,8 @@ namespace ProjectEcho
             lastData = game.Mission.ValidData;
             stepTimer = beatTimer = beepTimer = 0;
         }
+
+        internal void ConfirmSelection() => Play(menuClick, 0.4f);
 
         private void Play(AudioClip clip, float scale)
         {

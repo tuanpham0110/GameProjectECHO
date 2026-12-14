@@ -25,7 +25,7 @@ namespace ProjectEcho
             var rect = Rect(name, parent, TopLeft, position, size);
             var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = MenuButton(rect);
             Skin(button, fill, UiKit.Style.Field, size);
             var text = Mono(Label(rect, new Vector2(0, 0.5f), new Vector2(222, 0), new Vector2(400, 46), OptionText(options, current()), 22, ink, TextAnchor.MiddleLeft, true));
             Sprite(Rect("Chevron", rect, new Vector2(1, 0.5f), new Vector2(-30, 0), Vector2.one * 28), UiArt.Icon("chevron-down"), cyan);
@@ -107,7 +107,7 @@ namespace ProjectEcho
                 var item = Rect(options[i], content, Top, new Vector2(options.Length > visible ? -1 : 0, -(gap + i * (row + gap) + row * 0.5f)), size);
                 var fill = Image(item, Color.white);
                 fill.raycastTarget = true;
-                var button = item.gameObject.AddComponent<Button>();
+                var button = MenuButton(item);
                 Skin(button, fill, chosen ? UiKit.Style.OptionActive : UiKit.Style.Option, size);
                 Mono(Label(item, new Vector2(0, 0.5f), new Vector2(20 + (size.x - 80) * 0.5f, 0), new Vector2(size.x - 80, 44), options[i], 21, chosen ? gold : ink, TextAnchor.MiddleLeft, true));
                 if (chosen) Sprite(Rect("Check", item, new Vector2(1, 0.5f), new Vector2(-28, 0), Vector2.one * 22), UiArt.Icon("check"), gold);

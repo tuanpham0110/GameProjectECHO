@@ -184,7 +184,7 @@ namespace ProjectEcho
             var infoHit = Image(info, new Color(0, 0, 0, 0));
             infoHit.raycastTarget = true;
             var infoIcon = Sprite(Rect("Icon", info, Center, Vector2.zero, Vector2.one * 24), UiArt.Icon("info"), ink);
-            var infoButton = info.gameObject.AddComponent<Button>();
+            var infoButton = MenuButton(info);
             infoButton.targetGraphic = infoIcon;
             infoButton.colors = new ColorBlock
             {
@@ -207,7 +207,7 @@ namespace ProjectEcho
                 var frame = Image(Rect("Frame", rect, Center, Vector2.zero, size), Color.white);
                 frame.raycastTarget = true;
                 skillFrames[i] = frame;
-                var button = rect.gameObject.AddComponent<Button>();
+                var button = MenuButton(rect);
                 Skin(button, frame, UiKit.Style.Frame, size);
                 button.onClick.AddListener(() => game.Select(choice));
                 skillButtons[i] = button;
@@ -701,7 +701,7 @@ namespace ProjectEcho
                 var close = Rect("Close", panel, Vector2.one, new Vector2(-48, -48), Vector2.one * 48);
                 var fill = Image(close, Color.white);
                 fill.raycastTarget = true;
-                var button = close.gameObject.AddComponent<Button>();
+                var button = MenuButton(close);
                 Skin(button, fill, UiKit.Style.Chip, close.sizeDelta);
                 Sprite(Rect("Icon", close, Center, Vector2.zero, Vector2.one * 24), UiArt.Icon("close"), ink);
                 button.onClick.AddListener(() => CloseOverlay());
@@ -737,7 +737,7 @@ namespace ProjectEcho
             var knob = Rect("Knob", rect, new Vector2(0, 0.5f), Vector2.zero, Vector2.one * 30);
             var knobImage = Sprite(knob, UiArt.Disc, ink);
             var text = Mono(Label(parent, TopLeft, new Vector2(1105, y), new Vector2(80, 36), "", 22, ink, TextAnchor.MiddleLeft, true));
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = MenuButton(rect);
             button.targetGraphic = track;
             button.colors = new ColorBlock
             {
@@ -881,6 +881,20 @@ namespace ProjectEcho
             }
         }
 
+        // onClick dùng chung cho chuột và bàn phím, không phát âm khi chỉ đổi tiêu điểm.
+        private Button MenuButton(RectTransform rect)
+        {
+            var button = rect.gameObject.AddComponent<Button>();
+            button.onClick.AddListener(ConfirmSelection);
+            return button;
+        }
+
+        private void ConfirmSelection()
+        {
+            if (feedback == null && game != null) feedback = game.GetComponent<AudioFeedback>();
+            if (feedback != null && feedback.isActiveAndEnabled) feedback.ConfirmSelection();
+        }
+
         /// <summary>
         /// Nút theo bộ component (UI-01): nút chính cam (Full tr. 6/24) hoặc nút phụ viền cyan; sprite đổi theo trạng thái
         /// normal/hover(focus)/pressed/disabled. Nhãn SUSE Mono Bold như mockup; nút chính có biểu tượng trong đĩa nâu.
@@ -890,7 +904,7 @@ namespace ProjectEcho
             var rect = Rect(text, parent, anchor, position, size);
             var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = MenuButton(rect);
             Skin(button, fill, primary ? UiKit.Style.Primary : UiKit.Style.Secondary, size);
             Color color = primary ? UiKit.OrangeInk : ink;
             // Chữ trên nút 28 px (UI Design Full tr. 22); nút thấp hơn 78 px thì thu nhỏ theo chiều cao.
@@ -963,7 +977,7 @@ namespace ProjectEcho
             var rect = Rect(text, parent, anchor, position, size);
             var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = MenuButton(rect);
             Skin(button, fill, UiKit.Style.Chip, size);
             float iconSize = fontSize * 0.95f;
             var label = Mono(Label(rect, Center, new Vector2(icon != null ? -iconSize * 0.5f - 4 : 0, 0), new Vector2(size.x - 16, size.y), text, fontSize, ink, TextAnchor.MiddleCenter, true));
@@ -980,7 +994,7 @@ namespace ProjectEcho
             var rect = Rect(text, parent, anchor, position, size);
             var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = MenuButton(rect);
             Skin(button, fill, active ? UiKit.Style.TabActive : UiKit.Style.Tab, size);
             Color color = active ? UiKit.OrangeInk : ink;
             float iconSize = fontSize * 1.25f;

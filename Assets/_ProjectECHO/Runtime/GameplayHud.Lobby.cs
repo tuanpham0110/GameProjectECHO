@@ -130,7 +130,7 @@ namespace ProjectEcho
                 x += entry.width;
                 var hit = Image(rect, Color.white);
                 hit.raycastTarget = true;
-                var button = rect.gameObject.AddComponent<Button>();
+                var button = MenuButton(rect);
                 button.targetGraphic = hit;
                 button.colors = new ColorBlock
                 {
@@ -153,7 +153,7 @@ namespace ProjectEcho
             var rect = Rect(text, parent, Vector2.one, position, size);
             var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = MenuButton(rect);
             Skin(button, fill, UiKit.Style.Card, size);
             Sprite(Rect("Icon", rect, Center, new Vector2(0, 16), Vector2.one * 52), UiArt.Icon(icon), cyan);
             Label(rect, Center, new Vector2(0, -38), new Vector2(150, 30), text, 20, ink, TextAnchor.MiddleCenter, true);
@@ -473,7 +473,7 @@ namespace ProjectEcho
                 }
                 var frame = Image(Rect("Frame", rect, Center, Vector2.zero, size), Color.white);
                 frame.raycastTarget = true;
-                var button = rect.gameObject.AddComponent<Button>();
+                var button = MenuButton(rect);
                 Skin(button, frame, chosen ? UiKit.Style.FrameActive : UiKit.Style.Frame, size);
                 if (chosen) chosenArc = button;
                 button.onClick.AddListener(() =>
@@ -580,7 +580,7 @@ namespace ProjectEcho
                 Sprite(Stretched("Ring", dot), UiArt.ThickRing, chosen ? gold : here ? cyan : new Color(0.5f, 0.6f, 0.65f, 0.6f));
                 Mono(Label(dot, Center, Vector2.zero, Vector2.one * 66, info.Playable ? (i + 1).ToString() : "", 28, here ? ink : muted, TextAnchor.MiddleCenter, true));
                 if (!info.Playable) Sprite(Rect("Lock", dot, Center, Vector2.zero, Vector2.one * 26), UiArt.Icon("lock"), muted);
-                var button = dot.gameObject.AddComponent<Button>();
+                var button = MenuButton(dot);
                 button.targetGraphic = disc;
                 button.colors = Colors(false);
                 button.onClick.AddListener(() =>
@@ -635,7 +635,7 @@ namespace ProjectEcho
                 var rect = Rect(DataPickup.CategoryName(type), panel, Top, new Vector2(0, -114 - row++ * 76), size);
                 var fill = Image(rect, Color.white);
                 fill.raycastTarget = true;
-                var button = rect.gameObject.AddComponent<Button>();
+                var button = MenuButton(rect);
                 Skin(button, fill, chosen ? UiKit.Style.OptionActive : UiKit.Style.Option, size);
                 button.onClick.AddListener(() =>
                 {
@@ -776,7 +776,7 @@ namespace ProjectEcho
         {
             var fill = Image(rect, Color.white);
             fill.raycastTarget = true;
-            var button = rect.gameObject.AddComponent<Button>();
+            var button = MenuButton(rect);
             Skin(button, fill, UiKit.Style.Card, rect.sizeDelta);
             var icon = Rect("Icon", rect, Center, Vector2.zero, Vector2.one * 46);
             Sprite(icon, UiArt.Icon("chevron-down"), ink);
@@ -960,7 +960,7 @@ namespace ProjectEcho
                 var tile = Rect(entry.name, panel, Top, new Vector2((i % 3 - 1) * 400, -220 - i / 3 * 190), size);
                 var fill = Image(tile, Color.white);
                 fill.raycastTarget = true;
-                var button = tile.gameObject.AddComponent<Button>();
+                var button = MenuButton(tile);
                 Skin(button, fill, chosen ? UiKit.Style.CardActive : UiKit.Style.Card, size);
                 if (ArtImage(tile, ItemArt(entry.icon), Center, new Vector2(0, 22), new Vector2(240, 104), Color.white) == null)
                     Sprite(Rect("Icon", tile, Center, new Vector2(0, 22), Vector2.one * 76), UiArt.Icon(entry.icon), ItemColor(entry.icon));
