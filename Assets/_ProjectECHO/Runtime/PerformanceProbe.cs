@@ -246,10 +246,42 @@ namespace ProjectEcho
                 game.TogglePause();
                 yield return null;
                 yield return Capture("06_pause");
+                yield return CaptureResults(level);
             }
             File.WriteAllText(output, report.ToString(), new UTF8Encoding(false));
             Debug.Log("Project ECHO: đo hiệu năng xong → " + output + "\n" + report);
             Application.Quit();
+        }
+
+        // Chỉ chạy sau phép đo và trong hồ sơ đã cô lập. Dùng cùng đường xử lý kết quả, lưu và chơi lại như menu thật.
+        private IEnumerator CaptureResults(LevelManager level)
+        {
+            var game = level.game;
+            game.Restart();
+            level.hunter.enabled = false;
+            var agent = level.hunter.GetComponent<NavMeshAgent>();
+            if (agent.isOnNavMesh) agent.isStopped = true;
+            var pickups = level.interactions.OfType<DataPickup>().OrderBy(p => p.category).ToArray();
+            foreach (var pickup in pickups)
+            {
+                if (pickup.Container != null) pickup.Container.SetOpen(true, true);
+                pickup.Interact(level.player);
+            }
+            var panel = level.relay.transform;
+            level.player.Teleport(panel.position - panel.forward, panel.rotation);
+            game.BeginRelay();
+            yield return new WaitForSecondsRealtime(2);
+            yield return Capture("11_relay_transmit");
+            game.Step(level.rules.relaySeconds);
+            game.Step(level.exit.openSeconds);
+            level.player.Teleport(level.exit.passage.position, level.exit.transform.rotation);
+            game.TryExit();
+            if (game.State.Current != GameState.Complete) throw new InvalidOperationException("Office: chưa thoát qua cổng.");
+            yield return Capture("12_complete");
+            game.Restart();
+            game.Step(game.Timer.Remaining);
+            if (game.State.Current != GameState.Failed) throw new InvalidOperationException("Office: chưa xử lý hết giờ.");
+            yield return Capture("13_timeout");
         }
 
         private void RouteFacts(List<Frame> run, RouteStats stats, int points, int captures)
