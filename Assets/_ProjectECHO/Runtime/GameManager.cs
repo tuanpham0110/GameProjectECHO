@@ -229,6 +229,8 @@ namespace ProjectEcho
             Timer.Start(level.rules.timeLimit);
             Captures = 0;
             armorSaves = 0;
+            LastCaptureLost = 0;
+            LastCaptureArmored = false;
             wasInRelay = false;
             spawnProtection = level.rules.spawnProtection;
             level.ResetRun();

@@ -910,6 +910,8 @@ namespace ProjectEcho.Tests
             Assert.That(game.TryExit(), Is.True);
             Assert.That(exit.State, Is.EqualTo(ExitGateState.Extraction));
             StartRun(Skill.BurstSprint);
+            Assert.That(game.LastCaptureLost, Is.Zero);
+            Assert.That(game.LastCaptureArmored, Is.False);
             Assert.That(exit.State, Is.EqualTo(ExitGateState.Locked));
         }
 
