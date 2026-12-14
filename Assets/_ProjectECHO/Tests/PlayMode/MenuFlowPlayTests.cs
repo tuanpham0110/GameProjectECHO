@@ -73,6 +73,47 @@ namespace ProjectEcho.Tests
             return false;
         }
 
+#if UNITY_EDITOR
+        [UnityTest] public IEnumerator TayFitsBehindTheOfficeSofaThroughTheProneCycle()
+        {
+            var level = game.level;
+            var player = level.player;
+            var spot = Array.Find(level.interactions, item => item is HideSpot { prone: true }) as HideSpot;
+            Assert.That(spot, Is.Not.Null);
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            player.Teleport(spot.outside.position, spot.inside.rotation);
+            yield return new WaitForSeconds(0.3f);
+            player.RequestHide(spot);
+            Assert.That(player.IsHiding, Is.True);
+            yield return new WaitForSeconds(spot.entryDelay + 0.05f);
+            Assert.That(player.IsLyingHidden, Is.True);
+            // Đo mesh của prefab thật khi hạ người và suốt một chu kỳ nằm sau sofa.
+            for (int i = 0; i <= 28; i++)
+            {
+                var bounds = CharacterAnimationPlayTests.LocalMeshBounds(player.gameObject);
+                Assert.That(bounds.min.y, Is.GreaterThan(-0.03f), $"Xuyên sàn ở mẫu {i}: {bounds}");
+                Assert.That(Mathf.Max(-bounds.min.x, bounds.max.x), Is.LessThan(0.44f), $"Khe sofa ở mẫu {i}: {bounds}");
+                if (i >= 8)
+                {
+                    Assert.That(bounds.max.y, Is.LessThan(player.tuning.proneHeight), $"Mẫu {i}: {bounds}");
+                    Assert.That(Mathf.Max(-bounds.min.z, bounds.max.z), Is.LessThan(0.9f), $"Mẫu {i}: {bounds}");
+                }
+                yield return new WaitForSeconds(0.1f);
+            }
+
+            var neck = player.GetComponentInChildren<TayAnimator>().animator.GetBoneTransform(HumanBodyBones.Neck);
+            game.TogglePause();
+            yield return null;
+            var paused = neck.rotation;
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.That(Quaternion.Angle(paused, neck.rotation), Is.LessThan(1f));
+            game.TogglePause();
+        }
+#endif
+
         [UnityTest] public IEnumerator OfficeResultsMatchWorldStateAndPersistOnlyEarnedRewards()
         {
             var level = game.level;
