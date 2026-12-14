@@ -437,7 +437,7 @@ namespace ProjectEcho.Editor
             // Cúi: giữ mặt theo camera, trộn 2D theo hướng đi (MoveX, MoveZ đã chia cho tốc độ bàn chân, nên 1 = đúng nhịp clip).
             EnsureFloat(controller, "MoveX", 0);
             EnsureFloat(controller, "MoveZ", 0);
-            // Clip lùi/ngang có nhịp bàn chân khác clip tới (đo: lùi ~0,45, ngang ~0,8 m/s): timeScale đưa mọi hướng về nhịp CrouchWalk.
+            // Clip lùi/ngang có nhịp bàn chân khác clip tới (đo: lùi ~0,62, ngang ~0,8 m/s): timeScale đưa mọi hướng về nhịp CrouchWalk.
             var crouch = State(machine, TayAnimator.Crouch, null, ik: true);
             float Pace(string name)
             {
