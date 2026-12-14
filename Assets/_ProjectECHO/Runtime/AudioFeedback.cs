@@ -106,7 +106,7 @@ namespace ProjectEcho
             {
                 case MissionCue.ThreatEscalated: Play(alarm, 0.55f); break;
                 case MissionCue.RelayLockdown: Play(lockdown, 0.7f); break;
-                case MissionCue.ExitOpened: Play(relayDone, 0.7f); break;
+                case MissionCue.RelayCompleted: Play(relayDone, 0.7f); break;
                 case MissionCue.DoorUnlocked: Play(doorUnlock, 0.6f); break;
                 case MissionCue.DoorUnlockCancelled: Play(doorCancel, 0.5f); break;
             }

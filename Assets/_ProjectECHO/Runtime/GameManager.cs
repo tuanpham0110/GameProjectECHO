@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ProjectEcho
 {
-    public enum MissionCue { ThreatEscalated, RelayLockdown, ExitOpened, DoorUnlocked, DoorUnlockCancelled }
+    public enum MissionCue { ThreatEscalated, RelayLockdown, ExitOpened, DoorUnlocked, DoorUnlockCancelled, RelayCompleted }
 
     public sealed class GameManager : MonoBehaviour
     {
@@ -122,7 +122,9 @@ namespace ProjectEcho
             if (statusRemaining <= 0) Status = null;
             spawnProtection = Mathf.Max(0, spawnProtection - delta);
             // GDD 4.5.7: hoạt ảnh mở cổng chạy theo thời gian game (dừng khi Pause).
+            bool opening = level.exit.State == ExitGateState.Opening;
             level.exit.Tick(delta);
+            if (opening && level.exit.IsOpen) Feedback?.Invoke(MissionCue.ExitOpened);
             if (State.Current == GameState.Captured)
             {
                 captureRemaining -= delta;
@@ -141,7 +143,8 @@ namespace ProjectEcho
             if (Mission.TickRelay(delta, inRelay))
             {
                 level.SyncWorld();
-                Feedback?.Invoke(MissionCue.ExitOpened);
+                Feedback?.Invoke(MissionCue.RelayCompleted);
+                if (level.exit.IsOpen) Feedback?.Invoke(MissionCue.ExitOpened); // Cổng không có thời gian mở.
                 Notify($"Truyền hoàn tất. Đi đến cổng thoát ({level.rules.exitLocation}).", 5);
             }
             // GDD 4.5.7: Extraction chỉ xảy ra khi TAY đi vào lối thoát (passage) của cổng đang Open.

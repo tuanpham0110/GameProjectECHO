@@ -202,7 +202,17 @@ namespace ProjectEcho.Tests
             Assert.That(driver.Action, Is.Null);
             level.player.Teleport(panel.position - panel.forward, panel.rotation);
             game.Step(level.rules.relaySeconds);
+            yield return null;
+            yield return null;
+            var opening = Object.FindObjectsByType<Text>(FindObjectsSortMode.None);
+            Assert.That(Array.Exists(opening, t => t.text == "CỔNG THOÁT ĐANG MỞ…"), Is.True);
+            Assert.That(Array.Exists(opening, t => t.text.Contains("CỔNG ĐÃ MỞ")), Is.False);
             game.Step(level.exit.openSeconds);
+            yield return null;
+            yield return null;
+            var opened = Object.FindObjectsByType<Text>(FindObjectsSortMode.None);
+            Assert.That(Array.Exists(opened, t => t.text.StartsWith("CỔNG THOÁT ĐÃ MỞ")), Is.True);
+            Assert.That(Array.Exists(opened, t => t.text.Contains("CỔNG ĐÃ MỞ")), Is.True);
             level.player.Teleport(level.exit.passage.position, level.exit.transform.rotation);
             Assert.That(game.TryExit(), Is.True);
             yield return null;

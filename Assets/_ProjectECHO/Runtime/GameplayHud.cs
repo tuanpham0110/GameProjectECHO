@@ -296,6 +296,7 @@ namespace ProjectEcho
             relayPanel.gameObject.SetActive(stage != MissionStage.Collect);
             relayLabel.text = stage switch
             {
+                MissionStage.Exit when !level.exit.IsOpen => "CỔNG THOÁT ĐANG MỞ…",
                 MissionStage.Exit => "CỔNG THOÁT ĐÃ MỞ" + (route != null ? $"  ·  {route}" : ""),
                 MissionStage.Relay => "ĐẾN DATA RELAY" + (route != null ? $"  ·  {route}" : ""),
                 _ => $"LOCKDOWN · DATA RELAY  {Mathf.FloorToInt(mission.RelayProgress * 100)}%" + (level.IsInRelayRange ? "" : "   ·   TẠM DỪNG")
@@ -603,16 +604,17 @@ namespace ProjectEcho
 
         private void OnFeedback(MissionCue cue)
         {
-            if (cue is not (MissionCue.ThreatEscalated or MissionCue.RelayLockdown or MissionCue.ExitOpened)) return;
+            if (cue is not (MissionCue.ThreatEscalated or MissionCue.RelayLockdown or MissionCue.RelayCompleted or MissionCue.ExitOpened)) return;
             observedMission = game.Mission;
             missionCueRemaining = game.level.rules.missionCueSeconds;
             missionBanner.text = cue switch
             {
                 MissionCue.RelayLockdown => "LOCKDOWN · ĐANG TRUYỀN DỮ LIỆU",
+                MissionCue.RelayCompleted => "TRUYỀN DỮ LIỆU HOÀN TẤT",
                 MissionCue.ExitOpened => "CỔNG ĐÃ MỞ · ĐẾN ĐIỂM THOÁT",
                 _ => $"HUNTER TĂNG CẤP {game.Mission.Threat} · {TierLabel(game.Mission.Threat)}"
             };
-            missionBanner.color = cue == MissionCue.ExitOpened ? new Color(0.3f, 1, 0.55f) : ThreatColor(game.Mission.Threat);
+            missionBanner.color = cue is MissionCue.RelayCompleted or MissionCue.ExitOpened ? new Color(0.3f, 1, 0.55f) : ThreatColor(game.Mission.Threat);
         }
 
         internal static Color ThreatColor(int threat) => threat switch

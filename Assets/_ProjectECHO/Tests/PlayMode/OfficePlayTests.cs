@@ -1007,6 +1007,15 @@ namespace ProjectEcho.Tests
             Assert.That(cues.Contains(MissionCue.ExitOpened), Is.False);
             player.Teleport(level.relay.transform.position, Quaternion.identity);
             game.Step(rules.relaySeconds);
+            Assert.That(cues.FindAll(cue => cue == MissionCue.RelayCompleted).Count, Is.EqualTo(1));
+            Assert.That(cues.Contains(MissionCue.ExitOpened), Is.False);
+            game.Step(level.exit.openSeconds / 2);
+            game.TogglePause();
+            game.Step(level.exit.openSeconds);
+            Assert.That(cues.Contains(MissionCue.ExitOpened), Is.False);
+            game.TogglePause();
+            game.Step(level.exit.openSeconds / 2);
+            Assert.That(level.exit.IsOpen, Is.True);
             game.Step(1);
             Assert.That(cues.FindAll(cue => cue == MissionCue.ExitOpened).Count, Is.EqualTo(1));
             game.TryCapture();
@@ -1018,7 +1027,28 @@ namespace ProjectEcho.Tests
             game.BeginRelay();
             game.Step(rules.relaySeconds);
             Assert.That(cues.FindAll(cue => cue == MissionCue.RelayLockdown).Count, Is.EqualTo(2));
+            Assert.That(cues.FindAll(cue => cue == MissionCue.RelayCompleted).Count, Is.EqualTo(2));
+            Assert.That(cues.FindAll(cue => cue == MissionCue.ExitOpened).Count, Is.EqualTo(1));
+            game.Step(level.exit.openSeconds);
             Assert.That(cues.FindAll(cue => cue == MissionCue.ExitOpened).Count, Is.EqualTo(2));
+        }
+
+        [TestCase(0f, 1)]
+        [TestCase(1.5f, 0)]
+        public void ExitCueHandlesInstantOpeningAndCancelledOpening(float openingSeconds, int expected)
+        {
+            level.exit.openSeconds = openingSeconds;
+            StartRun();
+            FillData();
+            int opened = 0;
+            game.Feedback += cue => { if (cue == MissionCue.ExitOpened) opened++; };
+            game.BeginRelay();
+            game.Step(rules.relaySeconds);
+            Assert.That(opened, Is.EqualTo(expected));
+            Assert.That(game.TryCapture(), Is.True);
+            game.Step(rules.captureSeconds + 2);
+            Assert.That(level.exit.State, Is.EqualTo(ExitGateState.Locked));
+            Assert.That(opened, Is.EqualTo(expected));
         }
 
         [UnityTest] public IEnumerator EmpSuspendsAuthoredLinkTraversalAndResumesOnExpiry()
