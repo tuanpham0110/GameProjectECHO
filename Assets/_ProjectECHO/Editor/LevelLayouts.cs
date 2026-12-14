@@ -105,7 +105,8 @@ namespace ProjectEcho.Editor
             };
 
             // Mọi ô cửa trong FBX đều có cánh đang đóng: 2 cửa đơn "Door handle"
-            // và 12 cửa đôi ghép từ cặp mesh "Cube.0xx" 0,79 m. Ba cửa bắt đầu đóng để tạo điểm nghẽn quanh phòng họp và phòng server.
+            // và 12 cửa đôi ghép từ cặp mesh "Cube.0xx" rộng khoảng 0,79 m mỗi cánh (Server Room West 0,71 m).
+            // Ba cửa bắt đầu đóng để tạo điểm nghẽn quanh phòng họp và phòng server.
             // GDD 6.2.1 (Puzzle/Interaction Area) và 4.5.3: cửa phụ phòng họp là lối duy nhất vào phòng có Research File (−9,5; 7,4),
             // phía sau không có waypoint Hunter, Relay hay Exit, nên khóa cửa này (giữ F mở khóa) chỉ chặn đường tới một Data.
             layout.doors = new[]

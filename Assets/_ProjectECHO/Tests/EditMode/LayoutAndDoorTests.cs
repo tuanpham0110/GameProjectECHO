@@ -87,6 +87,34 @@ namespace ProjectEcho.Tests
                 Is.EqualTo(MaterialGlobalIlluminationFlags.None));
         }
 
+        [Test] public void OfficeDoorLeavesMatchLayoutAndFbx()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath);
+            var layout = AssetDatabase.LoadAssetAtPath<LevelLayout>(OfficeLevelTools.Root + "/Settings/Office_Level01_Layout.asset");
+            var defaults = ScriptableObject.CreateInstance<LevelLayout>();
+            try
+            {
+                LevelLayouts.FillOffice(defaults);
+                Assert.That(layout.collisionExclusions, Is.EqualTo(defaults.collisionExclusions));
+                Assert.That(layout.doors.Length, Is.EqualTo(14));
+                Assert.That(layout.doors.Length, Is.EqualTo(defaults.doors.Length));
+                foreach (var door in layout.doors)
+                {
+                    var expected = defaults.doors.Single(d => d.name == door.name);
+                    Assert.That(door.modelPaths, Is.EqualTo(expected.modelPaths), door.name);
+                    Assert.That(door.center, Is.EqualTo(expected.center), door.name);
+                    foreach (string path in door.modelPaths)
+                    {
+                        var leaf = model.transform.Find(path);
+                        Assert.That(leaf, Is.Not.Null, path);
+                        var offset = leaf.GetComponent<MeshRenderer>().bounds.center - door.center;
+                        Assert.That(new Vector2(offset.x, offset.z).magnitude, Is.LessThan(0.41f), path);
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(defaults); }
+        }
+
         [Test] public void OfficeSignsAndNeonKeepTheirEmissionAfterImport()
         {
             var materials = AssetDatabase.LoadAllAssetsAtPath(OfficeLook.ModelPath).OfType<Material>().ToDictionary(m => m.name);
