@@ -187,6 +187,8 @@ namespace ProjectEcho.Tests
             var controller = new UnityEditor.Animations.AnimatorController { name = "Locomotion only" };
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Cadence", AnimatorControllerParameterType.Float);
+            controller.AddParameter("MoveX", AnimatorControllerParameterType.Float);
+            controller.AddParameter("MoveZ", AnimatorControllerParameterType.Float);
             foreach (var layer in new[] { "Base", "Full body", "Upper body" }) controller.AddLayer(layer);
             var layers = controller.layers;
             foreach (var name in new[] { TayAnimator.Locomotion, TayAnimator.Crouch, TayAnimator.JumpAir, TayAnimator.Land, TayAnimator.StandUp })
