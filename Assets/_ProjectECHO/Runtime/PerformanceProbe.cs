@@ -94,11 +94,19 @@ namespace ProjectEcho
                 float bootWait = Time.realtimeSinceStartup + 20;
                 while (hud != null && !hud.BootDone && Time.realtimeSinceStartup < bootWait) yield return null;
                 yield return Capture("01_main_menu");
-                foreach (var screen in new[] { "arc", "shop", "bag", "audio", "display", "graphics", "account", "guide", "quit" })
+                foreach (var screen in new[] { "arc", "shop", "bag", "audio", "display", "graphics", "controls", "account", "guide", "quit" })
                 {
                     hud.OpenScreenForProbe(screen);
                     yield return null;
                     yield return Capture("01_" + screen);
+                    if (screen == "arc")
+                    {
+                        hud.SelectArcForProbe(0, MissionDataType.AccessKey);
+                        yield return Capture("01_access_key");
+                        hud.SelectArcForProbe(Campaign.Arcs.Length - 1, MissionDataType.ResearchFile);
+                        yield return Capture("01_last_arc");
+                        hud.SelectArcForProbe(0, MissionDataType.ResearchFile);
+                    }
                 }
                 hud.OpenScreenForProbe(null);
                 yield return null;

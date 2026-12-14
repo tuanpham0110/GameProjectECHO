@@ -365,7 +365,15 @@ namespace ProjectEcho
             frame.localScale = new Vector3(fit, fit, 1);
         }
 
-        /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: mở một màn sảnh để chụp ảnh kiểm tra trong bản build.</summary>
+        /// <summary>Chỉ <see cref="PerformanceProbe"/> dùng: chọn loại dữ liệu để chụp màn Arc trong bản build.</summary>
+        internal void SelectArcForProbe(int index, MissionDataType category)
+        {
+            arcIndex = index;
+            arcLevel = -1;
+            loreCategory = category;
+            menuDirty = true;
+        }
+
         internal void OpenScreenForProbe(string name)
         {
             // Hộp Thoát luôn mở từ cột tab Cài đặt: giữ tab đang mở làm màn phía sau như khi bấm THOÁT thật.
