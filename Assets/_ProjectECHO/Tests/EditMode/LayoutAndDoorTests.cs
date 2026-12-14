@@ -461,7 +461,7 @@ namespace ProjectEcho.Tests
             }
         }
 
-        // GDD 4.4.2: 5 nhóm vật phẩm nhiệm vụ; Q13: lore tạm có cấu trúc cho tới khi có nội dung chính thức.
+        // GDD 4.4.2: 5 nhóm vật phẩm nhiệm vụ. Lore tạm có cấu trúc cho tới khi có nội dung chính thức.
         [TestCase("Office_Level01_Layout")] [TestCase("Blockout_Sandbox_Layout")]
         public void LayoutMissionDataCoversAllFiveCategoriesWithLore(string asset)
         {

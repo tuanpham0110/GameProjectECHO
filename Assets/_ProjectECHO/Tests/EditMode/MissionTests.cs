@@ -102,7 +102,7 @@ namespace ProjectEcho.Tests
             finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
         }
 
-        // GDD 6.8.7 (Q20: ngưỡng tính ≥). Tổng thời gian 720 s: 0,3 × 720 = 216 s, 0,5 × 720 = 360 s.
+        // GDD 6.8.7 (Ngưỡng tính ≥). Tổng thời gian 720 s: 0,3 × 720 = 216 s, 0,5 × 720 = 360 s.
         [TestCase(360f, 0, 3)]
         [TestCase(359.9f, 0, 2)]
         [TestCase(360f, 1, 2)]

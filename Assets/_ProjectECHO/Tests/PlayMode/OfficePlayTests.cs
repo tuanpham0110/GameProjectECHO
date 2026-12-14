@@ -482,7 +482,7 @@ namespace ProjectEcho.Tests
             Assert.That(typeof(HunterBrain).GetField("stalledRepaths", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hunter), Is.EqualTo(0));
         }
 
-        /// <summary>GDD 4.3.9 (Q06): EMP slows and blocks traversal only; capture range still applies.</summary>
+        /// <summary>GDD 4.3.9: EMP slows and blocks traversal only; capture range still applies.</summary>
         [Test] public void EmpSlowsButDoesNotPreventCapture()
         {
             StartRun();
@@ -493,7 +493,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.State.Current, Is.EqualTo(GameState.Captured));
         }
 
-        /// <summary>GDD 4.3.9 (Q07): no stun immunity while recovering or enraged; enrage restarts after the new stun.</summary>
+        /// <summary>GDD 4.3.9: no stun immunity while recovering or enraged; enrage restarts after the new stun.</summary>
         [TestCase(false)] [TestCase(true)]
         public void StunAppliesAgainDuringRecoveryOrEnrage(bool enraged)
         {

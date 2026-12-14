@@ -143,7 +143,7 @@ namespace ProjectEcho
                 case HunterState.Chase:
                     if (IsTrackingPlayer && LastKnownPosition.HasValue)
                     {
-                        // GDD 4.3.6 vùng tấn công (bán kính chờ chốt Q04): TAY đủ gần thì Hunter lao thẳng vào, không chờ chu kỳ tính lại đường.
+                        // GDD 4.3.6 vùng tấn công (bán kính chờ chốt): TAY đủ gần thì Hunter lao thẳng vào, không chờ chu kỳ tính lại đường.
                         if ((transform.position - level.player.transform.position).sqrMagnitude <= profile.attackRange * profile.attackRange)
                             repath = 0;
                         MoveTo(LastKnownPosition.Value);
@@ -198,7 +198,7 @@ namespace ProjectEcho
             tier.sight * (level.player.equipment != null && level.player.equipment.ScannerOn ? profile.lightSightMultiplier : 1);
 
         /// <summary>
-        /// GDD 4.3.5: "Tốc độ truy đuổi" tính theo % tốc độ di chuyển của TAY nhưng không nói tốc độ nào (Q04 chưa chốt). Hiện tại khi
+        /// GDD 4.3.5: "Tốc độ truy đuổi" tính theo % tốc độ di chuyển của TAY nhưng không nói tốc độ nào (chưa chốt). Hiện tại khi
         /// đuổi lấy mốc tốc độ chạy của TAY; tuần tra, điều tra, tìm kiếm lấy tốc độ đi bộ.
         /// </summary>
         private float SpeedReference() =>
@@ -251,7 +251,7 @@ namespace ProjectEcho
         /// </summary>
         private bool TryCapture()
         {
-            // GDD 4.3.9: EMP chỉ giảm tốc và khóa vượt vật cản, không ngăn bắt (đã chốt Q06). Stun dừng hẳn Hunter (TickDisabled).
+            // GDD 4.3.9: EMP chỉ giảm tốc và khóa vượt vật cản, không ngăn bắt. Stun dừng hẳn Hunter (TickDisabled).
             if (!level.game.CanBeCaptured) return false;
             var player = level.player;
             // GDD 2.4.2: Hunter đã thấy TAY vào tủ thì đứng ở cửa tủ là lôi được TAY ra; vách tủ không được chặn việc bắt.
@@ -582,7 +582,7 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// GDD 4.5.5: nấp tương đối quá lâu khiến Hunter tới kiểm tra (thời gian chờ chốt Q10).
+        /// GDD 4.5.5: nấp tương đối quá lâu khiến Hunter tới kiểm tra (thời gian có thể điều chỉnh).
         /// Hunter chỉ nhận vị trí chỗ nấp (có sai số), không nhận vị trí chính xác của TAY.
         /// </summary>
         private void CheckLongHide()
@@ -670,7 +670,7 @@ namespace ProjectEcho
         public void ApplyEmp(float seconds) => emp = Mathf.Max(emp, seconds);
 
         /// <summary>
-        /// Choáng Hunter (GDD 4.3.9). Không có miễn choáng: trúng lúc đang hồi phục hoặc nổi giận vẫn choáng lại (đã chốt Q07);
+        /// Choáng Hunter (GDD 4.3.9). Không có miễn choáng: trúng lúc đang hồi phục hoặc nổi giận vẫn choáng lại;
         /// Enrage cũ kết thúc, Enrage mới bắt đầu sau lần choáng này. Trả về false chỉ khi Hunter không ở trên NavMesh.
         /// </summary>
         public bool ApplyStun(float seconds, float fasterFor, float speedBonus)

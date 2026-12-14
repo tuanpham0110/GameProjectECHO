@@ -75,7 +75,7 @@ namespace ProjectEcho
 
         public const string PlaceholderTag = "[Lore tạm · chờ nội dung chính thức]";
 
-        /// <summary>Q13: chưa có lore chính thức nên dùng tiêu đề và đoạn trích tạm có cấu trúc, dễ tìm để thay sau.</summary>
+        /// <summary>Chưa có lore chính thức nên dùng tiêu đề và đoạn trích tạm có cấu trúc, dễ tìm để thay sau.</summary>
         public static string PlaceholderTitle(MissionDataType type, int number) => $"{CategoryTitle(type)} #{number:00}";
         public static string PlaceholderSnippet(MissionDataType type) => $"{PlaceholderTag} {CategoryPurpose(type)}";
 

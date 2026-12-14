@@ -5,12 +5,12 @@ namespace ProjectEcho
     /// <summary>Kết quả một lượt chơi: sao (GDD 6.8.7) và xu (GDD 4.4.5).</summary>
     public readonly struct LevelResult
     {
-        /// <summary>GDD 6.8.7: 2 sao khi còn dư ≥ 0,3 × tổng thời gian (Q20 chốt ≥) và bị bắt ≤ 2 lần.</summary>
+        /// <summary>GDD 6.8.7: 2 sao khi còn dư ≥ 0,3 × tổng thời gian và bị bắt ≤ 2 lần.</summary>
         public const float TwoStarTime = 0.3f;
         public const int TwoStarCaptures = 2;
         /// <summary>GDD 6.8.7: 3 sao khi còn dư ≥ 0,5 × tổng thời gian và không bị bắt lần nào.</summary>
         public const float ThreeStarTime = 0.5f;
-        /// <summary>GDD 4.4.5: xu = 100 + số giây còn lại (Q05: làm tròn xuống).</summary>
+        /// <summary>GDD 4.4.5: xu = 100 + số giây còn lại (làm tròn xuống).</summary>
         public const int BaseCoins = 100;
 
         public bool Completed { get; }

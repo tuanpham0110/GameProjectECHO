@@ -64,7 +64,7 @@ namespace ProjectEcho
 
         /// <summary>
         /// GDD 4.3.9, 4.4.4: Hunter mất tầm nhìn khi đường nhìn bị khói che khuất (vẫn nghe được). Đường nhìn không đi qua khói
-        /// thì khói không có tác dụng. Bán kính và thời gian mây khói chờ Design chốt (Q06).
+        /// thì khói không có tác dụng. Bán kính và thời gian mây khói chờ Design chốt.
         /// </summary>
         public static bool SmokeBlocks(Vector3 from, Vector3 to)
         {
@@ -149,7 +149,7 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// Q06: GDD chỉ nói Decoy "có thể chuyển hướng điều tra tín hiệu giả nếu công cụ được giữ trong phiên bản cuối". Hành vi bỏ
+        /// GDD chỉ nói Decoy "có thể chuyển hướng điều tra tín hiệu giả nếu công cụ được giữ trong phiên bản cuối". Hành vi bỏ
         /// hướng đi để chạy tới phá Decoy theo tài liệu cũ, chờ Design xác nhận.
         /// </summary>
         private void TickDecoy(HunterBrain hunter)

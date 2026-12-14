@@ -28,7 +28,7 @@ namespace ProjectEcho
             public string displayName;
             public Vector3 position;
             [Tooltip("Một trong 5 nhóm vật phẩm nhiệm vụ (GDD 4.4.2).")] public MissionDataType category;
-            [Tooltip("Tiêu đề trong nhật ký bằng chứng. Q13: tạm dùng tiêu đề placeholder.")] public string loreTitle;
+            [Tooltip("Tiêu đề trong nhật ký bằng chứng. Tạm dùng tiêu đề thay thế.")] public string loreTitle;
             [TextArea(2, 5)] public string logSnippet;
             [Tooltip("GDD 4.5.4: đặt vật phẩm trong Tủ đồ / Ngăn kéo / Hộp lưu trữ (placeholder), phải mở mới nhặt được. None = đặt tự do.")]
             public ContainerKind container;

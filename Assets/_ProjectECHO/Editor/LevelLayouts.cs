@@ -15,7 +15,7 @@ namespace ProjectEcho.Editor
             MissionDataType.DnaSample, MissionDataType.AccessKey, MissionDataType.ResearchFile
         };
 
-        /// <summary>Q13: loại theo GDD 4.4.2, tiêu đề và đoạn trích lore tạm cho tới khi có nội dung chính thức.</summary>
+        /// <summary>Loại theo GDD 4.4.2, tiêu đề và đoạn trích lore tạm cho tới khi có nội dung chính thức.</summary>
         internal static LevelLayout.DataPoint[] MissionData(Vector3[] positions)
         {
             var points = new LevelLayout.DataPoint[positions.Length];
