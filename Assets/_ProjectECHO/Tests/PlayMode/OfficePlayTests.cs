@@ -880,6 +880,8 @@ namespace ProjectEcho.Tests
             game.BeginRelay();
             game.Step(rules.relaySeconds);
             Assert.That(exit.State, Is.EqualTo(ExitGateState.Opening));
+            Assert.That(level.relay.Available, Is.False);
+            Assert.That(game.Status, Does.Not.Contain("đã mở"));
             Assert.That(exit.barrier.activeSelf, Is.True, "Đang mở vẫn chặn lối đi.");
             player.Teleport(exit.transform.position, Quaternion.identity);
             Assert.That(game.TryExit(), Is.False, "Chưa Open thì chưa thoát được.");
@@ -894,6 +896,7 @@ namespace ProjectEcho.Tests
             Assert.That(exit.openIndicator.activeSelf, Is.True);
 
             Assert.That(game.TryCapture(), Is.True);
+            Assert.That(level.relay.Available, Is.True);
             Assert.That(exit.State, Is.EqualTo(ExitGateState.Locked));
             Assert.That(exit.barrier.activeSelf, Is.True);
             Assert.That(exit.barrier.transform.localPosition, Is.EqualTo(Vector3.zero));

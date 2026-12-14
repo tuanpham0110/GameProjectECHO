@@ -141,7 +141,7 @@ namespace ProjectEcho
             {
                 level.SyncWorld();
                 Feedback?.Invoke(MissionCue.ExitOpened);
-                Notify($"Truyền hoàn tất. Cổng thoát ({level.rules.exitLocation}) đã mở.", 5);
+                Notify($"Truyền hoàn tất. Đi đến cổng thoát ({level.rules.exitLocation}).", 5);
             }
             // GDD 4.5.7: Extraction chỉ xảy ra khi TAY đi vào lối thoát (passage) của cổng đang Open.
             if (Mission.CanExit && level.exit.IsOpen && level.IsAtExit) TryExit();
