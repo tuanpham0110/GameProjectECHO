@@ -194,7 +194,7 @@ namespace ProjectEcho
             if (action != null)
             {
                 actionTime += delta;
-                bool done = action == Unlock ? !working : Finished(FullLayer, action, 0.9f) || actionTime > 6;
+                bool done = action == Unlock ? !working : Finished(FullLayer, action, 1) || actionTime > 6;
                 if (done || player.IsHiding || !player.Grounded)
                 {
                     action = null;

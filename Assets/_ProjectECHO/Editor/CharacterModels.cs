@@ -457,16 +457,17 @@ namespace ProjectEcho.Editor
             State(machine, TayAnimator.Land, clips["Land"], 1.2f, true);
             State(machine, TayAnimator.StandUp, clips["StandUp"], 1.3f, true);
 
-            // Cử chỉ: GDD 4.1.9 Lifting/Interact/PlaceMine 0,8 s, UseRelay 1,5 s; clip gốc dài 2–4,4 s nên phát nhanh hơn.
-            var gestures = new (string name, float speed)[]
+            // GDD 4.1.9 (giây). Hai lớp phát cùng nhịp dù clip nguồn có độ dài và tốc độ khung hình khác nhau.
+            var gestures = new (string name, float seconds)[]
             {
-                ("PickLow", 3.4f), ("PickHigh", 2.2f), ("OpenDoor", 1.6f), ("PushButton", 1.4f), ("PlaceMine", 2.2f), (TayAnimator.Unlock, 1)
+                ("PickLow", 0.8f), ("PickHigh", 0.8f), ("OpenDoor", 0.8f), ("PushButton", 1.5f), ("PlaceMine", 0.8f), (TayAnimator.Unlock, 1)
             };
             foreach (var (index, name, mask) in new[] { (TayAnimator.FullLayer, "Action Full", (AvatarMask)null), (TayAnimator.UpperLayer, "Action Upper", upperMask) })
             {
                 var layer = Layer(controller, index, name, mask);
                 layer.defaultState = State(layer, TayAnimator.Empty, null);
-                foreach (var (gesture, speed) in gestures) State(layer, gesture, clips[gesture], speed);
+                foreach (var (gesture, seconds) in gestures)
+                    State(layer, gesture, clips[gesture], clips[gesture].length / seconds);
                 EditorUtility.SetDirty(layer);
             }
             EditorUtility.SetDirty(machine);

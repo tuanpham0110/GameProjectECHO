@@ -87,6 +87,18 @@ namespace ProjectEcho.Tests
                 Is.EqualTo(MaterialGlobalIlluminationFlags.None));
         }
 
+        [Test] public void BothTayActionLayersFollowGestureDurations()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(CharacterModels.TayControllerPath);
+            foreach (int layer in new[] { TayAnimator.FullLayer, TayAnimator.UpperLayer })
+            foreach (string name in new[] { "PickLow", "PickHigh", "OpenDoor", "PlaceMine", "PushButton", TayAnimator.Unlock })
+            {
+                var state = controller.layers[layer].stateMachine.states.Single(s => s.state.name == name).state;
+                float seconds = name == TayAnimator.Unlock ? 1 : name == "PushButton" ? 1.5f : 0.8f;
+                Assert.That(((AnimationClip)state.motion).length / state.speed, Is.EqualTo(seconds).Within(0.001f), name);
+            }
+        }
+
         [Test] public void HunterProwlKeepsTheCrouchedPoseAcrossTheLoop()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/Hunter.prefab");
