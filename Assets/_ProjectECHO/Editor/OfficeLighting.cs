@@ -221,20 +221,20 @@ namespace ProjectEcho.Editor
             }
             Set<Bloom>(profile, b =>
             {
-                b.threshold.Override(0.8f);
-                b.intensity.Override(1.1f);
-                b.scatter.Override(0.7f);
+                b.threshold.Override(0.95f);
+                b.intensity.Override(0.73f);
+                b.scatter.Override(0.63f);
             });
             Set<Tonemapping>(profile, t => t.mode.Override(TonemappingMode.ACES));
             Set<ColorAdjustments>(profile, c =>
             {
-                c.postExposure.Override(1.25f);
-                c.contrast.Override(12);
-                c.saturation.Override(14);
+                c.postExposure.Override(1.32f);
+                c.contrast.Override(6);
+                c.saturation.Override(9);
             });
             Set<Vignette>(profile, v =>
             {
-                v.intensity.Override(0.28f);
+                v.intensity.Override(0.22f);
                 v.smoothness.Override(0.45f);
             });
             EditorUtility.SetDirty(profile);
