@@ -314,6 +314,7 @@ namespace ProjectEcho.Editor
                 foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (filter.sharedMesh == null || !filter.TryGetComponent<Renderer>(out var renderer)) continue;
+                    if (OfficeLook.OutsideOffice(filter.transform)) continue;
                     if (doors.Any(door => filter.transform.IsChildOf(door))) continue;
                     string path = AnimationUtility.CalculateTransformPath(filter.transform, model);
                     if (layout.collisionExclusions.Any(x => !string.IsNullOrEmpty(x) && path.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0)) continue;

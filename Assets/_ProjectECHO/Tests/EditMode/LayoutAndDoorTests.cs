@@ -87,6 +87,22 @@ namespace ProjectEcho.Tests
                 Is.EqualTo(MaterialGlobalIlluminationFlags.None));
         }
 
+        [Test] public void OfficeQuarantinesOnlyTheTwoOutlyingMeshesAndTheirProxies()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath);
+            var proxy = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.AssetsFolder + "/Office_Level01_Collision.prefab");
+            foreach (string name in new[] { "Cube.006", "Wall.046" })
+            {
+                var node = model.transform.Find(name);
+                Assert.That(node, Is.Not.Null);
+                Assert.That(node.localPosition.z, Is.GreaterThan(10));
+                Assert.That(node.gameObject.activeSelf, Is.False);
+                var collider = proxy.transform.Find(name);
+                Assert.That(collider == null || !collider.gameObject.activeSelf, Is.True, name);
+            }
+            Assert.That(model.GetComponentsInChildren<MeshRenderer>(true).Count(r => OfficeLook.OutsideOffice(r.transform)), Is.EqualTo(2));
+        }
+
         [Test] public void TayIdleUsesWalkWeightsAtAllUnboundControlPointsIncludingUvSeams()
         {
             if (!TaySkinRepair.IsOriginal(CharacterModels.TayRigPath))
