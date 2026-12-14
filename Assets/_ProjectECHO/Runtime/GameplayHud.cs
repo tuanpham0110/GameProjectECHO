@@ -96,7 +96,7 @@ namespace ProjectEcho
         private readonly RawImage[] glitch = new RawImage[7];
         private float glitchNext;
         private RectTransform captureBanner;
-        private Text captureDetail;
+        private Text captureTitle, captureDetail;
         private float captureBannerRemaining;
         private Text toast;
         private Text evidenceToast;
@@ -281,8 +281,13 @@ namespace ProjectEcho
             if (visibleState == GameState.Captured) captureBannerRemaining = 1.6f;
             else captureBannerRemaining = Mathf.Max(0, captureBannerRemaining - Time.deltaTime);
             captureBanner.gameObject.SetActive(captureBannerRemaining > 0);
-            captureDetail.text = game.LastCaptureArmored ? "Giáp đã bảo vệ dữ liệu"
-                : game.LastCaptureLost > 0 ? $"Mất {game.LastCaptureLost} Data" : "Không mất Data";
+            if (visibleState == GameState.Captured)
+            {
+                captureTitle.text = game.LastCaptureArmored ? "GIÁP ĐÃ KÍCH HOẠT" : "BẠN ĐÃ BỊ BẮT";
+                string detail = game.LastCaptureArmored ? "Giữ nguyên dữ liệu"
+                    : game.LastCaptureLost > 0 ? $"Mất {game.LastCaptureLost} gói dữ liệu" : "Không mất dữ liệu";
+                captureDetail.text = game.LastCaptureCancelledRelay ? detail + " · Truyền bị hủy" : detail;
+            }
 
             toast.text = visibleState == GameState.Captured ? "" : game.Status ?? "";
             string readout = game.EvidenceReadout ?? "";
@@ -736,7 +741,7 @@ namespace ProjectEcho
             var head = Panel(captureBanner, new Vector2(0.5f, 1), new Vector2(0, -33), new Vector2(500, 66), new Color(0.17f, 0.03f, 0.03f, 0.96f), new Color(1, 0.38f, 0.22f), 2);
             Image(Rect("Line L", head, Center, new Vector2(-185, -20), new Vector2(90, 2)), orange);
             Image(Rect("Line R", head, Center, new Vector2(185, -20), new Vector2(90, 2)), orange);
-            Label(head, Center, Vector2.zero, new Vector2(480, 50), "BẠN ĐÃ BỊ BẮT", 28, ink, TextAnchor.MiddleCenter, true);
+            captureTitle = Label(head, Center, Vector2.zero, new Vector2(480, 50), "", 28, ink, TextAnchor.MiddleCenter, true);
             var sub = Panel(captureBanner, new Vector2(0.5f, 1), new Vector2(0, -86), new Vector2(470, 36), panelFill, cyan, 4);
             captureDetail = Label(sub, Center, Vector2.zero, new Vector2(460, 30), "", 19, ink, TextAnchor.MiddleCenter);
             captureBanner.gameObject.SetActive(false);

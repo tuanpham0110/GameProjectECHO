@@ -38,6 +38,7 @@ namespace ProjectEcho
         public int LastCaptureLost { get; private set; }
         /// <summary>Lần bị bắt gần nhất được Giáp bảo vệ.</summary>
         public bool LastCaptureArmored { get; private set; }
+        public bool LastCaptureCancelledRelay { get; private set; }
         /// <summary>ESC: UI đóng cửa sổ con (Hiển thị, Điều khiển) trước; trả về true nếu đã xử lý.</summary>
         public System.Func<bool> BackOverride;
         /// <summary>Kết quả lượt vừa kết thúc (Complete hoặc Failed), dùng cho màn kết quả.</summary>
@@ -231,6 +232,7 @@ namespace ProjectEcho
             armorSaves = 0;
             LastCaptureLost = 0;
             LastCaptureArmored = false;
+            LastCaptureCancelledRelay = false;
             wasInRelay = false;
             spawnProtection = level.rules.spawnProtection;
             level.ResetRun();
@@ -298,6 +300,7 @@ namespace ProjectEcho
             int lost = Mission.ApplyCapture(armored, count => Random.Range(0, count)).Count;
             LastCaptureLost = lost;
             LastCaptureArmored = armored;
+            LastCaptureCancelledRelay = transmitting && Mission.Relay == RelayState.Idle;
             // GDD 2.5.5 trường hợp 1: có Giáp thì không tính là bị Hunter bắt.
             if (!armored) Captures++;
             else armorSaves++;
@@ -308,7 +311,7 @@ namespace ProjectEcho
             string message = armored ? "Giáp đã bảo vệ dữ liệu." : lost > 0
                 ? $"Bị bắt. Mất {lost} dữ liệu, còn {Mission.ValidData}/{Mission.RequiredData}. Gói bị mất trở về chỗ cũ."
                 : "Bị bắt.";
-            if (transmitting) message += " Truyền bị hủy.";
+            if (LastCaptureCancelledRelay) message += armored ? " Nhấn F tại Relay để truyền lại từ đầu." : " Truyền bị hủy.";
             else if (delivered && Mission.Relay != RelayState.Complete) message += " Dữ liệu đã truyền bị lỗi, cổng đóng lại.";
             // GDD 6.9.5: thông báo bị bắt nêu rõ đồng hồ tiếp tục chạy.
             message += " Đồng hồ vẫn chạy.";

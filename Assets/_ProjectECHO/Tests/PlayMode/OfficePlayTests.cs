@@ -167,6 +167,8 @@ namespace ProjectEcho.Tests
             Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Idle));
             Assert.That(game.Mission.RelayProgress, Is.Zero);
             Assert.That(game.Captures, Is.EqualTo(armored ? 0 : 1));
+            Assert.That(game.LastCaptureCancelledRelay, Is.True);
+            Assert.That(game.Status, Does.Contain(armored ? "truyền lại từ đầu" : "Truyền bị hủy"));
             Assert.That(game.Inventory.Count(SupportItem.Armor), Is.Zero);
             game.Step(rules.captureSeconds);
             Assert.That(game.Timer.Remaining, Is.EqualTo(remaining - rules.captureSeconds).Within(0.001f));
@@ -901,6 +903,7 @@ namespace ProjectEcho.Tests
             StartRun(Skill.BurstSprint);
             Assert.That(game.LastCaptureLost, Is.Zero);
             Assert.That(game.LastCaptureArmored, Is.False);
+            Assert.That(game.LastCaptureCancelledRelay, Is.False);
             Assert.That(exit.State, Is.EqualTo(ExitGateState.Locked));
         }
 

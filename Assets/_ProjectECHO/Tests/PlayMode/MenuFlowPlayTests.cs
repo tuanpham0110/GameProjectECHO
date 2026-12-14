@@ -114,6 +114,40 @@ namespace ProjectEcho.Tests
         }
 #endif
 
+        [UnityTest] public IEnumerator ArmorBannerSeparatesKeptPacketsFromCancelledTransmission()
+        {
+            var level = game.level;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            game.Step(level.rules.spawnProtection);
+            foreach (var item in level.interactions)
+                if (item is DataPickup data) game.Collect(data.dataId);
+            level.player.Teleport(level.relay.transform.position, level.relay.transform.rotation);
+            game.BeginRelay();
+            game.Step(level.rules.relaySeconds / 2);
+            Assert.That(game.Mission.RelayProgress, Is.EqualTo(0.5f).Within(0.001f));
+            game.Inventory.Add(SupportItem.Armor);
+            Assert.That(game.TryCapture(), Is.True);
+            yield return null;
+            yield return null;
+            var labels = GameObject.Find("Captured").GetComponentsInChildren<Text>();
+            Assert.That(Array.Exists(labels, t => t.text == "GIÁP ĐÃ KÍCH HOẠT"), Is.True);
+            Assert.That(Array.Exists(labels, t => t.text == "Giữ nguyên dữ liệu · Truyền bị hủy"), Is.True);
+            Assert.That(game.Mission.ValidData, Is.EqualTo(level.rules.requiredData));
+            Assert.That(game.Captures, Is.Zero);
+            game.Step(level.rules.captureSeconds);
+            Assert.That(level.IsInRelayRange, Is.False);
+            level.player.Teleport(level.relay.transform.position, level.relay.transform.rotation);
+            game.Step(1);
+            Assert.That(game.Mission.RelayProgress, Is.Zero);
+            Assert.That(level.relay.Available, Is.True);
+            level.relay.Interact(level.player);
+            game.Step(1);
+            Assert.That(game.Mission.RelayProgress, Is.EqualTo(1 / level.rules.relaySeconds).Within(0.001f));
+        }
+
         [UnityTest] public IEnumerator OfficeResultsMatchWorldStateAndPersistOnlyEarnedRewards()
         {
             var level = game.level;
