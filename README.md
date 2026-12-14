@@ -9,7 +9,7 @@ Game kinh dị lén lút góc nhìn thứ ba, làm bằng Unity 6 (URP). Ngườ
 ## Lối chơi
 
 - **Mục tiêu:** tìm 6 gói dữ liệu, kích hoạt Data Relay rồi đứng trong vùng truyền 20 giây, sau đó ra cổng thoát trước khi hết 12:00.
-- **Hunter** lên cấp theo số dữ liệu đã lấy: PATROL → SEARCH → HUNT → LOCKDOWN. Mỗi cấp nhanh hơn và có góc nhìn rộng hơn (90° → 150°); tầm nhìn luôn là 8 m. Từ cấp HUNT, Hunter nghe được tiếng động trong 15 m. Bị bắt thì mất 2 gói và đồng hồ vẫn chạy.
+- **Hunter** lên cấp theo số dữ liệu đã lấy: PATROL → SEARCH → HUNT → LOCKDOWN. Mỗi cấp nhanh hơn và có góc nhìn rộng hơn (90° → 150°); tầm nhìn cơ bản là 8 m, tăng lên 12 m khi TAY bật đèn pin. Từ cấp HUNT, Hunter nghe được tiếng động trong 15 m. Bị bắt mất tối đa 2 gói, giáp bảo vệ dữ liệu. Đồng hồ vẫn chạy.
 - **Ẩn nấp:** cúi, nằm trong chỗ nấp, núp trong tủ. Đèn pin giúp soi vật phẩm nhưng làm Hunter thấy TAY từ xa hơn.
 - **Đồ đạc:** một số gói dữ liệu nằm trong ngăn kéo, hộp lưu trữ hoặc tủ đồ; phải mở ra mới nhặt được.
 - **Kỹ năng** (chọn 1 trong số đã mở trước mỗi màn). Hồ sơ mới ở Office có Bứt tốc. Tốc biến và Cảm biến mở từ Arc 2 và Arc 3, chưa thể mở qua tiến trình của bản một màn.
@@ -26,7 +26,7 @@ Game kinh dị lén lút góc nhìn thứ ba, làm bằng Unity 6 (URP). Ngườ
   - 2★ khi còn ≥ 30 % thời gian và bị bắt tối đa 2 lần.
   - 3★ khi còn ≥ 50 % thời gian và không bị bắt.
 - **Tiến trình:**
-  - Xu nhận được = 100 + số giây còn lại; dùng xu nâng cấp kỹ năng ở Cửa hàng (400 xu một bậc).
+  - Xu nhận được = 100 + số giây còn lại làm tròn xuống, dùng xu nâng cấp kỹ năng ở Cửa hàng (400 xu một bậc).
   - Chiến dịch gồm 5 Arc; Arc kế tiếp mở khi đạt ≥ 3/4 tổng sao của Arc trước.
 
 ### Điều khiển
