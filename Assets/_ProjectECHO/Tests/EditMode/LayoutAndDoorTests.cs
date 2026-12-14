@@ -87,6 +87,35 @@ namespace ProjectEcho.Tests
                 Is.EqualTo(MaterialGlobalIlluminationFlags.None));
         }
 
+        [Test] public void TayIdleUsesWalkWeightsAtAllUnboundControlPointsIncludingUvSeams()
+        {
+            if (!TaySkinRepair.IsOriginal(CharacterModels.TayRigPath))
+                Assert.Ignore("Rig thay đổi. Kiểm tra skin mới trước khi bỏ bảng bù của bản cũ.");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayRigPath);
+            var skin = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == "Cube.012");
+            var table = TaySkinRepair.Read(skin.bones);
+            var points = skin.sharedMesh.vertices;
+            var weights = skin.sharedMesh.boneWeights;
+            var found = new System.Collections.Generic.HashSet<Vector3Int>();
+            int count = 0;
+            for (int i = 0; i < points.Length; i++)
+            {
+                var key = TaySkinRepair.Key(points[i]);
+                if (!table.TryGetValue(key, out var expected)) continue;
+                count++;
+                found.Add(key);
+                var actual = weights[i];
+                Assert.That(actual.boneIndex0, Is.EqualTo(expected.boneIndex0));
+                Assert.That(actual.weight0, Is.EqualTo(expected.weight0).Within(0.000001f));
+                if (expected.weight1 > 0) Assert.That(actual.boneIndex1, Is.EqualTo(expected.boneIndex1));
+                Assert.That(actual.weight1, Is.EqualTo(expected.weight1).Within(0.000001f));
+                if (expected.weight2 > 0) Assert.That(actual.boneIndex2, Is.EqualTo(expected.boneIndex2));
+                Assert.That(actual.weight2, Is.EqualTo(expected.weight2).Within(0.000001f));
+            }
+            Assert.That(found.Count, Is.EqualTo(446));
+            Assert.That(count, Is.EqualTo(927));
+        }
+
         [Test] public void OfficeDoorLeavesMatchLayoutAndFbx()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath);

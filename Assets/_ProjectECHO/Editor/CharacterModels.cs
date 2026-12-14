@@ -17,6 +17,15 @@ namespace ProjectEcho.Editor
     /// </summary>
     internal sealed class CharacterModelImport : AssetPostprocessor
     {
+        public override uint GetVersion() => 1;
+
+        private void OnPostprocessModel(GameObject root)
+        {
+            if (assetPath != CharacterModels.TayRigPath || !TaySkinRepair.IsOriginal(assetPath)) return;
+            context.DependsOnSourceAsset(TaySkinRepair.Table);
+            TaySkinRepair.Apply(root);
+        }
+
         private void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(CharacterModels.Folder + "/") || !assetImporter.importSettingsMissing) return;
