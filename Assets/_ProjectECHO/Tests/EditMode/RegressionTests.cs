@@ -40,7 +40,7 @@ namespace ProjectEcho.Tests
         [Test] public void ReleaseReadsLegacyBackupWithoutModifyingItOrReplacingAnExistingProfile()
         {
             string oldRoot = Path.Combine(directory, "DefaultCompany", "ProjectECHO");
-            string newRoot = Path.Combine(directory, "Project ECHO", "ProjectECHO");
+            string newRoot = Path.Combine(directory, "NCL TAY Studio", "ProjectECHO");
             var old = new SaveSystem(oldRoot);
             Assert.That(old.Save(ProfileWith(250, "a")), Is.True);
             File.Move(Path.Combine(oldRoot, "echo-profile.json"), Path.Combine(oldRoot, "echo-profile.json.bak"));

@@ -48,7 +48,7 @@ namespace ProjectEcho
             var save = new SaveSystem(directory);
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
             var product = new DirectoryInfo(directory);
-            if (product.Name == "ProjectECHO" && product.Parent?.Name == "Project ECHO" &&
+            if (product.Name == "ProjectECHO" && product.Parent?.Name == Application.companyName &&
                 product.Parent.Parent is DirectoryInfo root)
                 save.legacyPath = Path.Combine(root.FullName, "DefaultCompany", product.Name, Path.GetFileName(save.path));
 #endif
