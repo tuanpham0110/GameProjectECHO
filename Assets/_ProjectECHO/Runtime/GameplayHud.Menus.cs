@@ -243,7 +243,7 @@ namespace ProjectEcho
             Sprite(Rect("Icon", task, TopLeft, new Vector2(36, -38), Vector2.one * 24), UiArt.Icon("crosshair"), UiKit.OrangeInk);
             Mono(Label(task, TopLeft, new Vector2(248, -38), new Vector2(360, 34), "Nhiệm vụ của bạn", 25, gold, TextAnchor.MiddleLeft, true));
             var goal = Label(task, TopLeft, new Vector2(239, -88), new Vector2(370, 56),
-                $"Thu đủ {rules.requiredData} gói dữ liệu, truyền tại Relay {rules.relayLocation}.", 19, ink, TextAnchor.UpperLeft);
+                $"Thu thập {rules.requiredData} gói dữ liệu, kích hoạt Data Relay rồi thoát ra trước khi hết giờ.", 19, ink, TextAnchor.UpperLeft);
             goal.horizontalOverflow = HorizontalWrapMode.Wrap;
             Fit(Mono(Label(task, TopLeft, new Vector2(223, -144), new Vector2(420, 24),
                 $"{MissionGuide.Clock(rules.timeLimit)} · Relay {rules.relaySeconds:0}s · Không Giáp, mất tối đa {rules.captureLoss} gói", 16, cyan)), 13);
@@ -586,7 +586,7 @@ namespace ProjectEcho
         private static string FailureDetail(MissionManager mission) =>
             $"Hết giờ với {mission.ValidData}/{mission.RequiredData} dữ liệu" + (mission.Relay switch
             {
-                RelayState.Complete => ", đã truyền xong nhưng chưa qua cổng thoát.",
+                RelayState.Complete => ", đã truyền xong nhưng chưa tới cổng thoát.",
                 RelayState.Transmitting => $", Data Relay mới truyền {Mathf.FloorToInt(mission.RelayProgress * 100)}%.",
                 _ => "."
             });

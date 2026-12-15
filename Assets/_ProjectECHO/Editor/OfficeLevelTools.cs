@@ -467,7 +467,7 @@ namespace ProjectEcho.Editor
         /// <summary>Đặt marker dạng điểm lên NavMesh gần nhất để tọa độ layout không cần chính xác tới từng cm.</summary>
         private static void SnapMarkers(LevelManager level)
         {
-            // Relay có collider chiếm sàn. Snap tâm máy vào vùng đi được sẽ đẩy máy ra giữa lối vào cổng.
+            // Relay có collider chiếm sàn. Giữ nguyên vị trí thiết kế thay vì đẩy tâm máy sang vùng đi được bên cạnh.
             var points = new List<(Transform transform, float lift)>
             {
                 (level.playerSpawn, 0.04f), (level.hunterSpawn, 0.05f)

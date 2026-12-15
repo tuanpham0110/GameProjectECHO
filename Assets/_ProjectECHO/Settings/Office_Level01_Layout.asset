@@ -40,8 +40,8 @@ MonoBehaviour:
     position: {x: 24.5, y: 0, z: -9.8}
     yaw: 270
   relay:
-    position: {x: -16.68, y: 0, z: -38.65}
-    yaw: 270
+    position: {x: 23.2, y: 0, z: -28.6}
+    yaw: 180
   exit:
     position: {x: -15.9, y: 0, z: -40.4}
     yaw: 180

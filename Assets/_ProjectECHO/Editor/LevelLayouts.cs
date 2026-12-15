@@ -49,8 +49,8 @@ namespace ProjectEcho.Editor
             // Dải sàn bên ngoài tường bao không có cửa nối vào tòa nhà nên không đặt gameplay ở đó.
             layout.playerSpawn = new LevelLayout.Pose(-12, -38.5f, 0);
             layout.hunterSpawn = new LevelLayout.Pose(24.5f, -9.8f, 270);
-            // Relay sát tường AETHER bên cạnh cổng, mặt điều khiển hướng ra sảnh (+X).
-            layout.relay = new LevelLayout.Pose(-16.68f, -38.65f, 270);
+            // Data Relay ở khu trống phía nam phòng server (rack + đèn ServerRed); màn hình quay về lối vào phía bắc.
+            layout.relay = new LevelLayout.Pose(23.2f, -28.6f, 180);
             // Cổng thoát ở khe 3,5 m giữa sảnh và phòng phía tây nam, đi qua theo hướng nam.
             layout.exit = new LevelLayout.Pose(-15.9f, -40.4f, 180);
 

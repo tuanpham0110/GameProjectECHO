@@ -33,7 +33,7 @@ namespace ProjectEcho
         [Tooltip("Chỉ dùng khi playtest: kỹ năng coi như đã mở dù hồ sơ chưa mở. Để trống trong bản bàn giao (GDD 6.8.4: kỹ năng mở theo tiến trình).")]
         public Skill[] playtestSkills = Array.Empty<Skill>();
         public Skill completionUnlock = Skill.BurstSprint;
-        [Tooltip("Mô tả vị trí Relay trong briefing và HUD.")] public string relayLocation = "cạnh cổng thoát ở sảnh AETHER";
+        [Tooltip("Mô tả vị trí Relay trong briefing và HUD.")] public string relayLocation = "phía nam phòng server";
         [Tooltip("Mô tả vị trí cổng thoát trong briefing và HUD.")] public string exitLocation = "sảnh lễ tân, logo AETHER";
 
         public int GetThreat(int validData)
