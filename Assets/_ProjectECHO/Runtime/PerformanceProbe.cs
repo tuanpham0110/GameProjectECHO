@@ -140,11 +140,12 @@ namespace ProjectEcho
             report.AppendLine();
             report.AppendLine("| Vị trí | Hướng | FPS | TB (ms) | p95 (ms) | Tối đa (ms) | CPU main | CPU render | GPU | Batches | SetPass | Tam giác | Shadow casters |");
             report.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+            var panel = level.relay.transform;
             var spots = new (string name, string shot, Vector3 position, float firstYaw)[]
             {
                 ("Sảnh lễ tân (Player Spawn)", "03_hud_lobby", level.playerSpawn.position, 0),
                 ("Phòng server (giữa hai dãy rack)", "04_server_room", new Vector3(22.3f, 0, -23.6f), 0),
-                ("Data Relay (đủ dữ liệu)", "05_relay_ready", level.relay.transform.position + new Vector3(-1.6f, 0, 1.6f), 135)
+                ("Data Relay (đủ dữ liệu)", "05_relay_ready", panel.position - panel.forward * 1.2f, panel.eulerAngles.y)
             };
             var overall = new List<(string, List<Frame>)>();
             foreach (var (name, shot, raw, firstYaw) in spots)
