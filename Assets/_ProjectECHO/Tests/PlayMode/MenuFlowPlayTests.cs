@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -178,6 +179,71 @@ namespace ProjectEcho.Tests
             level.relay.Interact(level.player);
             game.Step(1);
             Assert.That(game.Mission.RelayProgress, Is.EqualTo(1 / level.rules.relaySeconds).Within(0.001f));
+        }
+
+        [UnityTest] public IEnumerator OfficeRelayAtExitAcceptsFAndRequiresCrossingTheOpenGate()
+        {
+            var level = game.level;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            var player = level.player;
+            var panel = level.relay.transform;
+            Assert.That(level.IsInRelayRange, Is.False, "Điểm hồi sinh phải nằm ngoài vùng truyền.");
+            Assert.That(level.rules.requiredData, Is.EqualTo(6));
+            Assert.That(level.rules.relaySeconds, Is.EqualTo(20));
+            foreach (var item in level.interactions)
+                if (item is DataPickup data) game.Collect(data.dataId);
+            player.Teleport(panel.position - panel.forward, panel.rotation);
+            yield return null;
+            yield return null;
+            Assert.That(player.interaction.Target, Is.SameAs(level.relay), "Đứng trước máy không được chọn nhầm cổng.");
+            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                yield return null;
+                Assert.That(player.input.Interact.enabled, Is.True);
+                Assert.That(level.IsInRelayRange, Is.True);
+                yield return Press(keyboard, Key.F);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+                InputSystem.settings.backgroundBehavior = background;
+            }
+            Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Transmitting));
+            Assert.That(level.exit.State, Is.EqualTo(ExitGateState.Locked));
+            float ExitRouteLength()
+            {
+                Assert.That(NavMesh.SamplePosition(player.transform.position, out var start, 0.35f, NavMesh.AllAreas), Is.True);
+                Assert.That(NavMesh.SamplePosition(level.exit.passage.position, out var end, level.exit.passageRadius, NavMesh.AllAreas), Is.True);
+                var path = new NavMeshPath();
+                if (!NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path)
+                    || path.status != NavMeshPathStatus.PathComplete) return float.PositiveInfinity;
+                float length = 0;
+                var corners = path.corners;
+                for (int i = 1; i < corners.Length; i++) length += Vector3.Distance(corners[i - 1], corners[i]);
+                return length;
+            }
+            Assert.That(ExitRouteLength(), Is.GreaterThan(3.5f), "Cổng đang khóa phải chặn đường đi thẳng.");
+            game.Step(level.rules.relaySeconds);
+            game.Step(level.exit.openSeconds);
+            yield return null;
+            yield return null;
+            Assert.That(level.exit.IsOpen, Is.True);
+            Assert.That(ExitRouteLength(), Is.LessThan(3.1f), "Từ máy Relay phải đi thẳng qua cổng đã mở.");
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
+            for (int i = 0; i < 14 && !level.IsAtExit; i++)
+                player.ApplyMovement(level.exit.transform.forward * 0.2f + Vector3.down * 0.02f);
+            Assert.That(level.IsAtExit, Is.True, $"TAY bị vướng tại {player.transform.position}.");
+            game.Step(0.01f);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Complete));
         }
 
         [UnityTest] public IEnumerator OfficeResultsMatchWorldStateAndPersistOnlyEarnedRewards()

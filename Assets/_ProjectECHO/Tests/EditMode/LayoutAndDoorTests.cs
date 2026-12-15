@@ -167,6 +167,20 @@ namespace ProjectEcho.Tests
             }
         }
 
+        [Test] public void OfficeRelayLayoutMatchesTheLobbyExit()
+        {
+            var layout = OfficeLevelTools.Layout(OfficeLevelTools.Office);
+            var defaults = ScriptableObject.CreateInstance<LevelLayout>();
+            try
+            {
+                LevelLayouts.FillOffice(defaults);
+                Assert.That(layout.relay.position, Is.EqualTo(defaults.relay.position));
+                Assert.That(layout.relay.yaw, Is.EqualTo(defaults.relay.yaw));
+                Assert.That(Vector3.Distance(layout.relay.position, layout.exit.position), Is.LessThan(2.5f));
+            }
+            finally { Object.DestroyImmediate(defaults); }
+        }
+
         [Test] public void OfficeDoorLeavesMatchLayoutAndFbx()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath);
@@ -344,6 +358,12 @@ namespace ProjectEcho.Tests
                         AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject)) ==
                         "Assets/_ProjectECHO/Art/Environments/Office/Map office (Tong hop).fbx"), Is.True);
                     Assert.That(OfficeLevelTools.Components<MeshCollider>(scene).Count(), Is.GreaterThan(0));
+                    Assert.That(OfficeLevelTools.Components<DataRelay>(scene).Count(), Is.EqualTo(1));
+                    var panel = level.relay.transform;
+                    var pose = OfficeLevelTools.Layout(OfficeLevelTools.Office).relay;
+                    Assert.That(Vector3.Distance(panel.position, pose.position + Vector3.up * 0.02f), Is.LessThan(0.01f));
+                    Assert.That(Quaternion.Angle(panel.rotation, pose.Rotation), Is.LessThan(0.1f));
+                    Assert.That(level.rules.relayLocation, Does.Contain("AETHER"));
                 }
             }
             finally
