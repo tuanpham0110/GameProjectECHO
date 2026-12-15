@@ -144,7 +144,7 @@ namespace ProjectEcho.Editor
         /// <summary>Đối tượng động (cửa, cổng) không được bake vào NavMesh tĩnh; trạng thái đóng do NavMeshObstacle xử lý.</summary>
         private static void NotBaked(GameObject target)
         {
-            var modifier = target.GetComponent<NavMeshModifier>() ?? target.AddComponent<NavMeshModifier>();
+            if (!target.TryGetComponent<NavMeshModifier>(out var modifier)) modifier = target.AddComponent<NavMeshModifier>();
             modifier.ignoreFromBuild = true;
         }
 
@@ -274,9 +274,23 @@ namespace ProjectEcho.Editor
             var exit = root.AddComponent<ExitGate>();
             exit.barrier = Box("Gate panel", root.transform, Vector3.up * 1.14f, new Vector3(2.6f, 2.28f, 0.21f),
                 Paint("Locked gate", new Color(0.54f, 0.28f, 0.1f), 0.2f));
+            ConfigureGateNavigation(exit.barrier);
             exit.passage = Node("Exit passage", root.transform, new Vector3(0, 0, 0.96f));
             OfficeProps.BuildExit(root.transform);
             return exit;
+        }
+
+        // Chỉ khoét đường đi lúc tấm chắn hoạt động. Hai trụ và khung cổng vẫn nằm trong NavMesh tĩnh.
+        internal static void ConfigureGateNavigation(GameObject barrier)
+        {
+            NotBaked(barrier);
+            var box = barrier.GetComponent<BoxCollider>();
+            if (!barrier.TryGetComponent<NavMeshObstacle>(out var obstacle)) obstacle = barrier.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.center = box.center;
+            obstacle.size = box.size;
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = false;
         }
 
         private static OfficeDoor MakeDoor()

@@ -633,6 +633,13 @@ namespace ProjectEcho
         /// <summary>Đường NavMesh tới Relay/cổng (độ dài và hướng góc rẽ đầu tiên), làm mới 2,5 lần/giây.</summary>
         private void RefreshRoute(MissionStage stage)
         {
+            if (stage == MissionStage.Exit && !game.level.exit.IsOpen)
+            {
+                // Trong lúc mở, đường đi vẫn có thể vòng qua tấm chắn đang hạ.
+                route = null;
+                routeRefresh = 0;
+                return;
+            }
             routeRefresh -= Time.unscaledDeltaTime;
             if (routeRefresh > 0 && stage == routeStage) return;
             routeStage = stage;
