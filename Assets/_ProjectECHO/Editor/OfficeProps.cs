@@ -12,13 +12,15 @@ namespace ProjectEcho.Editor
     /// Hình dáng các đối tượng gameplay của Office (review map 2026-12-10, M03): gói dữ liệu, vật phẩm hỗ trợ, Data Relay và cổng
     /// thoát. Thay khối hộp/trụ tạm bằng mesh nhiều cạnh vát góc cùng phong cách icon HUD (UI Resources/item_*.png, card_*.png):
     /// riêng gói dữ liệu dùng tím và cam theo GDD, đạo cụ khác dùng thân kim loại xám xanh đậm, dải phát sáng cyan, điểm nhấn magenta. Giữ nguyên kích thước tương tác, collider và
-    /// các tham chiếu gameplay (màn hình Relay, tấm chắn và đèn mở của cổng).
+    /// các tham chiếu gameplay (màn năng lượng Relay, máy chắn lối và đèn mở của cổng).
     /// </summary>
     internal static class OfficeProps
     {
         internal const string Folder = OfficeLevelTools.AssetsFolder + "/Props";
         /// <summary>Con chứa phần hình mới; tăng số khi đổi hình để prefab cũ được dựng lại.</summary>
         internal const string LookName = "Look v3";
+        private const string RelayLook = "Relay field v1";
+        private const string ExitLook = "Exit console v1";
         /// <summary>Renderer có tên bắt đầu bằng chữ này đổi màu theo loại vật phẩm (Decoy, Khói, Giáp dùng chung prefab).</summary>
         internal const string AccentPrefix = "Accent";
 
@@ -31,8 +33,8 @@ namespace ProjectEcho.Editor
             Upgrade("Mission Data", BuildData, "Data v5");
             Upgrade("EMP Mine Pickup", root => BuildSupport(root, SupportItem.Emp));
             Upgrade("Stun Grenade Pickup", root => BuildSupport(root, SupportItem.Stun));
-            Upgrade("Data Relay", root => BuildRelay(root));
-            Upgrade("Exit Gate", root => BuildExit(root));
+            Upgrade("Data Relay", BuildRelay, RelayLook);
+            Upgrade("Exit Gate", BuildExit, ExitLook);
             AssetDatabase.SaveAssets();
         }
 
@@ -256,16 +258,82 @@ namespace ProjectEcho.Editor
 
         // ───────────────────────────── Data Relay ─────────────────────────────
 
-        /// <summary>
-        /// Trạm truyền 1,24 × 1,24 × 0,62 m (collider như cũ): bệ, thân tủ vát góc, mặt điều khiển nghiêng có màn hình (con "Screen",
-        /// DataRelay đổi màu theo bước nhiệm vụ), khe tản nhiệt phát sáng hai bên, đèn magenta và ăng-ten trên nóc.
-        /// </summary>
+        // Tên nhóm mesh "Exit" và "Relay" bên dưới giữ nguyên để dùng lại các asset hình của hai prefab.
         internal static void BuildRelay(Transform root)
         {
+            // Chừa khoảng trống cho máy phát điện ở mép đông phòng server.
+            const float scale = 0.8f;
             var look = Reset(root);
+            look.name = RelayLook;
+            look.localScale = Vector3.one * scale;
             var box = root.gameObject.AddComponent<BoxCollider>();
+            box.center = Vector3.up * (1.315f * scale);
+            box.size = new Vector3(3.2f, 2.63f, 0.6f) * scale;
+            var frame = new MeshBuild();
+            foreach (float x in new[] { -1.45f, 1.45f })
+            {
+                frame.Bevel(Chamfered(0.42f, 0.74f, 0.08f), 0, 0.14f, 0.03f, Matrix4x4.Translate(new Vector3(x, 0, 0)));
+                frame.Bevel(Chamfered(0.3f, 0.6f, 0.06f), 0.14f, 2.3f, 0.03f, Matrix4x4.Translate(new Vector3(x, 0, 0)));
+            }
+            frame.Bevel(Chamfered(3.3f, 0.66f, 0.07f), 2.33f, 0.3f, 0.035f);
+            frame.Bevel(Chamfered(2.62f, 0.62f, 0.04f), 0, 0.035f, 0.012f);
+            Part(look, "Frame", frame, "Exit", Lit("Prop gunmetal", new Color(0.13f, 0.16f, 0.2f), 0.75f, 0.58f));
+            var glow = new MeshBuild();
+            foreach (float x in new[] { -1.29f, 1.29f })
+            foreach (float z in new[] { -0.22f, 0.22f })
+                glow.Bevel(Chamfered(0.02f, 0.03f, 0.006f), 0.25f, 2.0f, 0.006f, Matrix4x4.Translate(new Vector3(x, 0, z)));
+            // Chevron "▼ ▼" trên hai mặt xà của trạm truyền.
+            foreach (float z in new[] { -0.335f, 0.335f })
+            foreach (float x in new[] { -0.22f, 0.22f })
+            foreach (float side in new[] { -1f, 1f })
+                glow.Bevel(Chamfered(0.17f, 0.012f, 0.004f), -0.016f, 0.032f, 0.003f,
+                    Matrix4x4.TRS(new Vector3(x + side * 0.065f, 2.48f, z), Quaternion.Euler(0, 0, side * 35) * Quaternion.Euler(-90, 0, 0), Vector3.one));
+            Part(look, "Guide lights", glow, "Exit", Lit("Prop cyan glow", new Color(0.1f, 0.85f, 0.92f), 0, 0.6f, new Color(0.1f, 1.6f, 1.6f)));
+
+            // Màn năng lượng nhận trạng thái truyền của DataRelay. Chỉ collider trên root chặn di chuyển.
+            var field = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            field.name = "Screen";
+            Object.DestroyImmediate(field.GetComponent<Collider>());
+            field.transform.SetParent(root, false);
+            field.transform.localPosition = Vector3.up * (1.14f * scale);
+            field.transform.localScale = new Vector3(2.6f, 2.28f, 0.21f) * scale;
+            var screen = field.GetComponent<Renderer>();
+            screen.sharedMaterial = Additive("Prop energy field", new Color(1f, 0.32f, 0.12f, 1), FieldTexture(), new Vector2(3, 3));
+            screen.sharedMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            screen.shadowCastingMode = ShadowCastingMode.Off;
+            root.GetComponent<DataRelay>().screen = screen;
+        }
+
+        // ───────────────────────────── Cổng thoát ─────────────────────────────
+
+        internal static void BuildExit(Transform root)
+        {
+            var exit = root.GetComponent<ExitGate>();
+            var look = Reset(root, "Exit passage");
+            look.name = ExitLook;
+            look.localScale = new Vector3(1.65f, 1.5f, 1.5f);
+            BuildConsole(look);
+            var box = look.gameObject.AddComponent<BoxCollider>();
             box.center = Vector3.up * 0.62f;
-            box.size = new Vector3(1.24f, 1.24f, 0.62f);
+            box.size = new Vector3(1.27f, 1.24f, 0.65f);
+            OfficeSceneFactory.ConfigureGateNavigation(look.gameObject);
+            exit.barrier = look.gameObject;
+            // Hạ cả ăng-ten xuống dưới sàn trước khi ẩn máy.
+            exit.retractDistance = 1.69f * look.localScale.y + 0.04f;
+
+            var open = new MeshBuild();
+            foreach (float z in new[] { -0.335f, 0.335f })
+                open.Bevel(Chamfered(1.7f, 0.016f, 0.006f), 2.38f, 0.035f, 0.006f, Matrix4x4.Translate(new Vector3(0, 0, z)));
+            var indicator = Part(root, "Gate open indicator", open, "Exit", Lit("Prop green glow", new Color(0.15f, 0.95f, 0.45f), 0, 0.6f, new Color(0.25f, 2.2f, 0.7f)), false);
+            // Đặt hai dải đèn xanh dọc lối đi, độc lập với phần máy hạ xuống.
+            indicator.transform.SetLocalPositionAndRotation(Vector3.down * 2.37f, Quaternion.Euler(0, 90, 0));
+            indicator.transform.localScale = new Vector3(1, 1, 2);
+            indicator.SetActive(false);
+            exit.openIndicator = indicator;
+        }
+
+        private static void BuildConsole(Transform look)
+        {
             var metal = new MeshBuild();
             metal.Bevel(Chamfered(1.36f, 0.74f, 0.06f), 0, 0.1f, 0.025f);
             metal.Bevel(Chamfered(1.27f, 0.64f, 0.08f), 1.1f, 0.08f, 0.025f);
@@ -290,14 +358,11 @@ namespace ProjectEcho.Editor
                 lights.Bevel(Chamfered(0.05f, 0.016f, 0.005f), 0.3f, 0.02f, 0.004f, Matrix4x4.Translate(new Vector3(-0.3f + i * 0.15f, 0, -0.256f)));
             lights.Bevel(Regular(6, 0.012f, 0), 1.66f, 0.03f, 0.004f, Matrix4x4.Translate(new Vector3(0.45f, 0, 0.12f)));
             Part(look, "Indicators", lights, "Relay", Lit("Prop magenta glow", new Color(0.85f, 0.05f, 0.55f), 0, 0.6f, new Color(1.5f, 0.05f, 0.9f)));
-            // Màn hình: con trực tiếp tên "Screen" (DataRelay tìm theo tên nếu chưa gán).
             var screen = new MeshBuild();
             screen.Quad(new Vector3(-0.42f, -0.2f, 0), new Vector3(0.42f, -0.2f, 0), new Vector3(0.42f, 0.2f, 0), new Vector3(-0.42f, 0.2f, 0));
-            var screenObject = Part(root, "Screen", screen, "Relay", ScreenMaterial(), false);
+            var screenObject = Part(look, "Screen", screen, "Relay", ScreenMaterial(), false);
             var place = Console(0.048f);
             screenObject.transform.SetLocalPositionAndRotation(place.GetColumn(3), place.rotation);
-            var relay = root.GetComponent<DataRelay>();
-            if (relay != null) relay.screen = screenObject.GetComponent<Renderer>();
         }
 
         /// <summary>
@@ -309,65 +374,6 @@ namespace ProjectEcho.Editor
         {
             var rotation = Quaternion.Euler(25, 0, 0);
             return Matrix4x4.TRS(new Vector3(0, 0.86f, -0.28f) + rotation * Vector3.back * lift, rotation, Vector3.one);
-        }
-
-        // ───────────────────────────── Cổng thoát ─────────────────────────────
-
-        /// <summary>
-        /// Cổng 3 m: hai trụ vát góc có dải sáng, xà ngang với mũi tên chevron, ngưỡng sàn; tấm chắn là màn năng lượng đỏ cam bán
-        /// trong suốt (vẫn là khối có collider, ExitGate hạ xuống khi mở); đèn xanh trên xà bật khi cổng mở. Collider khung như cũ.
-        /// </summary>
-        internal static void BuildExit(Transform root)
-        {
-            var exit = root.GetComponent<ExitGate>();
-            var look = Reset(root, "Gate panel", "Exit passage");
-            foreach (float x in new[] { -1.4f, 1.4f })
-                Collider(root, "Jamb", new Vector3(x, 1.2f, 0), new Vector3(0.22f, 2.4f, 0.55f));
-            Collider(root, "Lintel", new Vector3(0, 2.45f, 0), new Vector3(3, 0.24f, 0.55f));
-            var frame = new MeshBuild();
-            foreach (float x in new[] { -1.45f, 1.45f })
-            {
-                frame.Bevel(Chamfered(0.42f, 0.74f, 0.08f), 0, 0.14f, 0.03f, Matrix4x4.Translate(new Vector3(x, 0, 0)));
-                frame.Bevel(Chamfered(0.3f, 0.6f, 0.06f), 0.14f, 2.3f, 0.03f, Matrix4x4.Translate(new Vector3(x, 0, 0)));
-            }
-            frame.Bevel(Chamfered(3.3f, 0.66f, 0.07f), 2.33f, 0.3f, 0.035f);
-            frame.Bevel(Chamfered(2.62f, 0.62f, 0.04f), 0, 0.035f, 0.012f);
-            Part(look, "Frame", frame, "Exit", Lit("Prop gunmetal", new Color(0.13f, 0.16f, 0.2f), 0.75f, 0.58f));
-            var glow = new MeshBuild();
-            foreach (float x in new[] { -1.29f, 1.29f })
-            foreach (float z in new[] { -0.22f, 0.22f })
-                glow.Bevel(Chamfered(0.02f, 0.03f, 0.006f), 0.25f, 2.0f, 0.006f, Matrix4x4.Translate(new Vector3(x, 0, z)));
-            // Chevron "▼ ▼" hai mặt xà: hướng đi ra.
-            foreach (float z in new[] { -0.335f, 0.335f })
-            foreach (float x in new[] { -0.22f, 0.22f })
-            foreach (float side in new[] { -1f, 1f })
-                glow.Bevel(Chamfered(0.17f, 0.012f, 0.004f), -0.016f, 0.032f, 0.003f,
-                    Matrix4x4.TRS(new Vector3(x + side * 0.065f, 2.48f, z), Quaternion.Euler(0, 0, side * 35) * Quaternion.Euler(-90, 0, 0), Vector3.one));
-            Part(look, "Guide lights", glow, "Exit", Lit("Prop cyan glow", new Color(0.1f, 0.85f, 0.92f), 0, 0.6f, new Color(0.1f, 1.6f, 1.6f)));
-            var field = root.Find("Gate panel");
-            if (field != null)
-            {
-                field.GetComponent<Renderer>().sharedMaterial = Additive("Prop energy field", new Color(1f, 0.32f, 0.12f, 1), FieldTexture(), new Vector2(3, 3));
-                field.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            }
-            var open = new MeshBuild();
-            foreach (float z in new[] { -0.335f, 0.335f })
-                open.Bevel(Chamfered(1.7f, 0.016f, 0.006f), 2.38f, 0.035f, 0.006f, Matrix4x4.Translate(new Vector3(0, 0, z)));
-            var indicator = Part(root, "Gate open indicator", open, "Exit", Lit("Prop green glow", new Color(0.15f, 0.95f, 0.45f), 0, 0.6f, new Color(0.25f, 2.2f, 0.7f)), false);
-            indicator.SetActive(false);
-            if (exit != null)
-            {
-                exit.openIndicator = indicator;
-                if (field != null) exit.barrier = field.gameObject;
-            }
-        }
-
-        private static void Collider(Transform root, string name, Vector3 center, Vector3 size)
-        {
-            var node = new GameObject(name).transform;
-            node.SetParent(root, false);
-            node.localPosition = center;
-            node.gameObject.AddComponent<BoxCollider>().size = size;
         }
 
         // ───────────────────────────── Mesh, vật liệu, texture ─────────────────────────────
@@ -486,7 +492,7 @@ namespace ProjectEcho.Editor
             return new Color(a, a, a, a);
         }, TextureWrapMode.Repeat);
 
-        /// <summary>Màn hình Relay: nền tối, khung, cột biểu đồ và đường tín hiệu (màu theo trạng thái nhân vào bởi DataRelay).</summary>
+        /// <summary>Màn hình máy ở lối thoát với khung, cột biểu đồ và đường tín hiệu.</summary>
         private static Texture2D ScreenTexture() => Texture("Relay screen", 256, 128, (u, v) =>
         {
             float x = u * 256, y = v * 128;

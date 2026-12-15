@@ -12,6 +12,7 @@ namespace ProjectEcho
         [Tooltip("Bán kính vùng lối thoát quanh passage; TAY vào vùng này khi cổng Open là Extraction.")]
         [Min(0.1f)] public float passageRadius = 0.7f;
         public GameObject barrier;
+        [Min(0)] public float retractDistance = 1f;
         public GameObject openIndicator;
         public Transform passage;
         [Tooltip("Thời lượng hoạt ảnh mở cổng (Opening). GDD 4.5.7 chưa quy định số; placeholder cho tới khi có animation.")]
@@ -87,9 +88,7 @@ namespace ProjectEcho
                     barrierCached = true;
                     barrierClosed = barrier.transform.localPosition;
                 }
-                // Placeholder hoạt ảnh: tấm cổng hạ xuống sàn trong lúc Opening, vẫn chặn cho tới khi Open.
-                float height = barrier.transform.localScale.y;
-                barrier.transform.localPosition = barrierClosed + Vector3.down * height * Mathf.SmoothStep(0, 1, OpenProgress);
+                barrier.transform.localPosition = barrierClosed + Vector3.down * retractDistance * Mathf.SmoothStep(0, 1, OpenProgress);
                 barrier.SetActive(!passable);
             }
             if (openIndicator != null) openIndicator.SetActive(passable);
