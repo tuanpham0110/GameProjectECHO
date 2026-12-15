@@ -167,7 +167,7 @@ namespace ProjectEcho.Tests
             }
         }
 
-        [Test] public void OfficeRelayLayoutMatchesTheLobbyExit()
+        [Test] public void OfficeRelayLayoutMatchesTheServerRoom()
         {
             var layout = OfficeLevelTools.Layout(OfficeLevelTools.Office);
             var defaults = ScriptableObject.CreateInstance<LevelLayout>();
@@ -176,9 +176,26 @@ namespace ProjectEcho.Tests
                 LevelLayouts.FillOffice(defaults);
                 Assert.That(layout.relay.position, Is.EqualTo(defaults.relay.position));
                 Assert.That(layout.relay.yaw, Is.EqualTo(defaults.relay.yaw));
-                Assert.That(Vector3.Distance(layout.relay.position, layout.exit.position), Is.LessThan(2.5f));
+                Assert.That(layout.relay.position, Is.EqualTo(new Vector3(23.2f, 0, -28.6f)));
+                Assert.That(layout.relay.yaw, Is.EqualTo(180f));
+                Assert.That(layout.exit.position, Is.EqualTo(new Vector3(-15.9f, 0, -40.4f)));
             }
             finally { Object.DestroyImmediate(defaults); }
+        }
+
+        [Test] public void ServerUsesTheFieldAndLobbyUsesTheRetractingConsole()
+        {
+            var relay = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_ProjectECHO/Prefabs/Data Relay.prefab").GetComponent<DataRelay>();
+            var exit = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_ProjectECHO/Prefabs/Exit Gate.prefab").GetComponent<ExitGate>();
+            Assert.That(relay.screen.sharedMaterial.name, Is.EqualTo("Prop energy field"));
+            Assert.That(relay.GetComponentsInChildren<MeshFilter>().Select(m => m.sharedMesh.name),
+                Does.Contain("Exit Frame"));
+            var console = exit.barrier.GetComponentsInChildren<MeshFilter>();
+            Assert.That(console.Select(m => m.sharedMesh.name),
+                Is.SupersetOf(new[] { "Relay Frame", "Relay Casing", "Relay Screen", "Relay Vents", "Relay Indicators" }));
+            float top = console.Max(m => m.GetComponent<Renderer>().bounds.max.y);
+            Assert.That(top - exit.retractDistance, Is.LessThan(0), "Ăng-ten phải hạ hết xuống dưới sàn.");
+            Assert.That(exit.openIndicator.transform.IsChildOf(exit.barrier.transform), Is.False);
         }
 
         [Test] public void OfficeDoorLeavesMatchLayoutAndFbx()
@@ -363,7 +380,8 @@ namespace ProjectEcho.Tests
                     var pose = OfficeLevelTools.Layout(OfficeLevelTools.Office).relay;
                     Assert.That(Vector3.Distance(panel.position, pose.position + Vector3.up * 0.02f), Is.LessThan(0.01f));
                     Assert.That(Quaternion.Angle(panel.rotation, pose.Rotation), Is.LessThan(0.1f));
-                    Assert.That(level.rules.relayLocation, Does.Contain("AETHER"));
+                    Assert.That(level.rules.relayLocation, Does.Contain("phòng server"));
+                    Assert.That(level.rules.exitLocation, Does.Contain("AETHER"));
                 }
             }
             finally

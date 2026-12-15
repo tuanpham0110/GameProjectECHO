@@ -181,7 +181,7 @@ namespace ProjectEcho.Tests
             Assert.That(game.Mission.RelayProgress, Is.EqualTo(1 / level.rules.relaySeconds).Within(0.001f));
         }
 
-        [UnityTest] public IEnumerator OfficeRelayAtExitAcceptsFAndRequiresCrossingTheOpenGate()
+        [UnityTest] public IEnumerator ServerRelayAcceptsFAndRequiresCrossingTheLobbyGate()
         {
             var level = game.level;
             game.OpenBriefing();
@@ -198,7 +198,7 @@ namespace ProjectEcho.Tests
             player.Teleport(panel.position - panel.forward, panel.rotation);
             yield return null;
             yield return null;
-            Assert.That(player.interaction.Target, Is.SameAs(level.relay), "Đứng trước máy không được chọn nhầm cổng.");
+            Assert.That(player.interaction.Target, Is.SameAs(level.relay), "Phím F trước máy chủ phải chọn Data Relay.");
             var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
             var background = InputSystem.settings.backgroundBehavior;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
@@ -219,9 +219,11 @@ namespace ProjectEcho.Tests
             }
             Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Transmitting));
             Assert.That(level.exit.State, Is.EqualTo(ExitGateState.Locked));
+            var gate = level.exit.transform;
+            var approach = gate.position - gate.forward * 1.75f - gate.right * 0.22f;
             float ExitRouteLength()
             {
-                Assert.That(NavMesh.SamplePosition(player.transform.position, out var start, 0.35f, NavMesh.AllAreas), Is.True);
+                Assert.That(NavMesh.SamplePosition(approach, out var start, 0.35f, NavMesh.AllAreas), Is.True);
                 Assert.That(NavMesh.SamplePosition(level.exit.passage.position, out var end, level.exit.passageRadius, NavMesh.AllAreas), Is.True);
                 var path = new NavMeshPath();
                 if (!NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path)
@@ -232,13 +234,19 @@ namespace ProjectEcho.Tests
                 return length;
             }
             Assert.That(ExitRouteLength(), Is.GreaterThan(3.5f), "Cổng đang khóa phải chặn đường đi thẳng.");
+            Assert.That(level.exit.barrier.activeSelf, Is.True);
             game.Step(level.rules.relaySeconds);
             game.Step(level.exit.openSeconds);
             yield return null;
             yield return null;
             Assert.That(level.exit.IsOpen, Is.True);
-            Assert.That(ExitRouteLength(), Is.LessThan(3.1f), "Từ máy Relay phải đi thẳng qua cổng đã mở.");
+            Assert.That(level.exit.barrier.activeSelf, Is.False);
+            Assert.That(level.exit.openIndicator.activeSelf, Is.True);
+            Assert.That(ExitRouteLength(), Is.LessThan(3.1f), "Từ sảnh phải đi thẳng qua cổng đã mở.");
             Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
+            player.Teleport(approach, gate.rotation);
+            Assert.That(level.IsInRelayRange, Is.False, "Sảnh phải nằm ngoài vùng truyền của phòng máy chủ.");
+            Assert.That(level.IsAtExit, Is.False);
             for (int i = 0; i < 14 && !level.IsAtExit; i++)
                 player.ApplyMovement(level.exit.transform.forward * 0.2f + Vector3.down * 0.02f);
             Assert.That(level.IsAtExit, Is.True, $"TAY bị vướng tại {player.transform.position}.");
