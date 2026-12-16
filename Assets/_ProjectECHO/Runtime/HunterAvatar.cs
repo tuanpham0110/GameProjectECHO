@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ProjectEcho
 {
     /// <summary>
-    /// Điều khiển hoạt ảnh model Hunter (Art/Characters/Hunter). Lớp 0: Locomotion trộn Idle(0)↔Walk(1)↔Run(2) theo Move (từ cấp báo động),
+    /// Điều khiển hoạt ảnh model Hunter (Art/Characters/Hunter). Lớp 0: Locomotion trộn Idle(0)↔Walk(1)↔FastWalk(1,5)↔Run(2) theo Move (từ cấp báo động),
     /// nhịp bước theo Cadence để chân khớp tốc độ NavMeshAgent; trạng thái AI có clip riêng (Hunter_Actions.fbx): Ambush cúi rình,
     /// đứng tìm dưới bàn, kiểm tra chỗ nấp, phá Decoy, choáng, bắt. Lớp 1 (nửa trên): gầm khi bắt đầu đuổi, giật khi dính EMP.
     /// Controller thiếu trạng thái nào thì trạng thái đó dùng tư thế thủ tục cũ trên node Visual. Gắn trên node "Visual".
@@ -12,6 +12,9 @@ namespace ProjectEcho
     {
         public static readonly int MoveId = Animator.StringToHash("Move");
         public static readonly int CadenceId = Animator.StringToHash("Cadence");
+        // FastWalk có hai bước dài 1,26 m trong 0,9 giây trên model cao 2,35 m.
+        public const float FastWalkSpeed = 2.8f;
+        public const float FastWalkMove = 1.5f;
         public const int UpperLayer = 1;
         public const string Locomotion = "Locomotion", Prowl = "Prowl", LookLow = "LookLow", Expose = "Expose", Smash = "Smash",
             Stunned = "Stunned", Capture = "Capture", Roar = "Roar", Jolt = "Jolt", Empty = "Empty";

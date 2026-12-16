@@ -277,6 +277,35 @@ namespace ProjectEcho.Tests
             }
         }
 
+        [Test] public void HunterFastWalkKeepsOneFootDownAndThePlantedToeStill()
+        {
+            var hunter = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/Hunter.prefab"));
+            try
+            {
+                var rig = hunter.GetComponentInChildren<Animator>();
+                var clip = rig.runtimeAnimatorController.animationClips.Single(c => c.name == "FastWalk");
+                Assert.That(clip.isLooping, Is.True);
+                var toes = rig.GetComponentsInChildren<Transform>().Where(b => b.name is "toe.L" or "toe.R").ToArray();
+                Assert.That(toes.Length, Is.EqualTo(2));
+                const int steps = 72;
+                var previous = new Vector3[2];
+                for (int i = 0; i <= steps; i++)
+                {
+                    float t = clip.length * i / steps;
+                    clip.SampleAnimation(rig.gameObject, t);
+                    Assert.That(Mathf.Min(toes[0].position.y, toes[1].position.y), Is.InRange(0.13f, 0.155f));
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var point = toes[k].position + Vector3.forward * (HunterAvatar.FastWalkSpeed * t);
+                        if (i > 0 && point.y < 0.143f && previous[k].y < 0.143f)
+                            Assert.That(Vector3.Distance(point, previous[k]), Is.LessThan(0.006f), $"Toe drift at {t}s");
+                        previous[k] = point;
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(hunter); }
+        }
+
         [Test] public void HunterProwlKeepsTheCrouchedPoseAcrossTheLoop()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.Root + "/Prefabs/Hunter.prefab");
