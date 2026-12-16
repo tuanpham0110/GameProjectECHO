@@ -277,7 +277,7 @@ namespace ProjectEcho.Editor
             return exit;
         }
 
-        // Chỉ chặn đường trên NavMesh khi máy ở lối thoát còn hoạt động.
+        // Chỉ chặn đường trên NavMesh khi laser ở lối thoát còn hoạt động.
         internal static void ConfigureGateNavigation(GameObject barrier)
         {
             NotBaked(barrier);

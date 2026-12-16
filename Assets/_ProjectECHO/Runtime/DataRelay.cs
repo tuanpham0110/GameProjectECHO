@@ -60,7 +60,6 @@ namespace ProjectEcho
                 _ => Ready
             };
             float glow = stage == MissionStage.Collect ? 0.3f : stage == MissionStage.Relay ? 1.6f : 1.4f * pulse;
-            // Màn năng lượng dùng URP/Unlit, nên nhịp truyền phải tác động trực tiếp lên màu nền.
             block.SetColor(BaseColor, color * pulse);
             block.SetColor(EmissionColor, color * glow);
             screen.SetPropertyBlock(block);

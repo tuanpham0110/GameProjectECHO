@@ -12,15 +12,15 @@ namespace ProjectEcho.Editor
     /// Hình dáng các đối tượng gameplay của Office (review map 2026-12-10, M03): gói dữ liệu, vật phẩm hỗ trợ, Data Relay và cổng
     /// thoát. Thay khối hộp/trụ tạm bằng mesh nhiều cạnh vát góc cùng phong cách icon HUD (UI Resources/item_*.png, card_*.png):
     /// riêng gói dữ liệu dùng tím và cam theo GDD, đạo cụ khác dùng thân kim loại xám xanh đậm, dải phát sáng cyan, điểm nhấn magenta. Giữ nguyên kích thước tương tác, collider và
-    /// các tham chiếu gameplay (màn năng lượng Relay, máy chắn lối và đèn mở của cổng).
+    /// các tham chiếu gameplay (màn hình Relay, laser chắn lối và đèn mở của cổng).
     /// </summary>
     internal static class OfficeProps
     {
         internal const string Folder = OfficeLevelTools.AssetsFolder + "/Props";
         /// <summary>Con chứa phần hình mới; tăng số khi đổi hình để prefab cũ được dựng lại.</summary>
         internal const string LookName = "Look v3";
-        private const string RelayLook = "Relay field v1";
-        private const string ExitLook = "Exit console v1";
+        private const string RelayLook = "Relay console v2";
+        private const string ExitLook = "Exit laser v2";
         /// <summary>Renderer có tên bắt đầu bằng chữ này đổi màu theo loại vật phẩm (Decoy, Khói, Giáp dùng chung prefab).</summary>
         internal const string AccentPrefix = "Accent";
 
@@ -258,17 +258,25 @@ namespace ProjectEcho.Editor
 
         // ───────────────────────────── Data Relay ─────────────────────────────
 
-        // Tên nhóm mesh "Exit" và "Relay" bên dưới giữ nguyên để dùng lại các asset hình của hai prefab.
         internal static void BuildRelay(Transform root)
         {
-            // Chừa khoảng trống cho máy phát điện ở mép đông phòng server.
-            const float scale = 0.8f;
             var look = Reset(root);
             look.name = RelayLook;
-            look.localScale = Vector3.one * scale;
+            look.localScale = new Vector3(1.65f, 1.5f, 1.5f);
+            BuildConsole(look);
+            root.GetComponent<DataRelay>().screen = look.Find("Screen").GetComponent<Renderer>();
             var box = root.gameObject.AddComponent<BoxCollider>();
-            box.center = Vector3.up * (1.315f * scale);
-            box.size = new Vector3(3.2f, 2.63f, 0.6f) * scale;
+            box.center = Vector3.up * 0.93f;
+            box.size = new Vector3(2.1f, 1.86f, 0.98f);
+        }
+
+        internal static void BuildExit(Transform root)
+        {
+            var exit = root.GetComponent<ExitGate>();
+            var look = Reset(root, "Exit passage");
+            look.name = ExitLook;
+            // Khung cũ của Relay vừa hành lang rộng 4,3 m. Chỉ màn laser hạ khi mở.
+            look.localScale = new Vector3(1.32f, 1.14f, 1);
             var frame = new MeshBuild();
             foreach (float x in new[] { -1.45f, 1.45f })
             {
@@ -282,7 +290,7 @@ namespace ProjectEcho.Editor
             foreach (float x in new[] { -1.29f, 1.29f })
             foreach (float z in new[] { -0.22f, 0.22f })
                 glow.Bevel(Chamfered(0.02f, 0.03f, 0.006f), 0.25f, 2.0f, 0.006f, Matrix4x4.Translate(new Vector3(x, 0, z)));
-            // Chevron "▼ ▼" trên hai mặt xà của trạm truyền.
+            // Chevron "▼ ▼" trên hai mặt xà của cổng.
             foreach (float z in new[] { -0.335f, 0.335f })
             foreach (float x in new[] { -0.22f, 0.22f })
             foreach (float side in new[] { -1f, 1f })
@@ -290,42 +298,30 @@ namespace ProjectEcho.Editor
                     Matrix4x4.TRS(new Vector3(x + side * 0.065f, 2.48f, z), Quaternion.Euler(0, 0, side * 35) * Quaternion.Euler(-90, 0, 0), Vector3.one));
             Part(look, "Guide lights", glow, "Exit", Lit("Prop cyan glow", new Color(0.1f, 0.85f, 0.92f), 0, 0.6f, new Color(0.1f, 1.6f, 1.6f)));
 
-            // Màn năng lượng nhận trạng thái truyền của DataRelay. Chỉ collider trên root chặn di chuyển.
-            var field = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            field.name = "Screen";
-            Object.DestroyImmediate(field.GetComponent<Collider>());
-            field.transform.SetParent(root, false);
-            field.transform.localPosition = Vector3.up * (1.14f * scale);
-            field.transform.localScale = new Vector3(2.6f, 2.28f, 0.21f) * scale;
-            var screen = field.GetComponent<Renderer>();
-            screen.sharedMaterial = Additive("Prop energy field", new Color(1f, 0.32f, 0.12f, 1), FieldTexture(), new Vector2(3, 3));
-            screen.sharedMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            screen.shadowCastingMode = ShadowCastingMode.Off;
-            root.GetComponent<DataRelay>().screen = screen;
-        }
+            foreach (float x in new[] { -1.45f, 1.45f })
+            {
+                var post = look.gameObject.AddComponent<BoxCollider>();
+                post.center = new Vector3(x, 1.32f, 0);
+                post.size = new Vector3(0.34f, 2.64f, 0.6f);
+            }
 
-        // ───────────────────────────── Cổng thoát ─────────────────────────────
-
-        internal static void BuildExit(Transform root)
-        {
-            var exit = root.GetComponent<ExitGate>();
-            var look = Reset(root, "Exit passage");
-            look.name = ExitLook;
-            look.localScale = new Vector3(1.65f, 1.5f, 1.5f);
-            BuildConsole(look);
-            var box = look.gameObject.AddComponent<BoxCollider>();
-            box.center = Vector3.up * 0.62f;
-            box.size = new Vector3(1.27f, 1.24f, 0.65f);
-            OfficeSceneFactory.ConfigureGateNavigation(look.gameObject);
-            exit.barrier = look.gameObject;
-            // Hạ cả ăng-ten xuống dưới sàn trước khi ẩn máy.
-            exit.retractDistance = 1.69f * look.localScale.y + 0.04f;
+            var rays = new MeshBuild();
+            for (int row = 0; row < 10; row++)
+                rays.Bevel(Chamfered(2.61f, 0.035f, 0.01f), 0.1f + row * 0.24f, 0.025f, 0.005f);
+            var barrier = Part(look, "Laser", rays, "Exit",
+                Lit("Exit laser", new Color(1, 0.06f, 0.14f), 0, 0.5f, new Color(4, 0.04f, 0.13f)), false);
+            var box = barrier.AddComponent<BoxCollider>();
+            box.center = Vector3.up * 1.16f;
+            box.size = new Vector3(2.6f, 2.32f, 0.25f);
+            OfficeSceneFactory.ConfigureGateNavigation(barrier);
+            exit.barrier = barrier;
+            exit.retractDistance = 2.36f;
 
             var open = new MeshBuild();
             foreach (float z in new[] { -0.335f, 0.335f })
                 open.Bevel(Chamfered(1.7f, 0.016f, 0.006f), 2.38f, 0.035f, 0.006f, Matrix4x4.Translate(new Vector3(0, 0, z)));
             var indicator = Part(root, "Gate open indicator", open, "Exit", Lit("Prop green glow", new Color(0.15f, 0.95f, 0.45f), 0, 0.6f, new Color(0.25f, 2.2f, 0.7f)), false);
-            // Đặt hai dải đèn xanh dọc lối đi, độc lập với phần máy hạ xuống.
+            // Đặt hai dải đèn xanh dọc lối đi khi laser tắt.
             indicator.transform.SetLocalPositionAndRotation(Vector3.down * 2.37f, Quaternion.Euler(0, 90, 0));
             indicator.transform.localScale = new Vector3(1, 1, 2);
             indicator.SetActive(false);
@@ -483,16 +479,7 @@ namespace ProjectEcho.Editor
             return new Color(a, a, a, a);
         }, TextureWrapMode.Clamp);
 
-        /// <summary>Màn năng lượng: vạch ngang dày mỏng, viền sáng trên/dưới mỗi ô.</summary>
-        private static Texture2D FieldTexture() => Texture("Energy field", 64, 64, (u, v) =>
-        {
-            float line = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(v * Mathf.PI * 2 * 8), 6);
-            float grid = Mathf.Max(Mathf.Pow(Mathf.Abs(Mathf.Cos(v * Mathf.PI)), 40), Mathf.Pow(Mathf.Abs(Mathf.Cos(u * Mathf.PI)), 60));
-            float a = 0.16f + 0.4f * line + 0.5f * grid;
-            return new Color(a, a, a, a);
-        }, TextureWrapMode.Repeat);
-
-        /// <summary>Màn hình máy ở lối thoát với khung, cột biểu đồ và đường tín hiệu.</summary>
+        /// <summary>Màn hình máy ở phòng server với khung, cột biểu đồ và đường tín hiệu.</summary>
         private static Texture2D ScreenTexture() => Texture("Relay screen", 256, 128, (u, v) =>
         {
             float x = u * 256, y = v * 128;
