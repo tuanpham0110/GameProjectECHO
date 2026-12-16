@@ -29,8 +29,9 @@ namespace ProjectEcho
         /// 0..1: màn hình tối dần khi bị bắt rồi sáng lại ở điểm xuất phát (GDD 6.9.5: hiệu ứng bắt giữ;
         /// fade tối rồi sáng lại).
         /// </summary>
+        public float CaptureProgress => 1 - Mathf.Clamp01(captureRemaining / Mathf.Max(0.01f, level.rules.captureSeconds));
         public float CaptureFade => State.Current == GameState.Captured
-            ? 1 - captureRemaining / Mathf.Max(0.01f, level.rules.captureSeconds)
+            ? Mathf.InverseLerp(0.8f, 1, CaptureProgress)
             : spawnProtection > 0 && Captures + armorSaves > 0 ? spawnProtection / Mathf.Max(0.01f, level.rules.spawnProtection) : 0;
         private int armorSaves;
         public int Captures { get; private set; }

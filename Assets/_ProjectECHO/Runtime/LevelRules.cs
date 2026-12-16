@@ -24,7 +24,7 @@ namespace ProjectEcho
         [Range(0, 0.99f)] public float huntThreshold = 0.70f;
         public bool invalidateCompletedRelay = true;
         [Min(0)] public int captureLoss = 2;
-        [Min(0)] public float captureSeconds = 1.2f;
+        [Min(0)] public float captureSeconds = 4.55f;
         [Min(0)] public float spawnProtection = 1.5f;
         [Tooltip("Duration of the non-blocking evidence pickup readout. Full text remains in the pause log.")]
         [Min(0)] public float evidenceReadoutSeconds = 5;

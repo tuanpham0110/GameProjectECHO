@@ -24,7 +24,7 @@ MonoBehaviour:
   huntThreshold: 0.7
   invalidateCompletedRelay: 1
   captureLoss: 2
-  captureSeconds: 1.2
+  captureSeconds: 4.55
   spawnProtection: 1.5
   evidenceReadoutSeconds: 5
   missionCueSeconds: 3.5
