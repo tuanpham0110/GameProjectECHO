@@ -83,7 +83,8 @@ namespace ProjectEcho
                 Sprite(Rect("Icon", coins, new Vector2(0, 0.5f), new Vector2(46, 0), Vector2.one * 40), UiArt.Icon("coins"), gold);
             Label(coins, new Vector2(0, 0.5f), new Vector2(138, 0), new Vector2(120, 50), Money(game.Coins), 30, ink, TextAnchor.MiddleLeft, true);
             var profile = InfoChip(menu, Vector2.one, new Vector2(-237, -84), new Vector2(368, 74));
-            Avatar(profile, new Vector2(0, 0.5f), new Vector2(44, 0), 56);
+            // Full tr. 6 dùng chân dung TAY nền trong suốt, riêng màn Tài khoản giữ ảnh khách tròn.
+            ArtImage(profile, "avatar_tay", new Vector2(0, 0.5f), new Vector2(48, 0), new Vector2(66, 64), Color.white);
             Mono(Label(profile, new Vector2(0, 0.5f), new Vector2(214, 10), new Vector2(270, 34), "@khach", 26, ink, TextAnchor.MiddleLeft, true));
             Label(profile, new Vector2(0, 0.5f), new Vector2(214, -20), new Vector2(270, 24), "Hồ sơ trên máy", 16, muted);
 

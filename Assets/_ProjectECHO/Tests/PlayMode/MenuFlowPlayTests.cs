@@ -679,6 +679,11 @@ namespace ProjectEcho.Tests
             yield return null;
             Assert.That(game.State.Current, Is.EqualTo(GameState.MainMenu));
             Assert.That(HasNode("Lobby art"), Is.True, "Ảnh sảnh từ mockup được nạp từ Resources.");
+            var portrait = Resources.Load<Texture2D>("UI/Art/avatar_tay");
+            Assert.That(portrait, Is.Not.Null);
+            var images = Object.FindFirstObjectByType<GameplayHud>().GetComponentsInChildren<RawImage>();
+            Assert.That(Array.Exists(images, image => image.texture == portrait && image.isActiveAndEnabled), Is.True);
+            Assert.That(HasNode("Art avatar_guest"), Is.False, "Sảnh chính dùng chân dung TAY theo mockup trang 6.");
             foreach (var name in new[] { "BẮT ĐẦU CHƠI", "Đổi Arc", "Cửa hàng", "Túi đồ", "Sảnh chính", "Diễn đàn", "Hướng dẫn chơi", "Hòm thư", "Cài đặt" })
                 Assert.That(Has(name), Is.True, name);
 
@@ -713,6 +718,7 @@ namespace ProjectEcho.Tests
             yield return Click("ĐỒ HỌA");
             Assert.That(HasNode("Đồ họa"), Is.True);
             yield return Click("TÀI KHOẢN");
+            Assert.That(HasNode("Art avatar_guest"), Is.True);
             Assert.That(Find("ĐĂNG XUẤT").interactable, Is.False, "Chưa có dịch vụ tài khoản.");
             yield return Click("THOÁT");
             Assert.That(Has("THOÁT GAME"), Is.True);
