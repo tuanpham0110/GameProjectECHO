@@ -6,15 +6,17 @@ namespace ProjectEcho
     [Serializable]
     public struct HunterTier
     {
-        [Min(0.1f)] public float speedRatio;
+        [Min(0.1f)] public float patrolSpeed;
+        [Min(0.1f)] public float chaseSpeed;
         [Min(0.1f)] public float sight;
         [Range(1, 360)] public float angle;
         [Min(0)] public float hearing;
         [Min(0)] public float reaction;
         [Min(0.1f)] public float searchSeconds;
-        public HunterTier(float speedRatio, float angle, float hearing, float reaction, float searchSeconds)
+        public HunterTier(float patrolSpeed, float chaseSpeed, float angle, float hearing, float reaction, float searchSeconds)
         {
-            this.speedRatio = speedRatio;
+            this.patrolSpeed = patrolSpeed;
+            this.chaseSpeed = chaseSpeed;
             sight = 8;
             this.angle = angle;
             this.hearing = hearing;
@@ -27,10 +29,10 @@ namespace ProjectEcho
     public sealed class HunterProfile : ScriptableObject
     {
         // GDD 2.4.3: nhìn thấy TAY là chuyển Chase ngay, không có thanh nghi ngờ, nên reaction mặc định = 0.
-        public HunterTier patrol = new(0.8f, 90, 0, 0, 3);
-        public HunterTier search = new(1, 110, 0, 0, 5);
-        public HunterTier hunt = new(1.1f, 130, 15, 0, 7);
-        public HunterTier lockdown = new(1.2f, 150, 15, 0, 9);
+        public HunterTier patrol = new(1.5f, 3.8f, 90, 0, 0, 3);
+        public HunterTier search = new(1.8f, 4.3f, 110, 0, 0, 5);
+        public HunterTier hunt = new(3.2f, 5.2f, 130, 15, 0, 7);
+        public HunterTier lockdown = new(3.8f, 5.8f, 150, 15, 0, 9);
         [Tooltip("GDD 4.3.5: phạm vi bắt 1,5 m ở mọi cấp (trừ chỗ nấp tuyệt đối hoặc bị vật cản chắn).")]
         [Min(0.1f)] public float captureRange = 1.5f;
         [Tooltip("\"vùng tấn công\" (GDD 4.3.6) chưa có số; 3 m là số tài liệu cũ. Đang đuổi và TAY trong bán kính này thì Hunter lao thẳng vào TAY.")]

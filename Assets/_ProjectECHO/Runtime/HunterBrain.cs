@@ -131,7 +131,8 @@ namespace ProjectEcho
             }
             if (lured) IsTrackingPlayer = false;
             else Observe(tier, delta);
-            agent.speed = SpeedReference() * tier.speedRatio * (emp > 0 ? level.player.tuning.empSlow : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
+            float speed = Current == HunterState.Chase && IsTrackingPlayer ? tier.chaseSpeed : tier.patrolSpeed;
+            agent.speed = speed * (emp > 0 ? level.player.tuning.empSlow : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
             if (TryCapture()) return;
             if (!lured) CheckLongHide();
             DetectDoorAhead();
@@ -197,10 +198,6 @@ namespace ProjectEcho
         /// <summary>GDD 2.4.1.2: đèn pin đang bật làm TAY lộ diện từ xa hơn (<see cref="HunterProfile.lightSightMultiplier"/>).</summary>
         internal float SightRange(HunterTier tier) =>
             tier.sight * (level.player.equipment != null && level.player.equipment.ScannerOn ? profile.lightSightMultiplier : 1);
-
-        // Cấp 1–2 đi bộ, cấp 3–4 chạy, kể cả khi đổi mục tiêu.
-        private float SpeedReference() =>
-            Runs ? level.player.tuning.sprintSpeed : level.player.tuning.forwardSpeed;
 
         /// <summary>
         /// Decoy làm Hunter bỏ hướng đi để tới phá nhưng không làm Hunter mù: TAY lọt vào vùng tấn công (GDD 4.3.6) trong

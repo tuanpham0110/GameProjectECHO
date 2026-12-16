@@ -361,8 +361,12 @@ namespace ProjectEcho.Tests
             hunter.Step(0.01f);
             Assert.That(hunter.Threat, Is.EqualTo(threat));
             Assert.That(hunter.Runs, Is.EqualTo(runs));
-            float speed = runs ? tuning.sprintSpeed : tuning.forwardSpeed;
-            Assert.That(agent.speed, Is.EqualTo(speed * hunterProfile.ForLevel(threat).speedRatio).Within(0.001f));
+            var tier = hunterProfile.ForLevel(threat);
+            Assert.That(agent.speed, Is.EqualTo(tier.chaseSpeed).Within(0.001f));
+            Assert.That(agent.speed, Is.GreaterThan(tuning.forwardSpeed));
+            player.Teleport(hunter.transform.position + Vector3.back * 15, Quaternion.identity);
+            hunter.Step(0.01f);
+            Assert.That(agent.speed, Is.EqualTo(tier.patrolSpeed).Within(0.001f));
         }
 
         [Test] public void HunterCatchesJumpingTayInHorizontalRange()
@@ -378,7 +382,7 @@ namespace ProjectEcho.Tests
             StartRun();
             hunter.Step(0.01f);
             Assert.That(hunter.Current, Is.EqualTo(HunterState.Chase));
-            Assert.That(agent.speed, Is.EqualTo(tuning.forwardSpeed * 0.8f).Within(0.001f));
+            Assert.That(agent.speed, Is.EqualTo(hunterProfile.patrol.chaseSpeed).Within(0.001f));
             Vector3? lastKnown = hunter.LastKnownPosition;
             Assert.That(hunter.ApplyStun(tuning.stunSeconds, tuning.enrageSeconds, tuning.enrageBonus), Is.True);
             hunter.Step(tuning.stunSeconds - hunterProfile.recoverySeconds - 0.01f);
@@ -396,13 +400,13 @@ namespace ProjectEcho.Tests
             Assert.That(hunter.EmpRemaining, Is.EqualTo(8));
             Assert.That(hunter.CanTraverse, Is.False);
             hunter.Step(0.01f);
-            Assert.That(agent.speed, Is.EqualTo(tuning.forwardSpeed * 0.8f * 1.15f * 0.5f).Within(0.001f));
+            Assert.That(agent.speed, Is.EqualTo(hunterProfile.patrol.chaseSpeed * 1.15f * 0.5f).Within(0.001f));
             hunter.Step(4);
             Assert.That(hunter.EnrageRemaining, Is.Zero);
-            Assert.That(agent.speed, Is.EqualTo(tuning.forwardSpeed * 0.8f * 0.5f).Within(0.001f));
+            Assert.That(agent.speed, Is.EqualTo(hunterProfile.patrol.chaseSpeed * 0.5f).Within(0.001f));
             hunter.Step(4);
             Assert.That(hunter.CanTraverse, Is.True);
-            Assert.That(agent.speed, Is.EqualTo(tuning.forwardSpeed * 0.8f).Within(0.001f));
+            Assert.That(agent.speed, Is.EqualTo(hunterProfile.patrol.chaseSpeed).Within(0.001f));
         }
 
         [Test] public void SmokeBlocksOnlyIntersectingSightAndPreservesHearingAndMemory()
