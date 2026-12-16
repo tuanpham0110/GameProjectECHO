@@ -20,8 +20,8 @@ namespace ProjectEcho.Tests
             Assert.That(rules.GetThreat(count), Is.EqualTo(expected));
         }
 
-        [TestCase(1, 1.5f, 1.85f, 90, 0)] [TestCase(2, 1.8f, 2.1f, 110, 0)]
-        [TestCase(3, 3.2f, 5.2f, 130, 15)] [TestCase(4, 3.8f, 5.8f, 150, 15)]
+        [TestCase(1, 1.5f, 0.8f, 90, 0)] [TestCase(2, 1.8f, 1f, 110, 0)]
+        [TestCase(3, 3.2f, 1.1f, 130, 15)] [TestCase(4, 3.8f, 1.2f, 150, 15)]
         public void HunterTierMatchesSpecification(int level, float patrol, float chase, float fov, float hearing)
         {
             var profile = ScriptableObject.CreateInstance<HunterProfile>();
@@ -29,7 +29,7 @@ namespace ProjectEcho.Tests
             {
                 var tier = profile.ForLevel(level);
                 Assert.That(tier.patrolSpeed, Is.EqualTo(patrol));
-                Assert.That(tier.chaseSpeed, Is.EqualTo(chase));
+                Assert.That(tier.chaseRatio, Is.EqualTo(chase));
                 Assert.That(tier.angle, Is.EqualTo(fov));
                 Assert.That(tier.hearing, Is.EqualTo(hearing));
                 Assert.That(tier.sight, Is.EqualTo(8));
