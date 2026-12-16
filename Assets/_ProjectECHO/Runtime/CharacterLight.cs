@@ -12,13 +12,20 @@ namespace ProjectEcho
     {
         /// <summary>Bit rendering layer dành cho nhân vật (bit 0 là Default mà mọi đèn khác chiếu tới).</summary>
         public const uint Layer = 1u << 1;
+        internal const uint CaptureHunterLayer = 1u << 2;
         public const string Name = "Character light";
 
         public static Light Attach(Transform camera, params Component[] characters)
+            => Attach(camera, Name, Layer, 135f, characters);
+
+        internal static Light AttachCaptureHunter(Transform camera, Transform rig) =>
+            Attach(camera, "Capture Hunter light", CaptureHunterLayer, 24f, rig);
+
+        private static Light Attach(Transform camera, string name, uint layer, float intensity, params Component[] characters)
         {
             if (camera == null) return null;
-            var existing = camera.Find(Name);
-            var light = existing != null ? existing.GetComponent<Light>() : new GameObject(Name).AddComponent<Light>();
+            var existing = camera.Find(name);
+            var light = existing != null ? existing.GetComponent<Light>() : new GameObject(name).AddComponent<Light>();
             if (existing == null)
             {
                 light.transform.SetParent(camera, false);
@@ -29,15 +36,15 @@ namespace ProjectEcho
                 light.innerSpotAngle = 30;
                 // Lùi đèn để hạn chế cháy sáng khi camera ép sát lưng TAY.
                 light.range = 12;
-                light.intensity = 135f;
+                light.intensity = intensity;
                 light.color = new Color(0.84f, 0.91f, 1f);
                 light.shadows = LightShadows.None;
-                light.GetUniversalAdditionalLightData().renderingLayers = Layer;
+                light.GetUniversalAdditionalLightData().renderingLayers = layer;
             }
             foreach (var character in characters)
                 if (character != null)
                     foreach (var renderer in character.GetComponentsInChildren<Renderer>(true))
-                        renderer.renderingLayerMask |= Layer;
+                        renderer.renderingLayerMask |= layer;
             return light;
         }
     }

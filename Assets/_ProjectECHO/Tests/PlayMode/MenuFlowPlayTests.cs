@@ -94,6 +94,14 @@ namespace ProjectEcho.Tests
             Assert.That(camera.transform.forward.y, Is.GreaterThan(0.1f));
             var stage = level.transform.Find("Capture");
             Assert.That(stage.childCount, Is.EqualTo(2));
+            var hunterLight = camera.transform.Find("Capture Hunter light").GetComponent<Light>();
+            Assert.That(hunterLight.enabled, Is.True);
+            Assert.That(hunterLight.intensity, Is.LessThan(camera.transform.Find(CharacterLight.Name).GetComponent<Light>().intensity));
+            foreach (var part in stage.Find("Hunter(Clone)").GetComponentsInChildren<Renderer>())
+            {
+                Assert.That(part.renderingLayerMask & CharacterLight.Layer, Is.Zero);
+                Assert.That(part.renderingLayerMask & CharacterLight.CaptureHunterLayer, Is.Not.Zero);
+            }
             foreach (Transform rig in stage)
                 Assert.That(rig.GetComponent<Animator>().isActiveAndEnabled, Is.True, rig.name);
             var hip = stage.Find("Tay(Clone)/Main character/mixamorig:Hips");
@@ -109,6 +117,7 @@ namespace ProjectEcho.Tests
             game.Step(level.rules.captureSeconds);
             yield return null;
             Assert.That(sequence.Showing, Is.False);
+            Assert.That(hunterLight.enabled, Is.False);
             Assert.That(player.GetComponentInChildren<TayAnimator>(), Is.Not.Null);
             Assert.That(level.hunter.GetComponentInChildren<HunterAvatar>(), Is.Not.Null);
             Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
