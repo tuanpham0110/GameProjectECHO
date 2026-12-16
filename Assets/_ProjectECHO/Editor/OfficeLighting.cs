@@ -255,7 +255,7 @@ namespace ProjectEcho.Editor
             Set<Tonemapping>(profile, t => t.mode.Override(TonemappingMode.ACES));
             Set<ColorAdjustments>(profile, c =>
             {
-                c.postExposure.Override(0.55f);
+                c.postExposure.Override(-0.15f);
                 c.contrast.Override(6);
                 c.saturation.Override(9);
             });
