@@ -504,8 +504,16 @@ namespace ProjectEcho.Editor
                 else
                 {
                     var all = instance.GetComponentsInChildren<Transform>(true);
-                    left = all.FirstOrDefault(t => t.name == "foot.L" && t.parent != null && t.parent.name.StartsWith("shin"));
-                    right = all.FirstOrDefault(t => t.name == "foot.R" && t.parent != null && t.parent.name.StartsWith("shin"));
+                    if (clip.name == WalkClip)
+                    {
+                        left = all.FirstOrDefault(t => t.name == "toe.L");
+                        right = all.FirstOrDefault(t => t.name == "toe.R");
+                    }
+                    else
+                    {
+                        left = all.FirstOrDefault(t => t.name == "foot.L" && t.parent != null && t.parent.name.StartsWith("shin"));
+                        right = all.FirstOrDefault(t => t.name == "foot.R" && t.parent != null && t.parent.name.StartsWith("shin"));
+                    }
                 }
                 if (left == null || right == null) return 0;
                 // SampleAnimation áp đúng pose cả Humanoid; PlayableGraph đánh giá thủ công ở Editor trả pose trễ một nhịp.
@@ -517,6 +525,16 @@ namespace ProjectEcho.Editor
                     clip.SampleAnimation(instance, i * dt);
                     samples[0, i] = left.position;
                     samples[1, i] = right.position;
+                }
+                // Ở Hunter, foot là khớp cao hơn sàn nửa mét. Đo một chu kỳ Walk
+                // bằng tổng quãng đường hai ngón chân lùi trong hệ tọa độ của rig.
+                if (clip.name == WalkClip && animator != null && !animator.isHuman)
+                {
+                    float distance = 0;
+                    for (int foot = 0; foot < 2; foot++)
+                        for (int i = 1; i <= steps; i++)
+                            distance += Mathf.Max(0, samples[foot, i - 1].z - samples[foot, i].z);
+                    return distance / clip.length;
                 }
                 float total = 0;
                 int count = 0;

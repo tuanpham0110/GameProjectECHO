@@ -27,7 +27,7 @@ namespace ProjectEcho
         [Tooltip("Dưới tốc độ này Hunter coi như đứng yên (Idle).")]
         [Min(0.01f)] public float moveThreshold = 0.35f;
         [Tooltip("Giới hạn nhịp bước; chặn trên để chân không rung loạn, chấp nhận trượt nhẹ.")]
-        public Vector2 cadenceRange = new(0.75f, 3.2f);
+        public Vector2 cadenceRange = new(0.75f, 4.3f);
         [Header("Tư thế thủ tục (khi controller thiếu clip)")]
         [Range(0, 20)] public float chaseLean = 9;
         [Range(0, 40)] public float stunSlump = 22;
@@ -108,9 +108,9 @@ namespace ProjectEcho
             if (!Has(0, target)) target = Locomotion;
             bool prowling = target == Prowl;
             float gaitSpeed = prowling ? prowlClipSpeed : hunter.Runs ? runClipSpeed : clipSpeed;
+            // Tốc độ đo từ quãng đường thực đã bao gồm hiệu ứng EMP và tăng tốc.
             float cadence = Mathf.Lerp(1, Mathf.Clamp(speed / gaitSpeed, cadenceRange.x, cadenceRange.y), Mathf.Clamp01(move));
             if (stunned && target == Locomotion) cadence = 0.18f; // không có clip choáng: gần như đông cứng
-            else if (hunter.EmpRemaining > 0) cadence *= 0.8f;
             if (animator != null && animator.runtimeAnimatorController != null)
             {
                 animator.SetFloat(MoveId, prowling ? Mathf.Clamp01(speed / prowlClipSpeed) : move);
