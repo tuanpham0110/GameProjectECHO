@@ -331,8 +331,14 @@ namespace ProjectEcho.Editor
                     {
                         var guard = new GameObject("Desk clearance " + filter.name) { layer = LayerMask.NameToLayer("Ignore Raycast") };
                         guard.transform.SetParent(proxy.transform, false);
+                        // Hộp bao của các vật đặt chéo nhô ra lối đi. Đặt phần chặn
+                        // trên đầu người đang đi, chỉ chặn khi nhảy vào phía trên.
+                        bool overhang = path.StartsWith("Deposit_StatusScreen") || path.StartsWith("Printer pedestal") ||
+                            path.StartsWith("Lobby sofa") || path.StartsWith("Bench / Front") ||
+                            filter.name.StartsWith("Plane.") || path.StartsWith("Office_Chair_seat");
+                        float bottom = overhang ? Mathf.Max(bounds.max.y, 2.15f) : bounds.max.y;
                         guard.transform.localPosition = model.InverseTransformPoint(
-                            new Vector3(bounds.center.x, bounds.max.y + 1.1f, bounds.center.z));
+                            new Vector3(bounds.center.x, bottom + 1.1f, bounds.center.z));
                         guard.AddComponent<BoxCollider>().size = new Vector3(bounds.size.x, 2.2f, bounds.size.z);
                     }
                     // Trần/mái chỉ để chặn camera và tầm nhìn, không phải bề mặt đi lại của Hunter.
@@ -360,6 +366,10 @@ namespace ProjectEcho.Editor
         private static bool NeedsClimbGuard(string path, Bounds bounds)
         {
             var size = bounds.size;
+            if (path.StartsWith("Lobby sofa ") || path.StartsWith("Office_Chair_seat") ||
+                path.StartsWith("Lobby plant | foreground | stem")) return bounds.max.y >= 0.6f;
+            if (path.StartsWith("Shelf.") || path.StartsWith("Records."))
+                return bounds.max.y >= 1.85f && bounds.max.y <= 2.8f;
             if (Mathf.Min(size.x, size.z) < 0.48f || bounds.max.y < 0.65f || bounds.max.y > 2.8f) return false;
             // Máy in, tủ thấp và tủ máy có thể tạo thành bậc lên cao hơn tầm bắt.
             if (path.StartsWith("Printer") || path.StartsWith("Multifunction") || path.StartsWith("Filing cabinet") ||
