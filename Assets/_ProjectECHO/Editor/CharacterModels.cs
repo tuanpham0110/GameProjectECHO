@@ -69,8 +69,8 @@ namespace ProjectEcho.Editor
         internal const string HunterControllerPath = OfficeLevelTools.AssetsFolder + "/Hunter.controller";
         internal const string HunterUpperMaskPath = OfficeLevelTools.AssetsFolder + "/Hunter_UpperBody.mask";
         internal const string Visual = "Visual";
-        /// <summary>Hunter cần cao hơn TAY và khớp agent (1,8 m) nên phóng lên khoảng này.</summary>
-        internal const float HunterHeight = 2.05f;
+        /// <summary>Chiều cao hiển thị của Hunter, độc lập với agent đi qua cửa.</summary>
+        internal const float HunterHeight = 2.35f;
         private const string IdleClip = "Idle", WalkClip = "Walk", RunClip = "Run";
 
         /// <summary>
@@ -718,8 +718,11 @@ namespace ProjectEcho.Editor
                 current.animator.runtimeAnimatorController == controller &&
                 PrefabUtility.GetCorrespondingObjectFromSource(current.animator.gameObject) == model)
             {
-                var gait = HunterGait(model, controller, current.animator.transform.localScale.x);
-                if (Mathf.Abs(gait.walk - current.clipSpeed) < 0.01f && Mathf.Abs(gait.run - current.runClipSpeed) < 0.01f &&
+                float scale = current.animator.transform.localScale.x;
+                float height = PosedHeight(model, controller.animationClips.First(c => c.name == IdleClip)) * scale;
+                var gait = HunterGait(model, controller, scale);
+                if (Mathf.Abs(height - HunterHeight) < 0.01f &&
+                    Mathf.Abs(gait.walk - current.clipSpeed) < 0.01f && Mathf.Abs(gait.run - current.runClipSpeed) < 0.01f &&
                     Mathf.Abs(gait.prowl - current.prowlClipSpeed) < 0.01f) return;
             }
             var contents = PrefabUtility.LoadPrefabContents(path);

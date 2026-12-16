@@ -43,7 +43,7 @@ MonoBehaviour:
   captureRange: 1.5
   attackRange: 3
   lightSightMultiplier: 1.5
-  eyeHeight: 1.55
+  eyeHeight: 1.85
   investigateSeconds: 4
   ambushSeconds: 8
   repathSeconds: 0.22
