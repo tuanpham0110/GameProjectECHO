@@ -96,6 +96,17 @@ namespace ProjectEcho.Editor
             level.player = player;
             level.hunter = hunter;
             level.cameraView = MakeCamera(settings, player, playerSpawn, level.worldMask);
+            var sequence = level.gameObject.AddComponent<CaptureSequence>();
+            sequence.level = level;
+            sequence.output = settings.Find("Main Camera").GetComponent<Camera>();
+            sequence.tay = Animation("Capture/Tay");
+            sequence.hunter = Animation("Capture/Hunter");
+            var effects = level.gameObject.AddComponent<DeviceEffects>();
+            effects.decoyDisc = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Art/Devices/Decoy.fbx");
+            effects.decoy = Animation("Devices/DecoyActive");
+            effects.emp = Animation("Devices/Emp");
+            effects.smoke = Animation("Devices/Smoke");
+            effects.stun = Animation("Devices/Stun");
             player.equipment.sensorMarker = Box("Sensor ping", objects, Vector3.zero, Vector3.one * 0.19f,
                 Paint("Sensor", new Color(1, 0.35f, 0.23f), 1.2f), false);
             player.equipment.sensorMarker.SetActive(false);
@@ -125,6 +136,13 @@ namespace ProjectEcho.Editor
                 string prefab = point.item == SupportItem.Emp ? "EMP Mine Pickup" : "Stun Grenade Pickup";
                 var pickup = Instance<SupportPickup>(prefab, supports, point.position + Vector3.up * 0.65f,
                     () => MakeSupport(point.item == SupportItem.Emp ? SupportItem.Emp : SupportItem.Stun));
+                if (point.item == SupportItem.Decoy)
+                {
+                    var look = pickup.transform.Find(OfficeProps.LookName);
+                    foreach (string part in new[] { "Body", "Tab", "Accent cell" }) look.Find(part).gameObject.SetActive(false);
+                    var disc = (GameObject)PrefabUtility.InstantiatePrefab(effects.decoyDisc, pickup.transform);
+                    DeviceEffects.CenterDisc(disc.transform, disc.GetComponent<Renderer>());
+                }
                 if (pickup.item != point.item)
                 {
                     pickup.item = point.item;
@@ -146,6 +164,17 @@ namespace ProjectEcho.Editor
         {
             if (!target.TryGetComponent<NavMeshModifier>(out var modifier)) modifier = target.AddComponent<NavMeshModifier>();
             modifier.ignoreFromBuild = true;
+        }
+
+        private static AnimatedModel Animation(string name)
+        {
+            string path = $"{Root}/Art/{name}.fbx";
+            return new AnimatedModel
+            {
+                model = AssetDatabase.LoadAssetAtPath<GameObject>(path),
+                clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                    .Single(c => !c.name.StartsWith("__preview__"))
+            };
         }
 
         private static void PlaceDoor(Transform parent, LevelLayout.DoorPoint point, Transform environment)
