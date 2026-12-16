@@ -170,6 +170,12 @@ namespace ProjectEcho
             report.AppendLine();
             foreach (var (name, frames) in overall) Summary(name + " (4 hướng)", frames);
 
+            if (variants.Contains("fixed"))
+            {
+                File.WriteAllText(output, report.ToString(), new UTF8Encoding(false));
+                Application.Quit();
+                yield break;
+            }
             hunter.enabled = true;
             if (agent.isOnNavMesh) agent.isStopped = false;
             var loop = new[]
@@ -447,6 +453,16 @@ namespace ProjectEcho
             {
                 switch (variant)
                 {
+                    case "noceiling":
+                        int removed = 0;
+                        foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                        {
+                            if (light.type != LightType.Spot || !light.name.StartsWith("Trần ", StringComparison.Ordinal)) continue;
+                            light.enabled = false;
+                            removed++;
+                        }
+                        report.AppendLine($"- Tắt {removed} đèn rọi trần.");
+                        break;
                     case "noshadows":
                         foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None)) light.shadows = LightShadows.None;
                         break;
