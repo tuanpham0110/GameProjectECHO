@@ -259,7 +259,11 @@ namespace ProjectEcho
                 (transform.position - player.CurrentHide.outside.position).sqrMagnitude <= profile.captureRange * profile.captureRange;
             if (!atWitnessedLocker)
             {
-                if ((transform.position - player.transform.position).sqrMagnitude > profile.captureRange * profile.captureRange) return false;
+                // Bắt trong tầm ngang kể cả khi TAY đang nhảy. Không bắt xuyên sàn, tường hoặc cửa.
+                Vector3 delta = player.transform.position - transform.position;
+                if (Mathf.Abs(delta.y) > profile.eyeHeight) return false;
+                delta.y = 0;
+                if (delta.sqrMagnitude > profile.captureRange * profile.captureRange) return false;
                 if (!HunterPerception.IsClear(Eye, player.Eye, Obstacles)) return false;
             }
             if (!level.game.TryCapture()) return false;

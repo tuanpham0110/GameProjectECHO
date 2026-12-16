@@ -350,6 +350,14 @@ namespace ProjectEcho.Tests
             Assert.That(game.Timer.Remaining, Is.EqualTo(rules.timeLimit - 15));
         }
 
+        [Test] public void HunterCatchesJumpingTayInHorizontalRange()
+        {
+            StartRun();
+            player.Teleport(hunter.transform.position + new Vector3(0, 1.2f, 1.3f), Quaternion.identity);
+            hunter.Step(0.01f);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Captured));
+        }
+
         [Test] public void StunRecoveryEnrageAndEmpUseTuningWithoutStacking()
         {
             StartRun();
