@@ -285,6 +285,9 @@ namespace ProjectEcho.Tests
             level.hunter.enabled = false;
             var player = level.player;
             var panel = level.relay.transform;
+            var aisle = panel.position + Vector3.up * 1.4f - panel.forward * 3.1f;
+            Assert.That(Physics.Linecast(aisle, aisle + panel.forward * 2.4f, level.worldMask, QueryTriggerInteraction.Ignore),
+                Is.False, "Dãy rack không được che màn hình Relay.");
             Assert.That(level.IsInRelayRange, Is.False, "Điểm hồi sinh phải nằm ngoài vùng truyền.");
             Assert.That(level.rules.requiredData, Is.EqualTo(6));
             Assert.That(level.rules.relaySeconds, Is.EqualTo(20));
@@ -381,6 +384,9 @@ namespace ProjectEcho.Tests
             Assert.That(types.Count, Is.EqualTo(5));
             Assert.That(packets, Is.EqualTo(level.rules.requiredData));
             var panel = level.relay.transform;
+            var aisle = panel.position + Vector3.up * 1.4f - panel.forward * 3.1f;
+            Assert.That(Physics.Linecast(aisle, aisle + panel.forward * 2.4f, level.worldMask, QueryTriggerInteraction.Ignore),
+                Is.False, "Dãy rack không được che màn hình Relay.");
             level.player.Teleport(panel.position - panel.forward, panel.rotation);
             game.BeginRelay();
             Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Transmitting));
