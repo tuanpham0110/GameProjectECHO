@@ -12,7 +12,11 @@ namespace ProjectEcho
         public GameObject Create(Transform parent)
         {
             var rig = Object.Instantiate(model, parent, false);
-            if (rig.TryGetComponent<Animator>(out var animator)) animator.enabled = false;
+            // Player yêu cầu Animator trên chính gốc dùng SampleAnimation, kể cả FBX chỉ có blend shape.
+            if (!rig.TryGetComponent<Animator>(out var animator)) animator = rig.AddComponent<Animator>();
+            animator.runtimeAnimatorController = null;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.enabled = true;
             foreach (var skin in rig.GetComponentsInChildren<SkinnedMeshRenderer>())
                 skin.updateWhenOffscreen = true;
             Sample(rig, 0);
