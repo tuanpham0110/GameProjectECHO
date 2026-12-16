@@ -96,7 +96,9 @@ namespace ProjectEcho
             bool walking = speed > moveThreshold && !stunned && !capturing;
             bool chasing = state == HunterState.Chase;
             // Cấp báo động chọn dáng, tốc độ thực chỉ điều chỉnh nhịp chân (kể cả khi dính EMP).
-            float gait = !walking ? 0 : hunter.Runs ? 2 : 1;
+            // Chuyển dần sang sải dài khi tăng tốc, trở về bước thường khi EMP làm chậm.
+            float stride = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(1.85f, 2.65f, speed));
+            float gait = !walking ? 0 : hunter.Runs ? 2 : Mathf.Lerp(1, FastWalkMove, stride);
             move = Smooth(move, gait, 8, delta);
 
             // Rình (cúi) chỉ khi phục kích hoặc đi đủ chậm để clip đi cúi không trượt chân.
@@ -110,7 +112,8 @@ namespace ProjectEcho
                 : Locomotion;
             if (!Has(0, target)) target = Locomotion;
             bool prowling = target == Prowl;
-            float gaitSpeed = prowling ? prowlClipSpeed : hunter.Runs ? runClipSpeed : clipSpeed;
+            float gaitSpeed = prowling ? prowlClipSpeed : hunter.Runs ? runClipSpeed
+                : Mathf.Lerp(clipSpeed, FastWalkSpeed, stride);
             // Tốc độ đo từ quãng đường thực đã bao gồm hiệu ứng EMP và tăng tốc.
             float cadence = Mathf.Lerp(1, Mathf.Clamp(speed / gaitSpeed, cadenceRange.x, cadenceRange.y), Mathf.Clamp01(move));
             if (stunned && target == Locomotion) cadence = 0.18f; // không có clip choáng: gần như đông cứng
@@ -136,7 +139,7 @@ namespace ProjectEcho
 
             // Tư thế thủ tục chỉ còn cho trạng thái không có clip.
             bool stunClip = baseState == Stunned, captureClip = baseState == Capture;
-            lean = Smooth(lean, chasing ? chaseLean * Mathf.Clamp01(move - 1) : 0, 6, delta);
+            lean = Smooth(lean, chasing && hunter.Runs ? chaseLean * Mathf.Clamp01(move - 1) : 0, 6, delta);
             slump = Smooth(slump, stunned && !stunClip ? 1 : 0, stunned ? 14 : 5, delta);
             lunge = Smooth(lunge, capturing && !captureClip ? 1 : 0, 10, delta);
             shake = stunned && !stunClip ? Mathf.PerlinNoise(Time.time * 18, 0.3f) - 0.5f : 0;

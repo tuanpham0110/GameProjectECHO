@@ -131,7 +131,7 @@ namespace ProjectEcho
             }
             if (lured) IsTrackingPlayer = false;
             else Observe(tier, delta);
-            float speed = Current == HunterState.Chase && IsTrackingPlayer ? tier.chaseSpeed : tier.patrolSpeed;
+            float speed = Current == HunterState.Chase && IsTrackingPlayer ? tier.ChaseSpeed(level.player.tuning, Runs) : tier.patrolSpeed;
             agent.speed = speed * (emp > 0 ? level.player.tuning.empSlow : 1) * (enrage > 0 ? 1 + enrageBonus : 1);
             if (TryCapture()) return;
             if (!lured) CheckLongHide();

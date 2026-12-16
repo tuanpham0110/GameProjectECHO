@@ -143,13 +143,15 @@ namespace ProjectEcho.Tests
             Assert.That(avatar.BaseState, Is.EqualTo(HunterAvatar.Locomotion));
             Assert.That(avatar.animator.GetFloat(HunterAvatar.MoveId), Is.LessThan(0.2f));
             var profile = hunter.GetComponent<HunterBrain>().profile;
-            foreach (float speed in new[] { profile.patrol.chaseSpeed, profile.search.chaseSpeed })
+            var tuning = UnityEditor.AssetDatabase.LoadAssetAtPath<PlayerTuning>("Assets/_ProjectECHO/Settings/TAY_Tuning.asset");
+            foreach (float speed in new[] { profile.patrol.ChaseSpeed(tuning, false), profile.search.ChaseSpeed(tuning, false) })
             {
                 yield return Frames(1.2f, d => hunter.transform.position += Vector3.forward * (speed * d));
-                Assert.That(avatar.animator.GetFloat(HunterAvatar.MoveId), Is.EqualTo(1f).Within(0.05f));
+                Assert.That(avatar.animator.GetFloat(HunterAvatar.MoveId), Is.EqualTo(HunterAvatar.FastWalkMove).Within(0.05f));
                 float cadence = avatar.animator.GetFloat(HunterAvatar.CadenceId);
-                Assert.That(cadence, Is.InRange(1f, 1.85f));
-                Assert.That(cadence * avatar.clipSpeed, Is.EqualTo(speed).Within(0.1f));
+                Assert.That(cadence, Is.InRange(0.95f, 1.3f));
+                Assert.That(avatar.animator.GetCurrentAnimatorClipInfo(0), Has.Some.Matches<AnimatorClipInfo>(c => c.clip.name == "FastWalk" && c.weight > 0.95f));
+                Assert.That(cadence * HunterAvatar.FastWalkSpeed, Is.EqualTo(speed).Within(0.1f));
             }
         }
 
