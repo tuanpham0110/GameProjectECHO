@@ -21,6 +21,7 @@
 
 # Giữ bản gốc của nhóm thiết kế ở máy cá nhân. Unity dùng tài nguyên trong Assets.
 /Docs/Design/
+/Docs/QA/Office-*.md
 
 # Asset Store tools
 /[Aa]ssets/AssetStoreTools*
