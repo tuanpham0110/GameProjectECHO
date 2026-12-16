@@ -351,6 +351,29 @@ namespace ProjectEcho.Tests
             Assert.That(SupportDevice.SmokeBlocks(origin, origin + Vector3.up), Is.False);
         }
 
+        [UnityTest] public IEnumerator OfficeMissionClipsHaveNonSilentSamples()
+        {
+            var audio = game.GetComponent<AudioFeedback>();
+            Assert.That(audio, Is.Not.Null);
+            void Check(AudioClip clip, string cue)
+            {
+                Assert.That(clip, Is.Not.Null, cue);
+                Assert.That(clip.samples, Is.Positive, cue);
+                var samples = new float[clip.samples * clip.channels];
+                Assert.That(clip.GetData(samples, 0), Is.True, cue);
+                float peak = 0;
+                foreach (float sample in samples) peak = Mathf.Max(peak, Mathf.Abs(sample));
+                Assert.That(peak, Is.InRange(0.001f, 1.001f), cue);
+            }
+
+            Check(audio.collect, nameof(audio.collect));
+            Check(audio.capture, nameof(audio.capture));
+            Check(audio.relayBeep, nameof(audio.relayBeep));
+            Check(audio.relayDone, nameof(audio.relayDone));
+            Check(audio.success, nameof(audio.success));
+            yield break;
+        }
+
         [UnityTest] public IEnumerator LobbyMusicAndCityEffectsRespectSeparateMixControls()
         {
             var audio = game.GetComponent<AudioFeedback>();
