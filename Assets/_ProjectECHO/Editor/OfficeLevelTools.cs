@@ -327,9 +327,9 @@ namespace ProjectEcho.Editor
                     node.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
                     // Chặn cả nhảy từ ghế và lướt lên mặt bàn. Layer Ignore Raycast vẫn chặn
                     // CharacterController nhưng không che camera, tia nhìn Hunter hoặc chỗ nấp dưới bàn.
-                    if (IsDesk(path, bounds))
+                    if (NeedsClimbGuard(path, bounds))
                     {
-                        var guard = new GameObject("Desk clearance " + filter.name) { layer = Physics.IgnoreRaycastLayer };
+                        var guard = new GameObject("Desk clearance " + filter.name) { layer = LayerMask.NameToLayer("Ignore Raycast") };
                         guard.transform.SetParent(proxy.transform, false);
                         guard.transform.localPosition = model.InverseTransformPoint(
                             new Vector3(bounds.center.x, bounds.max.y + 1.1f, bounds.center.z));
@@ -357,10 +357,15 @@ namespace ProjectEcho.Editor
             }
         }
 
-        private static bool IsDesk(string path, Bounds bounds)
+        private static bool NeedsClimbGuard(string path, Bounds bounds)
         {
             var size = bounds.size;
-            if (Mathf.Min(size.x, size.z) < 0.55f || bounds.max.y < 0.65f || bounds.max.y > 2) return false;
+            if (Mathf.Min(size.x, size.z) < 0.48f || bounds.max.y < 0.65f || bounds.max.y > 2.8f) return false;
+            // Máy in, tủ thấp và tủ máy có thể tạo thành bậc lên cao hơn tầm bắt.
+            if (path.StartsWith("Printer") || path.StartsWith("Multifunction") || path.StartsWith("Filing cabinet") ||
+                path.StartsWith("Srv") || path.StartsWith("CabA/") || path.StartsWith("CabB/") ||
+                path.StartsWith("Tall ") || path.StartsWith("Tu mach") || path.StartsWith("Rack_") ||
+                path.StartsWith("Generator_OrangeShell") || path.StartsWith("Deposit_StatusScreen")) return true;
             return path.StartsWith("Bench / ") || path.StartsWith("Office Desk") ||
                    path.StartsWith("Coffee table") || path.StartsWith("Reception desk") ||
                    path.StartsWith("Technical_Workbench_Top") || path.StartsWith("Cube.003_Material.007_0") ||

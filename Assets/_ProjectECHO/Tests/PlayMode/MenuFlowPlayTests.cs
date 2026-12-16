@@ -139,6 +139,20 @@ namespace ProjectEcho.Tests
             Object.Destroy(wall);
         }
 
+        [UnityTest] public IEnumerator ClimbGuardsCoverPrinterAndServerCabinetWithoutBlockingSight()
+        {
+            yield return null;
+            var guards = Array.FindAll(Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None),
+                box => box.name.StartsWith("Desk clearance ", StringComparison.Ordinal));
+            Assert.That(guards.Length, Is.GreaterThan(27));
+            foreach (var guard in guards)
+                Assert.That(guard.gameObject.layer, Is.EqualTo(2), guard.name);
+            foreach (var point in new[] { new Vector3(-8.75f, 1.3f, -11.43f), new Vector3(7.21f, 1.85f, -25.25f),
+                         new Vector3(7.21f, 2.35f, -27.06f) })
+                Assert.That(Array.Exists(guards, g => g.enabled && !g.isTrigger && g.bounds.Contains(point)), Is.True, point.ToString());
+            Assert.That(Physics.GetIgnoreLayerCollision(game.level.player.gameObject.layer, 2), Is.False);
+        }
+
         [UnityTest] public IEnumerator OfficeDeskBlocksJumpAndDecoyStaysAtLandingPoint()
         {
             var level = game.level;
