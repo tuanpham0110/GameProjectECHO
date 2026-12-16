@@ -314,7 +314,7 @@ namespace ProjectEcho
             if (hunter.Current == HunterState.Chase) text = "! BỊ PHÁT HIỆN  ·  " + text;
             else if (hunter.Current is HunterState.Stunned or HunterState.Recovery)
                 text = $"HUNTER BỊ CHOÁNG {Mathf.CeilToInt(hunter.StunRemaining)}s  ·  " + text;
-            if (hunter.LuredBy != null) text = "HUNTER BỊ DECOY DỤ  ·  " + text;
+            if (hunter.LuredBy != null) text = "MỒI NHỬ ĐANG THU HÚT HUNTER  ·  " + text;
             if (hunter.SmokeRemaining > 0) text = $"HUNTER MẤT PHƯƠNG HƯỚNG {Mathf.CeilToInt(hunter.SmokeRemaining)}s  ·  " + text;
             if (hunter.EmpRemaining > 0) text = $"EMP: HUNTER CHẬM {Mathf.CeilToInt(hunter.EmpRemaining)}s  ·  " + text;
             if (hunter.EnrageRemaining > 0) text = $"HUNTER NỔI GIẬN {Mathf.CeilToInt(hunter.EnrageRemaining)}s  ·  " + text;
