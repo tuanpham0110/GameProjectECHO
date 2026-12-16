@@ -333,7 +333,7 @@ namespace ProjectEcho
             if (active)
             {
                 p.OuterGlow(shape, 2, Rgb(255, 160, 28, 0.6f));
-                p.Fill(shape, (_, y) => Color.Lerp(Rgb(70, 36, 4, 0.82f), Rgb(24, 14, 4, 0.82f), y / h));
+                p.Fill(shape, (_, y) => Color.Lerp(Rgb(38, 58, 69, 0.95f), Rgb(13, 25, 34, 0.95f), y / h));
                 p.Stroke(inner, 1.2f, Rgb(255, 214, 90, 0.55f));
                 p.Stroke(shape, 3, Rgb(255, 160, 28));
             }
