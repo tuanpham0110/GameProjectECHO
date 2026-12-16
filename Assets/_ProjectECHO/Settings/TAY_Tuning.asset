@@ -28,7 +28,7 @@ MonoBehaviour:
   scannerCooldown: 2
   scannerSignalRadius: 15
   scannerRange: 9
-  scannerAngle: 50
+  scannerAngle: 76
   crouchStepNoise: 2
   walkStepNoise: 6
   sprintStepNoise: 13
