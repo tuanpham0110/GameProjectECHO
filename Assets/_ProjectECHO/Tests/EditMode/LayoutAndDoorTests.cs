@@ -70,7 +70,7 @@ namespace ProjectEcho.Tests
             }
         }
 
-        [TestCase("Props/Data amber")] [TestCase("Props/Prop cyan glow")] [TestCase("Props/Prop relay screen")]
+        [TestCase("Props/Data amber")] [TestCase("Props/Prop cyan glow")]
         [TestCase("Props/Prop green glow")] [TestCase("Props/Prop energy cell")] [TestCase("Props/Prop magenta glow")]
         [TestCase("Hunter visor")] [TestCase("Locked gate")] [TestCase("Sensor")]
         [TestCase("Hide marker")] [TestCase("Floor marking")]
@@ -183,13 +183,38 @@ namespace ProjectEcho.Tests
             finally { Object.DestroyImmediate(defaults); }
         }
 
+        [Test] public void OnlyTheRelayInterfaceChangesColorDuringTransmission()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_ProjectECHO/Prefabs/Data Relay.prefab");
+            var relay = Object.Instantiate(prefab).GetComponent<DataRelay>();
+            try
+            {
+                var materials = relay.screen.sharedMaterials;
+                Assert.That(materials[relay.screenIndex].IsKeywordEnabled("_EMISSION"), Is.True);
+                relay.SetStage(MissionStage.Transmit);
+                var block = new MaterialPropertyBlock();
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    relay.screen.GetPropertyBlock(block, i);
+                    if (i == relay.screenIndex) Assert.That(block.GetColor("_EmissionColor").g, Is.GreaterThan(0));
+                    else Assert.That(block.isEmpty, Is.True, materials[i].name);
+                }
+            }
+            finally { Object.DestroyImmediate(relay.gameObject); }
+        }
+
         [Test] public void ServerUsesTheConsoleAndLobbyUsesRetractingLasers()
         {
             var relay = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_ProjectECHO/Prefabs/Data Relay.prefab").GetComponent<DataRelay>();
             var exit = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_ProjectECHO/Prefabs/Exit Gate.prefab").GetComponent<ExitGate>();
-            Assert.That(relay.screen.sharedMaterial.name, Is.EqualTo("Prop relay screen"));
-            Assert.That(relay.GetComponentsInChildren<MeshFilter>().Select(m => m.sharedMesh.name),
-                Is.SupersetOf(new[] { "Relay Frame", "Relay Casing", "Relay Screen", "Relay Vents", "Relay Indicators" }));
+            var map = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath);
+            var source = map.transform.Find(OfficeLook.RelaySource);
+            Assert.That(source.gameObject.activeSelf, Is.False);
+            var collision = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLevelTools.AssetsFolder + "/Office_Level01_Collision.prefab");
+            Assert.That(collision.transform.Find(OfficeLook.RelaySource), Is.Null);
+            Assert.That(relay.screen.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(source.GetComponent<MeshFilter>().sharedMesh));
+            Assert.That(relay.screen.sharedMaterials[relay.screenIndex].name, Is.EqualTo("Cyan interface"));
+            Assert.That(Vector3.Distance(relay.screen.bounds.size, relay.GetComponent<BoxCollider>().size), Is.LessThan(0.001f));
             Assert.That(exit.barrier.GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Exit Laser"));
             Assert.That(exit.barrier.GetComponent<BoxCollider>(), Is.Not.Null);
             Assert.That(exit.barrier.GetComponent<MeshFilter>().sharedMesh.bounds.max.y, Is.LessThan(exit.retractDistance));

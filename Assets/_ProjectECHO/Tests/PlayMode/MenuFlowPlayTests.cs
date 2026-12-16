@@ -520,12 +520,13 @@ namespace ProjectEcho.Tests
             yield return new WaitForSeconds(1.9f);
             Assert.That(driver.Action, Is.EqualTo("PushButton"));
             var block = new MaterialPropertyBlock();
-            level.relay.screen.GetPropertyBlock(block);
+            level.relay.screen.GetPropertyBlock(block, level.relay.screenIndex);
             var color = block.GetColor("_EmissionColor");
+            Assert.That(color.g, Is.GreaterThan(0));
             float progress = game.Mission.RelayProgress;
             game.TogglePause();
             yield return new WaitForSecondsRealtime(0.25f);
-            level.relay.screen.GetPropertyBlock(block);
+            level.relay.screen.GetPropertyBlock(block, level.relay.screenIndex);
             Assert.That(block.GetColor("_EmissionColor"), Is.EqualTo(color));
             Assert.That(game.Mission.RelayProgress, Is.EqualTo(progress));
             game.TogglePause();
