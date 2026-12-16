@@ -135,6 +135,22 @@ namespace ProjectEcho
             var eye = origin + new Vector3(-4.8f, 2.65f, 0);
             var aim = origin + Vector3.up * 1.35f;
             var tuning = level.player.tuning;
+            Require(level.player.equipment.TryPlaceEmp(Vector3.right, out _), "EMP fits near Office spawn");
+            Require(agent.Warp(origin), "Hunter at walk marker");
+            agent.transform.rotation = Quaternion.identity;
+            var animator = level.hunter.GetComponentInChildren<HunterAvatar>().animator;
+            var culling = animator.cullingMode;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.SetFloat(HunterAvatar.MoveId, HunterAvatar.FastWalkMove);
+            animator.Play(HunterAvatar.Locomotion, 0, 0.25f);
+            animator.Update(0);
+            Require(Array.Exists(animator.GetCurrentAnimatorClipInfo(0),
+                info => info.clip.name == "FastWalk" && info.clip.isLooping && info.weight > 0.99f), "FastWalk in build");
+            SnapshotAt(camera, origin + new Vector3(-2.5f, 1.25f, -0.9f), origin + Vector3.up * 1.15f, "verify-walk.png");
+            animator.SetFloat(HunterAvatar.MoveId, 0);
+            animator.Play(HunterAvatar.Locomotion, 0, 0);
+            animator.Update(0);
+            animator.cullingMode = culling;
             Require(agent.Warp(origin + Vector3.forward * 1.55f), "Hunter beside trap");
             // Chờ từng hiệu ứng kết thúc để khói, choáng và EMP không che nhau trong ảnh.
             foreach (var item in new[] { SupportItem.Emp, SupportItem.Stun, SupportItem.Smoke, SupportItem.Decoy })
@@ -151,7 +167,14 @@ namespace ProjectEcho
                 Require(effect && Pose(effect.transform) != pose, item + " animated");
                 if (item == SupportItem.Smoke) yield return new WaitForSeconds(0.8f);
                 SnapshotAt(camera, eye, aim, "verify-" + item + ".png");
+                if (item == SupportItem.Smoke)
+                {
+                    yield return new WaitForSeconds(tuning.smokeSeconds - 1.7f);
+                    Require(effect && SupportDevice.SmokeBlocks(origin, aim), "smoke still blocks while fading");
+                    SnapshotAt(camera, eye, aim, "verify-smoke-end.png");
+                }
                 if (item != SupportItem.Decoy) yield return new WaitUntil(() => !effect);
+                if (item == SupportItem.Smoke) Require(!SupportDevice.SmokeBlocks(origin, aim), "smoke cleared");
             }
             game.Step(level.rules.spawnProtection);
             Require(game.TryCapture(), "capture started");

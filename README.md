@@ -29,7 +29,7 @@ Sau khi đổi bản đồ hoặc đèn, chạy **Tools > Project ECHO > Bake Of
 .\ProjectECHO.exe -echoVerify -logFile verify.log
 ```
 
-Chế độ này cần GPU, dùng hồ sơ tạm và tự thoát. Tìm `[verify] PASS` trong log sau khi cả bốn hiệu ứng, hai nhân vật trong cảnh bắt, camera thấp và hồi sinh đều đạt. Ảnh kiểm tra được ghi vào thư mục làm việc với tên `verify-*.png`, gồm phòng server, Relay, sảnh, bẫy trước khi kích hoạt, từng hiệu ứng và cảnh bắt.
+Chế độ này cần GPU, dùng hồ sơ tạm và tự thoát. Tìm `[verify] PASS` trong log. Bài kiểm tra xác nhận có thể đặt EMP tại lối vào, Hunter phát đúng clip đi nhanh, bốn hiệu ứng chuyển động, khói chặn tầm nhìn đến khi tan và cảnh bắt chuyển về trạng thái chơi sau khi hồi sinh. Mở các ảnh `verify-*.png` trong thư mục làm việc để xem phòng server, Relay, sảnh, dáng đi của Hunter, bẫy trước khi kích hoạt, từng hiệu ứng, khói sắp tan và góc máy thấp trong cảnh bắt.
 
 ### Đo hiệu năng Office
 
