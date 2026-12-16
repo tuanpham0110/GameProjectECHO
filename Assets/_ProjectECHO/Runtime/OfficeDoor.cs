@@ -45,6 +45,8 @@ namespace ProjectEcho
         private Quaternion[] closedRotations;
         private Vector3[] hinges;
         private float[] angles;
+        private BoxCollider[] leafBlockers;
+        private readonly Collider[] swingHits = new Collider[8];
         private float openAmount;
         private float openTarget;
 
@@ -128,8 +130,42 @@ namespace ProjectEcho
             if (!swingVisuals || hinges == null || Mathf.Approximately(openAmount, openTarget)) return;
             float delta = GameClock.Delta;
             if (delta <= 0) return;
-            openAmount = Mathf.MoveTowards(openAmount, openTarget, delta / swingSeconds);
-            ApplySwing(Mathf.SmoothStep(0, 1, openAmount));
+            float next = Mathf.MoveTowards(openAmount, openTarget, delta / swingSeconds);
+            float amount = Mathf.SmoothStep(0, 1, next);
+            if (WouldHitPlayer(Mathf.SmoothStep(0, 1, openAmount), amount)) return;
+            openAmount = next;
+            ApplySwing(amount);
+        }
+
+        // Chia nhỏ góc quét để cánh cửa không vượt qua TAY khi tốc độ khung hình thấp.
+        private bool WouldHitPlayer(float from, float to)
+        {
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(to - from) * swingAngle / 8f));
+            for (int i = 0; i < leafBlockers.Length; i++)
+            {
+                var box = leafBlockers[i];
+                if (box == null) continue;
+                var bounds = new Bounds(box.center, box.size);
+                int count = Physics.OverlapSphereNonAlloc(hinges[i], box.size.magnitude + PlayerClearance,
+                    swingHits, Physics.IgnoreRaycastLayer, QueryTriggerInteraction.Ignore);
+                for (int j = 0; j < count; j++)
+                {
+                    if (swingHits[j] is not CharacterController motor) continue;
+                    // Chừa skinWidth để cửa không đẩy TAY. Vẫn cho xoay ra xa nếu đang sát cửa.
+                    float clearance = motor.radius + motor.skinWidth + 0.01f;
+                    Vector3 offset = motor.bounds.center - hinges[i];
+                    float previous = bounds.SqrDistance(Quaternion.Inverse(box.transform.rotation) * offset);
+                    for (int step = 1; step <= steps; step++)
+                    {
+                        float amount = Mathf.Lerp(from, to, (float)step / steps);
+                        var local = Quaternion.AngleAxis(-angles[i] * amount, Vector3.up) * offset;
+                        float distance = bounds.SqrDistance(local);
+                        if (distance < clearance * clearance && distance < previous) return true;
+                        previous = distance;
+                    }
+                }
+            }
+            return false;
         }
 
         /// <summary>TAY, Hunter hoặc bẫy EMP đang chiếm vùng cánh cửa khi đóng.</summary>
@@ -183,9 +219,8 @@ namespace ProjectEcho
             }
             CacheHinges();
             openTarget = open ? 1 : 0;
-            if (!immediate && Application.isPlaying) return;
-            openAmount = openTarget;
-            ApplySwing(openAmount);
+            if (immediate || !Application.isPlaying) openAmount = openTarget;
+            ApplySwing(Mathf.SmoothStep(0, 1, openAmount));
         }
 
         /// <summary>Bản lề nằm ở mép ngoài mỗi cánh (xa tâm khung cửa nhất); hai cánh mở về cùng một phía tường.</summary>
@@ -197,6 +232,7 @@ namespace ProjectEcho
             closedRotations = new Quaternion[count];
             hinges = new Vector3[count];
             angles = new float[count];
+            leafBlockers = new BoxCollider[count];
             Vector3 along = transform.right;
             if (panel != null && panel.TryGetComponent<BoxCollider>(out var box) && box.size.z > box.size.x) along = transform.forward;
             Vector3 normal = Vector3.Cross(Vector3.up, along);
@@ -220,6 +256,15 @@ namespace ProjectEcho
                 Vector3 leaf = bounds.center - hinges[i];
                 leaf.y = 0;
                 angles[i] = Vector3.Dot(Quaternion.Euler(0, swingAngle, 0) * leaf, normal) >= 0 ? swingAngle : -swingAngle;
+                // Giữ collider dưới OfficeDoor để tia tương tác F nhận ra chính cánh cửa này.
+                if (!Application.isPlaying || renderers.Length == 0) continue;
+                var pivot = new GameObject(visual.name + " hinge") { layer = gameObject.layer };
+                pivot.transform.position = hinges[i];
+                pivot.transform.SetParent(transform, true);
+                var blocker = pivot.AddComponent<BoxCollider>();
+                blocker.center = bounds.center - hinges[i];
+                blocker.size = bounds.size;
+                leafBlockers[i] = blocker;
             }
         }
 
@@ -230,8 +275,13 @@ namespace ProjectEcho
             {
                 var visual = visuals[i];
                 if (visual == null) continue;
-                visual.transform.SetPositionAndRotation(closedPositions[i], closedRotations[i]);
-                if (amount > 0) visual.transform.RotateAround(hinges[i], Vector3.up, angles[i] * amount);
+                var rotation = Quaternion.AngleAxis(angles[i] * amount, Vector3.up);
+                var position = hinges[i] + rotation * (closedPositions[i] - hinges[i]);
+                visual.transform.SetPositionAndRotation(position, rotation * closedRotations[i]);
+                var blocker = leafBlockers[i];
+                if (blocker == null) continue;
+                blocker.transform.rotation = rotation;
+                blocker.enabled = IsOpen || amount > 0;
             }
         }
     }
