@@ -67,6 +67,26 @@ namespace ProjectEcho.Tests
 
         private static bool Has(string name) => Find(name) != null;
 
+#if UNITY_EDITOR
+        [UnityTest] public IEnumerator OfficeCharactersStandOnFloor()
+        {
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            var level = game.level;
+            level.hunter.enabled = false;
+            level.hunter.GetComponentInChildren<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            yield return new WaitForSeconds(0.6f);
+            foreach (var actor in new[] { level.player.transform, level.hunter.transform })
+            {
+                Assert.That(Physics.Raycast(actor.position + Vector3.up * 0.3f, Vector3.down,
+                    out var hit, 0.6f, level.worldMask, QueryTriggerInteraction.Ignore), Is.True);
+                var bounds = CharacterAnimationPlayTests.LocalMeshBounds(actor.gameObject);
+                Assert.That(actor.position.y + bounds.min.y, Is.EqualTo(hit.point.y).Within(0.006f), actor.name);
+            }
+        }
+#endif
+
         [UnityTest] public IEnumerator OfficeCaptureUsesBothRigsLowCameraAndRestoresPlay()
         {
             var level = game.level;

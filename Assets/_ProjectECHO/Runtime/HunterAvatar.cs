@@ -143,7 +143,10 @@ namespace ProjectEcho
             slump = Smooth(slump, stunned && !stunClip ? 1 : 0, stunned ? 14 : 5, delta);
             lunge = Smooth(lunge, capturing && !captureClip ? 1 : 0, 10, delta);
             shake = stunned && !stunClip ? Mathf.PerlinNoise(Time.time * 18, 0.3f) - 0.5f : 0;
-            transform.localPosition = new Vector3(0, -0.12f * slump, 0.18f * lunge);
+            float floor = hunter.level != null ? hunter.level.FloorOffset(position) : 0;
+            // Ở Idle đế chân thấp hơn gốc rig 2,3 cm. Giảm dần phần bù khi chuyển sang bước đi.
+            float sole = 0.023f * (1 - Mathf.Clamp01(move));
+            transform.localPosition = new Vector3(0, floor + sole - 0.12f * slump, 0.18f * lunge);
             transform.localRotation = Quaternion.Euler(lean + stunSlump * slump + captureLunge * lunge, 0, shake * 9 * slump);
         }
 
