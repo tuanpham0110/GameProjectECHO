@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace ProjectEcho
 {
+    [DefaultExecutionOrder(-50)]
     public sealed class ThirdPersonCamera : MonoBehaviour
     {
         public PlayerController player;
         public CinemachineCamera cameraRig;
-        [Tooltip("Điểm nhìn đặt ở tỉ lệ này của chiều cao model TAY (đo từ renderer khi bắt đầu). Mockup HUD (UI tr. 27) đặt camera " +
-                 "ngang đầu TAY; điểm nhìn theo capsule 1.8 m cao hơn model chibi nên TAY rơi xuống đáy khung hình.")]
-        [Range(0.4f, 1.2f)] public float pivotShare = 0.62f;
+        [Tooltip("Tỉ lệ chiều cao model dùng làm tâm ngắm của camera.")]
+        [Range(0.4f, 1.2f)] public float pivotShare = 0.5f;
         private float yaw;
         private float pitch = 8;
         private float modelHeight = -1;
@@ -19,7 +19,7 @@ namespace ProjectEcho
         public float ModelHeight => modelHeight < 0 ? modelHeight = MeasureModel() : modelHeight;
 
         /// <summary>
-        /// Điểm camera bám theo: ngang đầu model TAY, thấp hơn khi cúi (không vượt <see cref="PlayerController.Eye"/>).
+        /// Điểm camera bám theo: giữa lưng TAY, thấp hơn khi cúi (không vượt <see cref="PlayerController.Eye"/>).
         /// <see cref="PlayerController.Eye"/> vẫn là mắt dùng cho tầm nhìn của Hunter và tương tác, không đổi.
         /// </summary>
         public Vector3 Pivot
@@ -27,8 +27,8 @@ namespace ProjectEcho
             get
             {
                 float eye = player.Eye.y - player.transform.position.y;
-                float head = ModelHeight * pivotShare;
-                return player.transform.position + Vector3.up * (head > 0.3f ? Mathf.Min(head, eye) : eye);
+                float center = ModelHeight * pivotShare;
+                return player.transform.position + Vector3.up * (center > 0.3f ? Mathf.Min(center, player.IsCrouched ? eye * 0.72f : eye) : eye);
             }
         }
 
