@@ -113,6 +113,55 @@ namespace ProjectEcho.Tests
             Assert.That(camera.transform.position.x, Is.LessThan(player.transform.position.x));
         }
 
+        [UnityTest] public IEnumerator OfficeDeskBlocksJumpAndDecoyStaysAtLandingPoint()
+        {
+            var level = game.level;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            var player = level.player;
+            var origin = player.transform.position;
+            SupportDevice.Spawn(level, player.tuning, SupportItem.Decoy, origin + Vector3.up + Vector3.right * 2, Vector3.zero);
+            var device = Object.FindFirstObjectByType<SupportDevice>();
+            Assert.That((device.transform.GetChild(0).GetComponent<Renderer>().bounds.center - device.transform.position).magnitude, Is.LessThan(0.02f));
+            yield return new WaitForSeconds(1.1f);
+            var baseDisc = device.GetComponentInChildren<DeviceAnimation>().transform.Find("DecoyActive(Clone)/Hologram");
+            Assert.That((baseDisc.GetComponent<Renderer>().bounds.center - device.transform.position).magnitude, Is.LessThan(0.05f));
+            player.Teleport(new Vector3(-4.82f, 0.05f, -12.15f), Quaternion.identity);
+            float velocity = Mathf.Sqrt(2 * player.tuning.gravity * player.tuning.jumpHeight);
+            float peak = 0;
+            for (int i = 0; i < 65; i++)
+            {
+                velocity -= player.tuning.gravity / 60;
+                player.ApplyMovement(new Vector3(0, velocity, -3) / 60);
+                peak = Mathf.Max(peak, player.transform.position.y);
+            }
+            Assert.That(peak, Is.GreaterThan(1));
+            Assert.That(player.transform.position.z, Is.GreaterThan(-12.94f));
+            Assert.That(player.transform.position.y, Is.LessThan(0.15f));
+        }
+
+        [UnityTest] public IEnumerator OfficeDeviceEffectsAppearAndExpire()
+        {
+            var level = game.level;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            var tuning = level.player.tuning;
+            var origin = level.player.transform.position + Vector3.right * 2;
+            SupportDevice.Spawn(level, tuning, SupportItem.Emp, level.hunter.transform.position + Vector3.up * 0.08f, Vector3.zero);
+            SupportDevice.Spawn(level, tuning, SupportItem.Stun, origin + Vector3.up, Vector3.zero);
+            SupportDevice.Spawn(level, tuning, SupportItem.Smoke, origin + Vector3.up, Vector3.zero);
+            yield return new WaitForSeconds(1.25f);
+            Assert.That(Object.FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None).Length, Is.EqualTo(3));
+            Assert.That(SupportDevice.SmokeBlocks(origin, origin + Vector3.up), Is.True);
+            yield return new WaitForSeconds(tuning.smokeSeconds + 0.3f);
+            Assert.That(Object.FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(SupportDevice.SmokeBlocks(origin, origin + Vector3.up), Is.False);
+        }
+
         [UnityTest] public IEnumerator LobbyMusicAndCityEffectsRespectSeparateMixControls()
         {
             var audio = game.GetComponent<AudioFeedback>();
