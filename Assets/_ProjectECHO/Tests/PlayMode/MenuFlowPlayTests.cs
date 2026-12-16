@@ -94,6 +94,8 @@ namespace ProjectEcho.Tests
             Assert.That(camera.transform.forward.y, Is.GreaterThan(0.1f));
             var stage = level.transform.Find("Capture");
             Assert.That(stage.childCount, Is.EqualTo(2));
+            foreach (Transform rig in stage)
+                Assert.That(rig.GetComponent<Animator>().isActiveAndEnabled, Is.True, rig.name);
             var hip = stage.Find("Tay(Clone)/Main character/mixamorig:Hips");
             float start = hip.position.y;
             game.Step(1.25f);
@@ -166,8 +168,18 @@ namespace ProjectEcho.Tests
             var device = Object.FindFirstObjectByType<SupportDevice>();
             Assert.That((device.transform.GetChild(0).GetComponent<Renderer>().bounds.center - device.transform.position).magnitude, Is.LessThan(0.02f));
             yield return new WaitForSeconds(1.1f);
-            var baseDisc = device.GetComponentInChildren<DeviceAnimation>().transform.Find("DecoyActive(Clone)/Hologram");
+            var decoy = device.GetComponentInChildren<DeviceAnimation>().transform.Find("DecoyActive(Clone)");
+            Assert.That(decoy.GetComponent<Animator>().isActiveAndEnabled, Is.True);
+            var baseDisc = decoy.Find("Hologram");
             Assert.That((baseDisc.GetComponent<Renderer>().bounds.center - device.transform.position).magnitude, Is.LessThan(0.05f));
+            level.hunter.GetComponent<NavMeshAgent>().Warp(origin + Vector3.right * 2.5f);
+            game.Step(level.rules.spawnProtection);
+            Assert.That(game.TryCapture(), Is.True);
+            yield return null;
+            Assert.That(Array.Exists(device.GetComponentsInChildren<Renderer>(), mesh => mesh.forceRenderingOff), Is.True);
+            game.Step(level.rules.captureSeconds);
+            yield return null;
+            Assert.That(Array.Exists(device.GetComponentsInChildren<Renderer>(), mesh => mesh.forceRenderingOff), Is.False);
             player.Teleport(new Vector3(-4.82f, 0.05f, -12.15f), Quaternion.identity);
             float velocity = Mathf.Sqrt(2 * player.tuning.gravity * player.tuning.jumpHeight);
             float peak = 0;
@@ -205,7 +217,10 @@ namespace ProjectEcho.Tests
                 Assert.That(visual.GetComponentsInChildren<Collider>(), Is.Empty);
             }
             yield return new WaitForSeconds(1.25f);
-            Assert.That(Object.FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None).Length, Is.EqualTo(3));
+            var effects = Object.FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None);
+            Assert.That(effects.Length, Is.EqualTo(3));
+            foreach (var effect in effects)
+                Assert.That(effect.transform.GetChild(0).GetComponent<Animator>().isActiveAndEnabled, Is.True, effect.name);
             Assert.That(SupportDevice.SmokeBlocks(origin, origin + Vector3.up), Is.True);
             yield return new WaitForSeconds(tuning.smokeSeconds + 0.3f);
             Assert.That(Object.FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None), Is.Empty);
