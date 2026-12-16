@@ -99,12 +99,18 @@ namespace ProjectEcho.Editor
             Physics.SyncTransforms();
             shadowed = 0;
             var sources = model.GetComponentsInChildren<Light>(true).OrderByDescending(l => l.intensity).ToArray();
+            int converted = 0;
             foreach (var source in sources)
             {
                 source.enabled = false;
                 if (source.type is LightType.Rectangle or LightType.Disc)
                     source.lightmapBakeType = LightmapBakeType.Baked;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(source);
+                // Các đèn trần của Office đã chiếu sáng qua APV. Không nhân đôi
+                // chúng thành hàng chục Spot góc 150° chồng lấn ở mỗi điểm ảnh.
+                if (source.type is LightType.Rectangle or LightType.Disc &&
+                    source.name.StartsWith("Trần ", StringComparison.Ordinal)) continue;
+                converted++;
                 float watts = Mathf.Max(0, source.intensity);
                 var light = new GameObject(source.name).AddComponent<Light>();
                 light.transform.SetParent(rig, false);
@@ -149,7 +155,7 @@ namespace ProjectEcho.Editor
                     shadowed++;
                 }
             }
-            return sources.Length + AddFillLights(rig);
+            return converted + AddFillLights(rig);
         }
 
         /// <summary>
@@ -209,7 +215,7 @@ namespace ProjectEcho.Editor
                 light.type = LightType.Point;
                 light.color = FillColor;
                 light.intensity = 3f;
-                light.range = 11f;
+                light.range = 8.5f;
                 light.shadows = LightShadows.None;
                 light.lightmapBakeType = LightmapBakeType.Realtime;
                 lights.Add(position);
