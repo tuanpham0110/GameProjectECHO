@@ -256,7 +256,7 @@ namespace ProjectEcho
             {
                 // Bắt trong tầm ngang kể cả khi TAY đang nhảy. Không bắt xuyên sàn, tường hoặc cửa.
                 Vector3 delta = player.transform.position - transform.position;
-                if (Mathf.Abs(delta.y) > profile.eyeHeight) return false;
+                if (delta.y > profile.reachHeight || delta.y < -profile.eyeHeight) return false;
                 delta.y = 0;
                 if (delta.sqrMagnitude > profile.captureRange * profile.captureRange) return false;
                 if (!HunterPerception.IsClear(Eye, player.Eye, Obstacles)) return false;

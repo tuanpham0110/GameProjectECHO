@@ -384,10 +384,11 @@ namespace ProjectEcho.Tests
             Assert.That(game.Mission.RelayProgress, Is.Zero);
         }
 
-        [Test] public void HunterCatchesJumpingTayInHorizontalRange()
+        [TestCase(1.2f), TestCase(1.88f), TestCase(2.41f)]
+        public void HunterCatchesJumpingTayInHorizontalRange(float height)
         {
             StartRun();
-            player.Teleport(hunter.transform.position + new Vector3(0, 1.2f, 1.3f), Quaternion.identity);
+            player.Teleport(hunter.transform.position + new Vector3(0, height, 1.3f), Quaternion.identity);
             hunter.Step(0.01f);
             Assert.That(game.State.Current, Is.EqualTo(GameState.Captured));
         }

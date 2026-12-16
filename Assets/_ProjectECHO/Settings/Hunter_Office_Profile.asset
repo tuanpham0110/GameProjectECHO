@@ -48,6 +48,7 @@ MonoBehaviour:
   attackRange: 3
   lightSightMultiplier: 1.5
   eyeHeight: 1.85
+  reachHeight: 2.5
   investigateSeconds: 4
   ambushSeconds: 8
   repathSeconds: 0.22

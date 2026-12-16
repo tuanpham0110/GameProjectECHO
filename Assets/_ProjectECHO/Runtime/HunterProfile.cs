@@ -40,6 +40,8 @@ namespace ProjectEcho
         [Tooltip("GDD 2.4.1.2: bật đèn pin (T) khiến Hunter dễ nhận biết TAY hơn nhưng không ghi số; ×1,5 tầm nhìn là số tạm, chờ chốt.")]
         [Min(1)] public float lightSightMultiplier = 1.5f;
         [Min(0.1f)] public float eyeHeight = 1.85f;
+        [Tooltip("Độ cao Hunter có thể với tay tới, không thay đổi tầm nhìn hay bán kính bắt ngang.")]
+        [Min(0.1f)] public float reachHeight = 2.5f;
         [Min(0.1f)] public float investigateSeconds = 4;
         [Tooltip("Thời gian tối đa Hunter cấp 4 phục kích tại Relay/cổng trước khi quay lại tìm kiếm.")]
         [Min(0.1f)] public float ambushSeconds = 8;
