@@ -35,6 +35,16 @@ namespace ProjectEcho
 
         private void Awake() => player.Bind(this, cameraView);
 
+        // CharacterController và NavMesh có thể giữ gốc nhân vật cao hơn sàn vài cm.
+        // Chỉ bù cho model, giới hạn quanh chân để không bám vào bàn hay tầng dưới.
+        internal float FloorOffset(Vector3 feet)
+        {
+            const float tolerance = 0.12f;
+            return Physics.Raycast(feet + Vector3.up * tolerance, Vector3.down, out var hit,
+                tolerance * 2, worldMask, QueryTriggerInteraction.Ignore) && hit.normal.y > 0.6f
+                ? hit.point.y - feet.y : 0;
+        }
+
         public void ResetRun()
         {
             foreach (var target in interactions) if (target != null) target.ResetRun();

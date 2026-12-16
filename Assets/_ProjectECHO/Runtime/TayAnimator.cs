@@ -198,7 +198,12 @@ namespace ProjectEcho
             float tilt = proneTilt * weight;
             transform.localRotation = Quaternion.Euler(dashLean * dash - 14 * captured + tilt, 0, 0);
             if (weight > 0 || tuckLegs > 0) PoseProne(weight);
-            else transform.localPosition = Vector3.zero;
+            else
+            {
+                float offset = player.Level != null && grounded && !hiding && !isCaptured
+                    ? player.Level.FloorOffset(position) : 0;
+                transform.localPosition = Vector3.up * offset;
+            }
             if (hiding || isCaptured || player.IsWorking || weight > 0 || tuckLegs > 0) throwRemaining = 0;
             if (throwRemaining > 0)
             {
