@@ -26,7 +26,7 @@ namespace ProjectEcho
             var device = node.AddComponent<SupportDevice>();
             device.level = level;
             device.effects = level.GetComponent<DeviceEffects>();
-            if (device.effects != null) device.visual = device.effects.CreateVisual(item, node.transform, tuning);
+            if (device.effects != null) device.visual = device.effects.CreateVisual(item, node.transform);
             device.tuning = tuning;
             device.item = item;
             device.velocity = velocity;

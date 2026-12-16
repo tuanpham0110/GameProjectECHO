@@ -251,6 +251,50 @@ namespace ProjectEcho.Tests
             Assert.That(player.transform.position.y, Is.LessThan(0.15f));
         }
 
+        [UnityTest] public IEnumerator EmpFitsOpenOfficeDoorwaysAndKeepsTheDoorOpen()
+        {
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            var level = game.level;
+            level.hunter.enabled = false;
+            yield return null;
+            var player = level.player;
+            var doors = Object.FindObjectsByType<OfficeDoor>(FindObjectsSortMode.None);
+            var open = Array.FindAll(doors, d => d.startsOpen);
+            Assert.That(open.Length, Is.EqualTo(11));
+            foreach (var door in open)
+            {
+                var box = door.panel.GetComponent<BoxCollider>();
+                bool alongZ = box.size.x > box.size.z;
+                var heading = alongZ ? Vector3.forward : Vector3.right;
+                float distance = 0.4f + (alongZ ? DeviceEffects.EmpHalfSize.z : DeviceEffects.EmpHalfSize.x);
+                player.Teleport(door.transform.position - heading * distance + Vector3.up * 0.04f, Quaternion.LookRotation(heading));
+                Physics.SyncTransforms();
+                Assert.That(player.equipment.TryPlaceEmp(heading, out var placed), Is.True, door.name);
+                Assert.That(Vector3.Distance(placed, door.transform.position), Is.LessThan(0.12f), door.name);
+            }
+
+            var server = Array.Find(open, door => door.name == "Server Room South Door");
+            var center = server.transform.position;
+            player.Teleport(center + new Vector3(0, 0.04f, -1), Quaternion.identity);
+            Physics.SyncTransforms();
+            game.Inventory.Add(SupportItem.Emp);
+            int count = game.Inventory.Count(SupportItem.Emp);
+            player.equipment.UseItem();
+            Assert.That(game.Inventory.Count(SupportItem.Emp), Is.EqualTo(count - 1));
+            var trap = Object.FindFirstObjectByType<SupportDevice>();
+            Assert.That(Vector3.Distance(trap.transform.position, center), Is.LessThan(0.12f));
+            server.Interact(player);
+            Assert.That(server.IsOpen, Is.True);
+            Object.Destroy(trap.gameObject);
+            yield return null;
+            server.Interact(player);
+            Assert.That(server.IsOpen, Is.False);
+            Physics.SyncTransforms();
+            Assert.That(player.equipment.TryPlaceEmp(Vector3.forward, out _), Is.False);
+        }
+
         [UnityTest] public IEnumerator OfficeDeviceEffectsAppearAndExpire()
         {
             var level = game.level;
@@ -273,7 +317,8 @@ namespace ProjectEcho.Tests
             var mesh = placed.sharedMesh;
             var bounds = placed.GetComponent<Renderer>().bounds;
             Assert.That(trap.GetComponentsInChildren<Renderer>().Length, Is.EqualTo(1));
-            var half = DeviceEffects.EmpHalfSize(tuning);
+            var half = DeviceEffects.EmpHalfSize;
+            Assert.That(Mathf.Max(bounds.size.x, bounds.size.z), Is.EqualTo(1.2f).Within(0.01f));
             Assert.That(Vector3.Distance(half, bounds.extents), Is.LessThan(0.01f));
             foreach (var device in devices)
             {
@@ -292,6 +337,10 @@ namespace ProjectEcho.Tests
             var active = Array.Find(effects, effect => effect.name == "Emp effect").transform.GetChild(0).Find("Bay");
             Assert.That(active.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(mesh));
             var triggered = active.GetComponent<Renderer>().bounds;
+            var field = active.parent.Find("EMP_Field").GetComponent<Renderer>().bounds;
+            Assert.That(tuning.empRadius, Is.EqualTo(2f));
+            Assert.That(field.extents.x, Is.EqualTo(tuning.empRadius).Within(0.02f));
+            Assert.That(field.extents.z, Is.EqualTo(tuning.empRadius).Within(0.02f));
             Assert.That(Vector3.Distance(bounds.center, triggered.center), Is.LessThan(0.001f));
             Assert.That(Vector3.Distance(bounds.size, triggered.size), Is.LessThan(0.001f));
             foreach (var effect in effects)

@@ -132,11 +132,14 @@ namespace ProjectEcho
             ApplySwing(Mathf.SmoothStep(0, 1, openAmount));
         }
 
-        /// <summary>TAY hoặc Hunter đang đứng trong vùng cánh cửa sẽ chiếm khi đóng.</summary>
+        /// <summary>TAY, Hunter hoặc bẫy EMP đang chiếm vùng cánh cửa khi đóng.</summary>
         public bool IsOccupied(LevelManager level)
         {
             if (level == null) return false;
             if (level.player != null && IsBlockedBy(level.player.transform.position, PlayerClearance)) return true;
+            foreach (var device in FindObjectsByType<SupportDevice>(FindObjectsSortMode.None))
+                if (device.Item == SupportItem.Emp && IsBlockedBy(device.transform.position, DeviceEffects.EmpHalfSize.z))
+                    return true;
             var hunter = level.hunter;
             if (hunter == null || !hunter.gameObject.activeInHierarchy) return false;
             float radius = hunter.TryGetComponent<NavMeshAgent>(out var agent) ? agent.radius : PlayerClearance;

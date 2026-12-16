@@ -536,7 +536,7 @@ namespace ProjectEcho.Tests
             var position = player.transform.position;
             var floor = Child("Floor", position - Vector3.up * 0.1f).AddComponent<BoxCollider>();
             floor.size = new Vector3(8, 0.2f, 10);
-            var wall = Child("Door jamb", position + new Vector3(0.8f, 1, 1.4f)).AddComponent<BoxCollider>();
+            var wall = Child("Door jamb", position + new Vector3(0.55f, 1, 1.2f)).AddComponent<BoxCollider>();
             wall.size = new Vector3(0.1f, 2, 0.3f);
             Physics.SyncTransforms();
             game.Inventory.Add(SupportItem.Emp);
@@ -544,7 +544,7 @@ namespace ProjectEcho.Tests
             Assert.That(player.equipment.TryPlaceEmp(Vector3.forward, out _), Is.False);
             Invoke(player.equipment, "UseItem");
             Assert.That(game.Inventory.Count(SupportItem.Emp), Is.EqualTo(before));
-            wall.transform.position = position + new Vector3(0, 1, 2.1f);
+            wall.transform.position = position + new Vector3(0, 1, 1.65f);
             Physics.SyncTransforms();
             Assert.That(player.equipment.TryPlaceEmp(Vector3.forward, out _), Is.False);
             wall.enabled = false;

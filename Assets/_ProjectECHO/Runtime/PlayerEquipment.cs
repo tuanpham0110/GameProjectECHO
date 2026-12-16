@@ -210,7 +210,7 @@ namespace ProjectEcho
             position = default;
             const QueryTriggerInteraction ignore = QueryTriggerInteraction.Ignore;
             var mask = player.Level.worldMask;
-            Vector3 half = DeviceEffects.EmpHalfSize(player.tuning);
+            Vector3 half = DeviceEffects.EmpHalfSize;
             float reach = Mathf.Abs(direction.x) * half.x + Mathf.Abs(direction.z) * half.z + 0.4f;
             Vector3 start = player.Eye + direction * reach;
             if (Physics.Linecast(player.Eye, start, mask, ignore) ||
@@ -231,7 +231,7 @@ namespace ProjectEcho
             return true;
         }
 
-        private void UseItem()
+        internal void UseItem()
         {
             var level = player.Level;
             var inventory = level.game.Inventory;
