@@ -21,6 +21,16 @@ Các FBX dùng cho game nằm trong `Assets/_ProjectECHO/Art`. Khi cập nhật 
 
 Trong Unity, mở **Window > General > Test Runner** và chạy hai nhóm **EditMode** và **PlayMode**.
 
+Sau khi đổi bản đồ hoặc đèn, chạy **Tools > Project ECHO > Bake Office Lighting** trước khi build. Để dựng lại toàn bộ Office từ dữ liệu thiết kế rồi bake trong cùng một phiên Unity, dùng `-executeMethod ProjectEcho.Editor.OfficeLook.RebuildAndBake`. Lệnh này tạo lại scene và sẽ thay thế chỉnh sửa thủ công trong scene.
+
+Để kiểm tra hoạt ảnh ngoài Editor, chạy trong thư mục bản Windows bằng PowerShell.
+
+```powershell
+.\ProjectECHO.exe -echoVerify -logFile verify.log
+```
+
+Chế độ này cần GPU, dùng hồ sơ tạm và tự thoát. Tìm `[verify] PASS` trong log sau khi cả bốn hiệu ứng, hai nhân vật trong cảnh bắt, camera thấp và hồi sinh đều đạt. Ảnh kiểm tra được ghi vào thư mục làm việc với tên `verify-office.png` và `verify-capture.png`.
+
 ## Đóng gói Windows x64
 
 1. Trong Unity Hub, cài hỗ trợ build Windows cho bản Editor trên. Mở scene Office và lưu các thay đổi.
