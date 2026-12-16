@@ -131,7 +131,7 @@ namespace ProjectEcho.Tests
                 "While moving only the upper body plays the gesture.");
         }
 
-        [UnityTest] public IEnumerator HunterGaitFollowsSpeedAndStateClips()
+        [UnityTest] public IEnumerator HunterPatrolWalksEvenAtThreeMetersPerSecond()
         {
             var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(HunterPrefab);
             var hunter = Object.Instantiate(prefab, holder.transform);
@@ -143,7 +143,7 @@ namespace ProjectEcho.Tests
             Assert.That(avatar.BaseState, Is.EqualTo(HunterAvatar.Locomotion));
             Assert.That(avatar.animator.GetFloat(HunterAvatar.MoveId), Is.LessThan(0.2f));
             yield return Frames(1.2f, d => hunter.transform.position += Vector3.forward * (3 * d));
-            Assert.That(avatar.animator.GetFloat(HunterAvatar.MoveId), Is.GreaterThan(1.5f), "Patrol speed 3 m/s is above the walk clip's foot speed.");
+            Assert.That(avatar.animator.GetFloat(HunterAvatar.MoveId), Is.EqualTo(1f).Within(0.05f));
             float cadence = avatar.animator.GetFloat(HunterAvatar.CadenceId);
             Assert.That(cadence, Is.InRange(avatar.cadenceRange.x, avatar.cadenceRange.y));
         }

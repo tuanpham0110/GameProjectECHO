@@ -13,7 +13,8 @@ namespace ProjectEcho
         public HunterState Current { get; private set; }
         public bool IsTrackingPlayer { get; private set; }
         public Vector3? LastKnownPosition { get; private set; }
-        public int Threat => level.game.Mission.Threat;
+        public int Threat => level != null ? level.game.Mission.Threat : 1;
+        public bool Runs => Threat >= 3;
         public string NavigationIssue { get; private set; }
         /// <summary>Thời gian còn lại của EMP (chậm 50 %) và của Enrage sau choáng, cho HUD và kiểm thử.</summary>
         public float EmpRemaining => emp;
@@ -197,12 +198,9 @@ namespace ProjectEcho
         internal float SightRange(HunterTier tier) =>
             tier.sight * (level.player.equipment != null && level.player.equipment.ScannerOn ? profile.lightSightMultiplier : 1);
 
-        /// <summary>
-        /// GDD 4.3.5: "Tốc độ truy đuổi" tính theo % tốc độ di chuyển của TAY nhưng không nói tốc độ nào (chưa chốt). Hiện tại khi
-        /// đuổi lấy mốc tốc độ chạy của TAY; tuần tra, điều tra, tìm kiếm lấy tốc độ đi bộ.
-        /// </summary>
+        // Cấp 1–2 đi bộ, cấp 3–4 chạy, kể cả khi đổi mục tiêu.
         private float SpeedReference() =>
-            Current == HunterState.Chase ? level.player.tuning.sprintSpeed : level.player.tuning.forwardSpeed;
+            Runs ? level.player.tuning.sprintSpeed : level.player.tuning.forwardSpeed;
 
         /// <summary>
         /// Decoy làm Hunter bỏ hướng đi để tới phá nhưng không làm Hunter mù: TAY lọt vào vùng tấn công (GDD 4.3.6) trong

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ProjectEcho
 {
     /// <summary>
-    /// Điều khiển hoạt ảnh model Hunter (Art/Characters/Hunter). Lớp 0: Locomotion trộn Idle(0)↔Walk(1)↔Run(2) theo Move (từ tốc độ),
+    /// Điều khiển hoạt ảnh model Hunter (Art/Characters/Hunter). Lớp 0: Locomotion trộn Idle(0)↔Walk(1)↔Run(2) theo Move (từ cấp báo động),
     /// nhịp bước theo Cadence để chân khớp tốc độ NavMeshAgent; trạng thái AI có clip riêng (Hunter_Actions.fbx): Ambush cúi rình,
     /// đứng tìm dưới bàn, kiểm tra chỗ nấp, phá Decoy, choáng, bắt. Lớp 1 (nửa trên): gầm khi bắt đầu đuổi, giật khi dính EMP.
     /// Controller thiếu trạng thái nào thì trạng thái đó dùng tư thế thủ tục cũ trên node Visual. Gắn trên node "Visual".
@@ -92,10 +92,8 @@ namespace ProjectEcho
             bool capturing = state == HunterState.Capture;
             bool walking = speed > moveThreshold && !stunned && !capturing;
             bool chasing = state == HunterState.Chase;
-            // Dáng theo tốc độ bàn chân đo được của clip: dưới tốc độ Walk trộn Idle→Walk, trên đó trộn Walk→Run. Clip Walk của
-            // Hunter rất chậm (~0,5 m/s) nên khi tuần tra (2,8 m/s) Hunter đã chạy; chỉ đi bộ khi tăng/giảm tốc, rình, mở cửa.
-            float gait = !walking ? 0 : speed <= clipSpeed ? speed / clipSpeed
-                : 1 + Mathf.Clamp01((speed - clipSpeed) / Mathf.Max(0.01f, runClipSpeed - clipSpeed));
+            // Cấp báo động chọn dáng, tốc độ thực chỉ điều chỉnh nhịp chân (kể cả khi dính EMP).
+            float gait = !walking ? 0 : hunter.Runs ? 2 : 1;
             move = Smooth(move, gait, 8, delta);
 
             // Rình (cúi) chỉ khi phục kích hoặc đi đủ chậm để clip đi cúi không trượt chân.
@@ -109,7 +107,7 @@ namespace ProjectEcho
                 : Locomotion;
             if (!Has(0, target)) target = Locomotion;
             bool prowling = target == Prowl;
-            float gaitSpeed = prowling ? prowlClipSpeed : move > 1 ? runClipSpeed : clipSpeed;
+            float gaitSpeed = prowling ? prowlClipSpeed : hunter.Runs ? runClipSpeed : clipSpeed;
             float cadence = Mathf.Lerp(1, Mathf.Clamp(speed / gaitSpeed, cadenceRange.x, cadenceRange.y), Mathf.Clamp01(move));
             if (stunned && target == Locomotion) cadence = 0.18f; // không có clip choáng: gần như đông cứng
             else if (hunter.EmpRemaining > 0) cadence *= 0.8f;
