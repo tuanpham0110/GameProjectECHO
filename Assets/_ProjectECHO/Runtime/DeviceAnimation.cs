@@ -9,19 +9,34 @@ namespace ProjectEcho
         private float elapsed, duration;
         private bool loop;
         private Transform[] smokeParts;
+        private Transform[] empRings;
+        private float ringScale;
         private Vector3[] unscaled;
 
-        public void Play(GameObject instance, AnimatedModel source, float seconds, SupportItem item)
+        public void Play(GameObject instance, AnimatedModel source, float seconds, SupportItem item, float fieldScale)
         {
             rig = instance;
             model = source;
             duration = Mathf.Max(0.01f, seconds);
             loop = item == SupportItem.Decoy;
+            if (item == SupportItem.Emp)
+            {
+                var root = rig.transform;
+                empRings = new[] { root.Find("EMP_Field"), root.Find("EMP_Tracker"), root.Find("Shockwaves") };
+                ringScale = fieldScale;
+                ScaleEmpRings();
+            }
             if (item == SupportItem.Smoke)
             {
                 var parts = rig.GetComponentsInChildren<Renderer>();
                 smokeParts = System.Array.ConvertAll(parts, part => part.transform);
             }
+        }
+
+        // FBX ghi lại localScale ở mỗi mẫu. Chỉ mở rộng các vòng, giữ tia điện và thân bẫy cùng tỉ lệ.
+        private void ScaleEmpRings()
+        {
+            foreach (var ring in empRings) ring.localScale *= ringScale;
         }
 
         private void Update()
@@ -40,6 +55,7 @@ namespace ProjectEcho
             if (smokeParts == null)
             {
                 model.Sample(rig, elapsed / duration);
+                if (empRings != null) ScaleEmpRings();
                 return;
             }
             // Giữ nhịp bung và chuyển động của FBX. Làm tan từng cụm tại chỗ trước khi hết thời gian che mắt.

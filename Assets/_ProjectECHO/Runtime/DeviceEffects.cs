@@ -8,13 +8,10 @@ namespace ProjectEcho
         public GameObject decoyDisc;
         public Transform grenadeModel;
 
-        // Cùng tỉ lệ và điểm đặt cho thân Bay ở trạng thái chờ và toàn bộ FBX khi kích hoạt.
+        // Thu thân Bay theo cạnh dài 4,56 m của FBX. Bán kính kích hoạt chỉ điều khiển vòng điện.
         internal const float EmpGroundOffset = 0.08f;
-        private static float EmpScale(PlayerTuning tuning) => tuning.empRadius / 4.85f;
-
-        // Nửa kích thước Bay theo trục thế giới sau phép đổi trục của FBX, chưa nhân tỉ lệ trường.
-        internal static Vector3 EmpHalfSize(PlayerTuning tuning) =>
-            new Vector3(2.17f, 1.59f, 2.28f) * EmpScale(tuning);
+        private const float EmpBodyScale = 1.2f / 4.56f;
+        internal static readonly Vector3 EmpHalfSize = new Vector3(2.17f, 1.59f, 2.28f) * EmpBodyScale;
 
         // Tâm đĩa trong các bản xuất FBX nằm cách gốc khoảng 30 m.
         public static void CenterDisc(Transform disc, Renderer body)
@@ -22,7 +19,7 @@ namespace ProjectEcho
             disc.position += disc.parent.position - body.bounds.center;
         }
 
-        internal GameObject CreateVisual(SupportItem item, Transform parent, PlayerTuning tuning)
+        internal GameObject CreateVisual(SupportItem item, Transform parent)
         {
             if (item == SupportItem.Emp)
             {
@@ -31,7 +28,7 @@ namespace ProjectEcho
                 trap.localPosition = Vector3.down * EmpGroundOffset;
                 // Bay kế thừa góc xoay đổi trục từ gốc FBX.
                 trap.localRotation = emp.model.transform.localRotation;
-                trap.localScale = emp.model.transform.localScale * EmpScale(tuning);
+                trap.localScale = emp.model.transform.localScale * EmpBodyScale;
                 Instantiate(emp.model.transform.Find("Bay"), trap, false).name = "Bay";
                 return trap.gameObject;
             }
@@ -73,7 +70,7 @@ namespace ProjectEcho
             effect.position = device.transform.position;
             float scale = device.Item switch
             {
-                SupportItem.Emp => EmpScale(tuning),
+                SupportItem.Emp => EmpBodyScale,
                 SupportItem.Stun => tuning.stunRadius / 4.55f,
                 SupportItem.Smoke => tuning.smokeRadius / 3f,
                 _ => 1
@@ -85,7 +82,8 @@ namespace ProjectEcho
                 CenterDisc(rig.transform, rig.transform.Find("Hologram").GetComponent<Renderer>());
             if (device.Item == SupportItem.Emp) effect.position -= Vector3.up * EmpGroundOffset;
             float duration = device.Item == SupportItem.Smoke ? tuning.smokeSeconds : model.clip.length;
-            effect.gameObject.AddComponent<DeviceAnimation>().Play(rig, model, duration, device.Item);
+            float fieldScale = tuning.empRadius / (4.85f * EmpBodyScale);
+            effect.gameObject.AddComponent<DeviceAnimation>().Play(rig, model, duration, device.Item, fieldScale);
         }
     }
 }
