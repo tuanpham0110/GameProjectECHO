@@ -25,8 +25,8 @@ namespace ProjectEcho.Editor
         internal const string RigName = "Office lighting";
         internal const string VolumeName = "Post processing";
         /// <summary>Ánh sáng nền ba tầng (trần xanh lạnh, ngang, sàn tối) thay cho nền phẳng để vật có khối.</summary>
-        internal static readonly Color Ambient = new(0.38f, 0.44f, 0.54f);
-        private static readonly Color AmbientEquator = new(0.34f, 0.38f, 0.47f);
+        internal static readonly Color Ambient = new(0.28f, 0.34f, 0.43f);
+        private static readonly Color AmbientEquator = new(0.22f, 0.26f, 0.34f);
         private static readonly Color AmbientGround = new(0.12f, 0.13f, 0.16f);
         private const int MaxShadowedLights = 6;
         private static readonly Color FillColor = new(0.62f, 0.72f, 0.9f);
@@ -102,6 +102,8 @@ namespace ProjectEcho.Editor
             foreach (var source in sources)
             {
                 source.enabled = false;
+                if (source.type is LightType.Rectangle or LightType.Disc)
+                    source.lightmapBakeType = LightmapBakeType.Baked;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(source);
                 float watts = Mathf.Max(0, source.intensity);
                 var light = new GameObject(source.name).AddComponent<Light>();
@@ -137,7 +139,15 @@ namespace ProjectEcho.Editor
                 }
                 bool shadows = shadowed < MaxShadowedLights && watts >= 100;
                 light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
-                if (shadows) shadowed++;
+                if (shadows)
+                {
+                    // Các mặt đèn điểm cùng chia atlas 2048 với đèn rọi.
+                    var data = new SerializedObject(light.GetUniversalAdditionalLightData());
+                    data.FindProperty("m_AdditionalLightsShadowResolutionTier").intValue =
+                        UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
+                    data.ApplyModifiedPropertiesWithoutUndo();
+                    shadowed++;
+                }
             }
             return sources.Length + AddFillLights(rig);
         }
@@ -198,7 +208,7 @@ namespace ProjectEcho.Editor
                 light.transform.position = position;
                 light.type = LightType.Point;
                 light.color = FillColor;
-                light.intensity = 5f;
+                light.intensity = 3f;
                 light.range = 11f;
                 light.shadows = LightShadows.None;
                 light.lightmapBakeType = LightmapBakeType.Realtime;
@@ -228,7 +238,7 @@ namespace ProjectEcho.Editor
             Set<Tonemapping>(profile, t => t.mode.Override(TonemappingMode.ACES));
             Set<ColorAdjustments>(profile, c =>
             {
-                c.postExposure.Override(1.32f);
+                c.postExposure.Override(0.55f);
                 c.contrast.Override(6);
                 c.saturation.Override(9);
             });
