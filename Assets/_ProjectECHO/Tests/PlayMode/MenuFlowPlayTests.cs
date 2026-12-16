@@ -113,6 +113,32 @@ namespace ProjectEcho.Tests
             Assert.That(camera.transform.position.x, Is.LessThan(player.transform.position.x));
         }
 
+        [UnityTest] public IEnumerator ArmoredCaptureRepositionsBothRigsBesideWall()
+        {
+            var level = game.level;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            var origin = level.playerSpawn.position + Vector3.right * 3;
+            level.hunter.GetComponent<NavMeshAgent>().Warp(origin);
+            level.player.Teleport(origin + Vector3.left * 0.55f, Quaternion.identity);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = origin + Vector3.left * 1.2f + Vector3.up * 1.5f;
+            wall.transform.localScale = new Vector3(0.2f, 3, 6);
+            Physics.SyncTransforms();
+            game.Inventory.Add(SupportItem.Armor);
+            game.Step(level.rules.spawnProtection);
+            Assert.That(game.TryCapture(), Is.True);
+            yield return null;
+            Assert.That(game.LastCaptureArmored, Is.True);
+            Assert.That(level.GetComponent<CaptureSequence>().Showing, Is.True);
+            var stage = level.transform.Find("Capture");
+            foreach (float z in new[] { 0f, 1.2f })
+                Assert.That(stage.TransformPoint(0, 1, z).x, Is.GreaterThan(wall.GetComponent<Collider>().bounds.max.x + 0.25f));
+            Object.Destroy(wall);
+        }
+
         [UnityTest] public IEnumerator OfficeDeskBlocksJumpAndDecoyStaysAtLandingPoint()
         {
             var level = game.level;

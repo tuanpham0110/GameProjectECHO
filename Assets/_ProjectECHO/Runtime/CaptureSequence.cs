@@ -61,8 +61,44 @@ namespace ProjectEcho
             Vector3 origin = level.hunter.transform.position;
             Vector3 direction = Vector3.ProjectOnPlane(level.player.transform.position - origin, Vector3.up);
             if (direction.sqrMagnitude < 0.01f) direction = level.hunter.transform.forward;
-            stage.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
+            PlaceStage(origin, Quaternion.LookRotation(direction));
             cameraPosition = FindView();
+        }
+
+        // Khoảng trống cho cả hai rig, kể cả khi Hunter nhấc TAY lên. Chỉ dời
+        // hình ảnh trong cảnh bắt, không dịch chuyển agent hay CharacterController.
+        private void PlaceStage(Vector3 origin, Quaternion facing)
+        {
+            const QueryTriggerInteraction ignore = QueryTriggerInteraction.Ignore;
+            var mask = level.worldMask;
+            foreach (float scale in new[] { 1f, 0.85f })
+            {
+                for (int ring = 0; ring <= 3; ring++)
+                {
+                    for (int side = 0; side < (ring == 0 ? 1 : 8); side++)
+                    {
+                        var offset = facing * Quaternion.Euler(0, side * 45, 0) * Vector3.back * (ring * 0.45f);
+                        var feet = origin + offset;
+                        if (ring > 0 && (Physics.Linecast(origin + Vector3.up, feet + Vector3.up, mask, ignore) ||
+                            !Physics.Raycast(feet + Vector3.up * 0.3f, Vector3.down, 0.6f, mask, ignore))) continue;
+                        for (int turn = 0; turn < 12; turn++)
+                        {
+                            int angle = (turn % 2 == 0 ? -1 : 1) * ((turn + 1) / 2) * 30;
+                            var rotation = facing * Quaternion.Euler(0, angle, 0);
+                            var center = feet + rotation * new Vector3(0, 1.48f, 0.55f) * scale;
+                            if (Physics.CheckBox(center, new Vector3(0.74f, 1.42f, 1.32f) * scale,
+                                    rotation, mask, ignore)) continue;
+                            stage.localScale = Vector3.one * scale;
+                            stage.SetPositionAndRotation(feet, rotation);
+                            return;
+                        }
+                    }
+                }
+            }
+            // Góc quá hẹp: giữ cặp rig trên đoạn nối hai vị trí nhân vật.
+            stage.localScale = Vector3.one * 0.85f;
+            stage.SetPositionAndRotation(origin + Vector3.ProjectOnPlane(
+                level.player.transform.position - origin - facing * Vector3.forward, Vector3.up) * 0.5f, facing);
         }
 
         private Vector3 FindView()
@@ -73,7 +109,7 @@ namespace ProjectEcho
             // Thử hai bên trước rồi mới đến chính diện khi sát tường hoặc trong hành lang.
             foreach (float angle in new[] { 68f, -68f, 105f, -105f, 35f, -35f, 0, 180 })
             {
-                var offset = stage.rotation * Quaternion.Euler(0, angle, 0) * new Vector3(0, -1.04f, 3.05f);
+                var offset = stage.TransformVector(Quaternion.Euler(0, angle, 0) * new Vector3(0, -1.04f, 3.05f));
                 float distance = offset.magnitude;
                 if (Physics.SphereCast(focus, 0.16f, offset.normalized, out var hit, distance,
                         level.worldMask, QueryTriggerInteraction.Ignore))
@@ -81,7 +117,7 @@ namespace ProjectEcho
                 if (distance <= longest) continue;
                 best = focus + offset.normalized * distance;
                 longest = distance;
-                if (distance >= 3.1f) break;
+                if (distance >= 3.1f * stage.localScale.x) break;
             }
             return best;
         }
