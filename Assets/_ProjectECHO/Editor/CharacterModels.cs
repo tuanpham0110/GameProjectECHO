@@ -332,6 +332,8 @@ namespace ProjectEcho.Editor
             clips.TryGetValue(RunClip, out var run);
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(HunterControllerPath);
             if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(HunterControllerPath);
+            clips["FastWalk"] = AssetDatabase.LoadAssetAtPath<AnimationClip>(HunterFolder + "/FastWalk.anim")
+                ?? throw new System.InvalidOperationException("Thiếu FastWalk.anim của Hunter.");
             ConfigureHunterController(controller, idle, walk, run, clips, UpperMask(HunterUpperMaskPath, null));
             AssetDatabase.SaveAssets();
             return controller;
@@ -355,6 +357,8 @@ namespace ProjectEcho.Editor
                 new() { motion = idle, threshold = 0, timeScale = 1 },
                 new() { motion = walk, threshold = 1, timeScale = 1 }
             };
+            if (extras != null && extras.TryGetValue("FastWalk", out var fastWalk))
+                children.Add(new ChildMotion { motion = fastWalk, threshold = HunterAvatar.FastWalkMove, timeScale = 1 });
             if (run != null) children.Add(new ChildMotion { motion = run, threshold = 2, timeScale = 1 });
             Tree(controller, state, "Move", children.ToArray());
             state.speedParameter = "Cadence";
