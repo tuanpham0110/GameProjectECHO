@@ -31,8 +31,8 @@ namespace ProjectEcho
         [Min(0.1f)] public float scannerSignalRadius = 15;
         [Tooltip("Tầm chiếu của đèn Scanner (gán vào Light khi bắt đầu lượt). Tài liệu chưa quy định.")]
         [Min(0.5f)] public float scannerRange = 9;
-        [Tooltip("Góc chiếu của đèn Scanner (độ). Tài liệu chưa quy định.")]
-        [Range(5, 120)] public float scannerAngle = 50;
+        [Tooltip("Góc chiếu chung cho đèn thường và máy quét (độ).")]
+        [Range(5, 120)] public float scannerAngle = 76;
 
         [Header("Tiếng ồn cho Hunter (bán kính, m). GDD 2.4.1.3 \"chưa chốt\"; số lấy từ tài liệu cũ, chờ Design chốt.")]
         [Min(0)] public float crouchStepNoise = 2;
