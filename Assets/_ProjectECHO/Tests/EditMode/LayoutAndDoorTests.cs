@@ -332,7 +332,8 @@ namespace ProjectEcho.Tests
             }
             foreach (string name in new[] { HunterAvatar.Prowl, HunterAvatar.LookLow, HunterAvatar.Expose, HunterAvatar.Smash, HunterAvatar.Stunned, HunterAvatar.Capture })
                 Assert.That(animator.runtimeAnimatorController is AnimatorController c && c.layers[0].stateMachine.states.Any(s => s.state.name == name), Is.True, name);
-            Assert.That(hunterAvatar.runClipSpeed, Is.GreaterThan(hunterAvatar.clipSpeed));
+            // Ở nhịp gốc, toe.L / toe.R của clip Run lùi khoảng 2,54 m/s khi chạm sàn.
+            Assert.That(hunterAvatar.runClipSpeed, Is.EqualTo(2.54f).Within(0.10f));
         }
 
         [TestCase(OfficeLevelTools.ScenePath)] [TestCase(OfficeLevelTools.SandboxPath)]

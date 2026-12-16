@@ -504,7 +504,7 @@ namespace ProjectEcho.Editor
                 else
                 {
                     var all = instance.GetComponentsInChildren<Transform>(true);
-                    if (clip.name == WalkClip)
+                    if (clip.name is WalkClip or RunClip)
                     {
                         left = all.FirstOrDefault(t => t.name == "toe.L");
                         right = all.FirstOrDefault(t => t.name == "toe.R");
@@ -536,6 +536,10 @@ namespace ProjectEcho.Editor
                             distance += Mathf.Max(0, samples[foot, i - 1].z - samples[foot, i].z);
                     return distance / clip.length;
                 }
+                // Clip Run có pha bay. Chỉ đo vận tốc dọc lúc mũi chân chạm đất,
+                // dùng trung vị để bỏ qua gia tốc lúc tiếp đất và nhấc chân.
+                bool run = clip.name == RunClip && animator != null && !animator.isHuman;
+                var stance = run ? new List<float>() : null;
                 float total = 0;
                 int count = 0;
                 for (int foot = 0; foot < 2; foot++)
@@ -544,11 +548,18 @@ namespace ProjectEcho.Editor
                     for (int i = 0; i <= steps; i++) floor = Mathf.Min(floor, samples[foot, i].y);
                     for (int i = 1; i <= steps; i++)
                     {
-                        if (samples[foot, i].y > floor + 0.035f * scale || samples[foot, i - 1].y > floor + 0.035f * scale) continue;
+                        float cutoff = floor + (run ? 0.03f : 0.035f * scale);
+                        if (samples[foot, i].y > cutoff || samples[foot, i - 1].y > cutoff) continue;
                         var step = samples[foot, i] - samples[foot, i - 1];
+                        if (run) stance.Add(-step.z / dt);
                         total += new Vector2(step.x, step.z).magnitude / dt;
                         count++;
                     }
+                }
+                if (run && stance.Count > 0)
+                {
+                    stance.Sort();
+                    return stance[stance.Count / 2];
                 }
                 return count > 0 ? total / count : 0;
             }
