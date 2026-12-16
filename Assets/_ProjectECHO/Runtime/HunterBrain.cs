@@ -31,7 +31,7 @@ namespace ProjectEcho
         public event System.Action HideChecked;
         private SupportDevice decoy;
         private float decoyWork;
-        private float decoyTime;
+        private float decoyStalled, bestDecoyDistance;
         private float confused;
         private NavMeshAgent agent;
         private NavMeshPath candidatePath;
@@ -299,7 +299,8 @@ namespace ProjectEcho
             if (device == null || LuredBy != null || Current is HunterState.Stunned or HunterState.Recovery || !agent.isOnNavMesh) return false;
             decoy = device;
             decoyWork = 0;
-            decoyTime = 0;
+            decoyStalled = 0;
+            bestDecoyDistance = float.PositiveInfinity;
             IsTrackingPlayer = false;
             ReleaseDoor();
             Enter(HunterState.Investigate, device.transform.position);
@@ -310,13 +311,20 @@ namespace ProjectEcho
         private bool TickDecoy(float delta)
         {
             Vector3 target = decoy.transform.position;
-            decoyTime += delta;
             Vector3 offset = target - transform.position;
             offset.y = 0;
             if (offset.sqrMagnitude > 1.3f * 1.3f)
             {
-                // Không tới được (bị chặn hoàn toàn) thì bỏ Decoy, tránh kẹt vô hạn.
-                if (decoyTime > 30 || failedPaths >= 5)
+                // Tính thời gian không tiến triển thay vì giới hạn tổng thời gian đi.
+                // Dùng độ dài đường còn lại vì đi vòng qua cửa có thể xa mồi hơn lúc đầu.
+                decoyStalled += delta;
+                if (agent.hasPath && !agent.pathPending && agent.pathStatus == NavMeshPathStatus.PathComplete &&
+                    agent.remainingDistance < bestDecoyDistance - 0.5f)
+                {
+                    bestDecoyDistance = agent.remainingDistance;
+                    decoyStalled = 0;
+                }
+                if (decoyStalled > 30 || failedPaths >= 5)
                 {
                     FinishDecoy(false);
                     return false;
@@ -739,7 +747,7 @@ namespace ProjectEcho
             stalledRepaths = 0;
             reaction = stuck = stun = recovery = emp = enrage = 0;
             decoy = null;
-            decoyWork = decoyTime = confused = 0;
+            decoyWork = decoyStalled = confused = 0;
             beforeStun = HunterState.Patrol;
             Enter(HunterState.Patrol);
         }

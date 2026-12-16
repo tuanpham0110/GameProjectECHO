@@ -155,6 +155,33 @@ namespace ProjectEcho.Tests
             Assert.That(Physics.GetIgnoreLayerCollision(game.level.player.gameObject.layer, 2), Is.False);
         }
 
+        [UnityTest, Timeout(120000)] public IEnumerator LevelOneHunterReachesDecoyBeyondThirtySeconds()
+        {
+            var level = game.level;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            game.captureSuppressed = true;
+            level.player.enabled = false;
+            level.player.GetComponent<CharacterController>().enabled = false;
+            level.player.transform.position = Vector3.up * 40;
+            float previous = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = 1f / 30;
+                yield return null;
+                Assert.That(NavMesh.SamplePosition(new Vector3(-14, 0, -38), out var hit, 2, NavMesh.AllAreas), Is.True);
+                SupportDevice.Spawn(level, level.player.tuning, SupportItem.Decoy, hit.position + Vector3.up * 0.3f, Vector3.zero);
+                yield return new WaitForSeconds(32);
+                Assert.That(level.hunter.LuredBy, Is.Not.Null);
+                float timeout = Time.time + 30;
+                while (level.hunter.LuredBy != null && Time.time < timeout) yield return null;
+                Assert.That(level.hunter.LuredBy, Is.Null);
+                Assert.That(Vector3.Distance(level.hunter.transform.position, hit.position), Is.LessThan(1.5f));
+            }
+            finally { Time.captureDeltaTime = previous; }
+        }
+
         [UnityTest] public IEnumerator OfficeDeskBlocksJumpAndDecoyStaysAtLandingPoint()
         {
             var level = game.level;
