@@ -13,6 +13,10 @@ namespace ProjectEcho
         public AnimatedModel tay;
 
         private readonly List<Renderer> hiddenDecoys = new();
+        private readonly List<Vector3> poseExtremes = new();
+        private static readonly Vector3 BodyCenter = new(0, 1.48f, 0.55f);
+        private static readonly Vector3 BodyHalfSize = new(0.74f, 1.42f, 1.32f);
+        private static readonly Vector3 TightHalfSize = new(0.38f, 1.27f, 0.92f);
         private Transform stage;
         private GameObject hunterRig, tayRig;
         private GameObject hunterVisual, tayVisual;
@@ -50,6 +54,8 @@ namespace ProjectEcho
                 stage.SetParent(level.transform, false);
                 hunterRig = hunter.Create(stage);
                 tayRig = tay.Create(stage);
+                CacheReach(hunter, hunterRig);
+                CacheReach(tay, tayRig);
                 foreach (var renderer in stage.GetComponentsInChildren<Renderer>())
                     renderer.renderingLayerMask |= CharacterLight.Layer;
                 hunterVisual = level.hunter.GetComponentInChildren<HunterAvatar>(true).gameObject;
@@ -79,19 +85,60 @@ namespace ProjectEcho
             }
         }
 
+        // Khi vung tay hoặc thả TAY, một số khớp đi ra ngoài hộp thân chính.
+        // Đo một lần theo clip, chỉ lưu những điểm cần kiểm tra thêm.
+        private void CacheReach(AnimatedModel model, GameObject rig)
+        {
+            var body = new Bounds(BodyCenter, TightHalfSize * 2);
+            var joints = new List<Transform>();
+            foreach (var t in rig.GetComponentsInChildren<Transform>())
+            {
+                string n = t.name;
+                if (n.StartsWith("spine") || n.StartsWith("hand") || n.StartsWith("forearm") ||
+                    n.EndsWith("Hips") || n.EndsWith("Spine2") || n.EndsWith("Head")) joints.Add(t);
+            }
+            for (int i = 0; i <= 20; i++)
+            {
+                model.Sample(rig, i / 20f);
+                foreach (var joint in joints)
+                {
+                    Vector3 p = stage.InverseTransformPoint(joint.position);
+                    if (!body.Contains(p)) poseExtremes.Add(p);
+                }
+            }
+            model.Sample(rig, 0);
+        }
+
+        private bool Fits(Vector3 feet, Quaternion rotation, float scale)
+        {
+            var center = feet + rotation * BodyCenter * scale;
+            var halfSize = scale < 0.8f ? TightHalfSize : BodyHalfSize;
+            if (Physics.CheckBox(center, halfSize * scale, rotation, level.worldMask, QueryTriggerInteraction.Ignore))
+                return false;
+            Vector3 chest = feet + Vector3.up * (1.3f * scale);
+            foreach (var point in poseExtremes)
+                if (Physics.Linecast(chest, feet + rotation * point * scale, level.worldMask, QueryTriggerInteraction.Ignore))
+                    return false;
+            return true;
+        }
+
         // Khoảng trống cho cả hai rig, kể cả khi Hunter nhấc TAY lên. Chỉ dời
         // hình ảnh trong cảnh bắt, không dịch chuyển agent hay CharacterController.
         private void PlaceStage(Vector3 origin, Quaternion facing)
         {
             const QueryTriggerInteraction ignore = QueryTriggerInteraction.Ignore;
             var mask = level.worldMask;
-            foreach (float scale in new[] { 1f, 0.85f })
+            foreach (float scale in new[] { 1f, 0.85f, 0.75f })
             {
-                for (int ring = 0; ring <= 3; ring++)
+                // Ở góc hẹp thử thêm các điểm xen giữa mà không dịch chuyển xuyên tường.
+                bool tight = scale < 0.8f;
+                int rings = tight ? 10 : 3;
+                int sides = tight ? 16 : 8;
+                for (int ring = 0; ring <= rings; ring++)
                 {
-                    for (int side = 0; side < (ring == 0 ? 1 : 8); side++)
+                    for (int side = 0; side < (ring == 0 ? 1 : sides); side++)
                     {
-                        var offset = facing * Quaternion.Euler(0, side * 45, 0) * Vector3.back * (ring * 0.45f);
+                        var offset = facing * Quaternion.Euler(0, side * (360f / sides), 0) * Vector3.back * (ring * (tight ? 0.225f : 0.45f));
                         var feet = origin + offset;
                         if (ring > 0 && (Physics.Linecast(origin + Vector3.up, feet + Vector3.up, mask, ignore) ||
                             !Physics.Raycast(feet + Vector3.up * 0.3f, Vector3.down, 0.6f, mask, ignore))) continue;
@@ -99,9 +146,7 @@ namespace ProjectEcho
                         {
                             int angle = (turn % 2 == 0 ? -1 : 1) * ((turn + 1) / 2) * 30;
                             var rotation = facing * Quaternion.Euler(0, angle, 0);
-                            var center = feet + rotation * new Vector3(0, 1.48f, 0.55f) * scale;
-                            if (Physics.CheckBox(center, new Vector3(0.74f, 1.42f, 1.32f) * scale,
-                                    rotation, mask, ignore)) continue;
+                            if (!Fits(feet, rotation, scale)) continue;
                             stage.localScale = Vector3.one * scale;
                             stage.SetPositionAndRotation(feet, rotation);
                             return;
