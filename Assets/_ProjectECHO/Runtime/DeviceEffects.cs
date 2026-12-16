@@ -12,6 +12,10 @@ namespace ProjectEcho
         internal const float EmpGroundOffset = 0.08f;
         private static float EmpScale(PlayerTuning tuning) => tuning.empRadius / 4.85f;
 
+        // Nửa kích thước Bay theo trục thế giới sau phép đổi trục của FBX, chưa nhân tỉ lệ trường.
+        internal static Vector3 EmpHalfSize(PlayerTuning tuning) =>
+            new Vector3(2.17f, 1.59f, 2.28f) * EmpScale(tuning);
+
         // Tâm đĩa trong các bản xuất FBX nằm cách gốc khoảng 30 m.
         public static void CenterDisc(Transform disc, Renderer body)
         {

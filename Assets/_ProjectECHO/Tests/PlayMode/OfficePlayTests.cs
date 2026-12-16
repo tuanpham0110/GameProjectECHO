@@ -530,6 +530,32 @@ namespace ProjectEcho.Tests
             Assert.That(typeof(HunterBrain).GetField("stalledRepaths", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hunter), Is.EqualTo(0));
         }
 
+        [Test] public void EmpNeedsSupportAndClearanceForTheWholeBody()
+        {
+            StartRun();
+            var position = player.transform.position;
+            var floor = Child("Floor", position - Vector3.up * 0.1f).AddComponent<BoxCollider>();
+            floor.size = new Vector3(8, 0.2f, 10);
+            var wall = Child("Door jamb", position + new Vector3(0.8f, 1, 1.4f)).AddComponent<BoxCollider>();
+            wall.size = new Vector3(0.1f, 2, 0.3f);
+            Physics.SyncTransforms();
+            game.Inventory.Add(SupportItem.Emp);
+            int before = game.Inventory.Count(SupportItem.Emp);
+            Assert.That(player.equipment.TryPlaceEmp(Vector3.forward, out _), Is.False);
+            Invoke(player.equipment, "UseItem");
+            Assert.That(game.Inventory.Count(SupportItem.Emp), Is.EqualTo(before));
+            wall.transform.position = position + new Vector3(0, 1, 2.1f);
+            Physics.SyncTransforms();
+            Assert.That(player.equipment.TryPlaceEmp(Vector3.forward, out _), Is.False);
+            wall.enabled = false;
+            Assert.That(player.equipment.TryPlaceEmp(Vector3.forward, out var placed), Is.True);
+            Assert.That(placed.y, Is.EqualTo(position.y + DeviceEffects.EmpGroundOffset).Within(0.001f));
+            Assert.That(player.equipment.TryPlaceEmp((Vector3.forward + Vector3.right).normalized, out _), Is.True);
+            floor.size = new Vector3(1, 0.2f, 10);
+            Physics.SyncTransforms();
+            Assert.That(player.equipment.TryPlaceEmp(Vector3.forward, out _), Is.False);
+        }
+
         /// <summary>GDD 4.3.9: EMP slows and blocks traversal only; capture range still applies.</summary>
         [Test] public void EmpSlowsButDoesNotPreventCapture()
         {
