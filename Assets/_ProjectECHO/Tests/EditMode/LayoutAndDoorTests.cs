@@ -124,33 +124,33 @@ namespace ProjectEcho.Tests
             Assert.That(model.GetComponentsInChildren<MeshRenderer>(true).Count(r => OfficeLook.OutsideOffice(r.transform)), Is.EqualTo(2));
         }
 
-        [Test] public void TayIdleUsesWalkWeightsAtAllUnboundControlPointsIncludingUvSeams()
+        [TestCase("Cube.012", "Cube.012")] // Đai
+        [TestCase("Cube.013", "Cube.001")] // Áo
+        [TestCase("Cube.016", "Cube.016")] // Thân
+        public void TayRigUsesCorrectedJumpSkin(string rigPart, string jumpPart)
         {
-            if (!TaySkinRepair.IsOriginal(CharacterModels.TayRigPath))
-                Assert.Ignore("Rig thay đổi. Kiểm tra skin mới trước khi bỏ bảng bù của bản cũ.");
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayRigPath);
-            var skin = model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == "Cube.012");
-            var table = TaySkinRepair.Read(skin.bones);
-            var points = skin.sharedMesh.vertices;
+            var rig = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayRigPath);
+            var jump = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterModels.TayAnimationFolder + "/TAY_Jump.fbx");
+            var actual = rig.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == rigPart);
+            var expected = jump.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r => r.name == jumpPart);
+            // Unity có thể sắp xếp lại các đỉnh và xương khi import hai file FBX.
+            Assert.That(actual.sharedMesh.vertexCount, Is.EqualTo(expected.sharedMesh.vertexCount));
+            Assert.That(SkinWeights(actual), Is.EquivalentTo(SkinWeights(expected)));
+        }
+
+        private static System.Collections.Generic.IEnumerable<(Vector3, string, float)> SkinWeights(SkinnedMeshRenderer skin)
+        {
+            var bones = skin.bones;
+            var vertices = skin.sharedMesh.vertices;
             var weights = skin.sharedMesh.boneWeights;
-            var found = new System.Collections.Generic.HashSet<Vector3Int>();
-            int count = 0;
-            for (int i = 0; i < points.Length; i++)
+            for (int i = 0; i < vertices.Length; i++)
             {
-                var key = TaySkinRepair.Key(points[i]);
-                if (!table.TryGetValue(key, out var expected)) continue;
-                count++;
-                found.Add(key);
-                var actual = weights[i];
-                Assert.That(actual.boneIndex0, Is.EqualTo(expected.boneIndex0));
-                Assert.That(actual.weight0, Is.EqualTo(expected.weight0).Within(0.000001f));
-                if (expected.weight1 > 0) Assert.That(actual.boneIndex1, Is.EqualTo(expected.boneIndex1));
-                Assert.That(actual.weight1, Is.EqualTo(expected.weight1).Within(0.000001f));
-                if (expected.weight2 > 0) Assert.That(actual.boneIndex2, Is.EqualTo(expected.boneIndex2));
-                Assert.That(actual.weight2, Is.EqualTo(expected.weight2).Within(0.000001f));
+                var w = weights[i];
+                yield return (vertices[i], bones[w.boneIndex0].name, w.weight0);
+                if (w.weight1 > 0) yield return (vertices[i], bones[w.boneIndex1].name, w.weight1);
+                if (w.weight2 > 0) yield return (vertices[i], bones[w.boneIndex2].name, w.weight2);
+                if (w.weight3 > 0) yield return (vertices[i], bones[w.boneIndex3].name, w.weight3);
             }
-            Assert.That(found.Count, Is.EqualTo(446));
-            Assert.That(count, Is.EqualTo(927));
         }
 
         [Test] public void TayRestAndStandUpFollowGddDurations()
