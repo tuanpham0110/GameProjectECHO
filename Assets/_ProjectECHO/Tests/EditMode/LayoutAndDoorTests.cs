@@ -354,7 +354,7 @@ namespace ProjectEcho.Tests
                 Assert.That(level.navigation.navMeshData, Is.Not.Null);
                 var devices = level.GetComponent<DeviceEffects>();
                 Assert.That(devices, Is.Not.Null);
-                Assert.That(devices.empModel.Find("Body"), Is.Not.Null);
+                Assert.That(devices.emp.model.transform.Find("Bay"), Is.Not.Null);
                 Assert.That(devices.grenadeModel.Find("Body"), Is.Not.Null);
                 Assert.That(devices.decoyDisc, Is.Not.Null);
                 foreach (var effect in new[] { devices.emp, devices.stun, devices.smoke, devices.decoy })

@@ -256,17 +256,30 @@ namespace ProjectEcho.Tests
             SupportDevice.Spawn(level, tuning, SupportItem.Smoke, origin + Vector3.up, Vector3.zero);
             var devices = Object.FindObjectsByType<SupportDevice>(FindObjectsSortMode.None);
             Assert.That(devices.Length, Is.EqualTo(3));
+            var trap = Array.Find(devices, device => device.Item == SupportItem.Emp);
+            var placed = trap.transform.Find("Device/Bay").GetComponent<MeshFilter>();
+            var mesh = placed.sharedMesh;
+            var bounds = placed.GetComponent<Renderer>().bounds;
+            Assert.That(trap.GetComponentsInChildren<Renderer>().Length, Is.EqualTo(1));
             foreach (var device in devices)
             {
                 var visual = device.transform.Find("Device");
-                Assert.That(visual.Find("Body"), Is.Not.Null);
                 Assert.That(visual.Find("Pad"), Is.Null);
-                Assert.That(visual.Find(device.Item == SupportItem.Emp ? "Accent glow" : "Accent cell"), Is.Not.Null);
+                if (device.Item != SupportItem.Emp)
+                {
+                    Assert.That(visual.Find("Body"), Is.Not.Null);
+                    Assert.That(visual.Find("Accent cell"), Is.Not.Null);
+                }
                 Assert.That(visual.GetComponentsInChildren<Collider>(), Is.Empty);
             }
             yield return new WaitForSeconds(1.25f);
             var effects = Object.FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None);
             Assert.That(effects.Length, Is.EqualTo(3));
+            var active = Array.Find(effects, effect => effect.name == "Emp effect").transform.GetChild(0).Find("Bay");
+            Assert.That(active.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(mesh));
+            var triggered = active.GetComponent<Renderer>().bounds;
+            Assert.That(Vector3.Distance(bounds.center, triggered.center), Is.LessThan(0.001f));
+            Assert.That(Vector3.Distance(bounds.size, triggered.size), Is.LessThan(0.001f));
             foreach (var effect in effects)
                 Assert.That(effect.transform.GetChild(0).GetComponent<Animator>().isActiveAndEnabled, Is.True, effect.name);
             Assert.That(SupportDevice.SmokeBlocks(origin, origin + Vector3.up), Is.True);

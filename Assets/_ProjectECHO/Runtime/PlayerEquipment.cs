@@ -215,9 +215,10 @@ namespace ProjectEcho
                 return;
             }
             Vector3 direction = player.view.Heading * Vector3.forward;
-            Vector3 start = player.Eye + direction * 0.5f;
             if (SelectedItem == SupportItem.Emp)
             {
+                // Thân Bay chiếm 47% bán kính trường EMP. Chừa thêm khoảng đứng cho TAY.
+                Vector3 start = player.Eye + direction * (0.4f + player.tuning.empRadius * 0.47f);
                 if (Physics.Linecast(player.Eye, start, level.worldMask, QueryTriggerInteraction.Ignore) ||
                     !Physics.Raycast(start, Vector3.down, out var ground, 2.5f, level.worldMask, QueryTriggerInteraction.Ignore) ||
                     ground.normal.y < 0.6f)
@@ -225,12 +226,11 @@ namespace ProjectEcho
                     level.game.Notify("Không thể đặt Bẫy EMP tại đây.");
                     return;
                 }
-                SupportDevice.Spawn(level, player.tuning, SelectedItem, ground.point + ground.normal * 0.08f, Vector3.zero);
+                SupportDevice.Spawn(level, player.tuning, SelectedItem, ground.point + ground.normal * DeviceEffects.EmpGroundOffset, Vector3.zero);
             }
             else
             {
-                start = player.Eye;
-                SupportDevice.Spawn(level, player.tuning, SelectedItem, start, direction * player.tuning.throwSpeed + Vector3.up * player.tuning.throwLift);
+                SupportDevice.Spawn(level, player.tuning, SelectedItem, player.Eye, direction * player.tuning.throwSpeed + Vector3.up * player.tuning.throwLift);
             }
             inventory.Use(SelectedItem);
             player.Perform(SelectedItem == SupportItem.Emp ? TayGesture.PlaceMine : TayGesture.Throw);
