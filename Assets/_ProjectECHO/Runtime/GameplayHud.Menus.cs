@@ -388,6 +388,14 @@ namespace ProjectEcho
             return texture;
         }
 
+        // Bỏ viền trong suốt rộng của ảnh mồi nhử, giữ tỉ lệ và lề nhỏ cho cả HUD và Túi đồ.
+        private static void FitArt(RawImage image, string key, AspectRatioFitter fitter)
+        {
+            var uv = key == "item_decoy" ? new Rect(0.20f, 0.20f, 0.60f, 0.54f) : new Rect(0, 0, 1, 1);
+            image.uvRect = uv;
+            fitter.aspectRatio = image.texture.width * uv.width / (image.texture.height * uv.height);
+        }
+
         /// <summary>
         /// Ảnh minh họa (Resources/UI/Art) giữ đúng tỉ lệ trong khung: <paramref name="cover"/> lấp kín khung và cắt phần thừa,
         /// không thì vừa khít trong khung. Trả về null nếu thiếu ảnh để nơi gọi dùng icon thay thế.
@@ -405,7 +413,7 @@ namespace ProjectEcho
             image.raycastTarget = false;
             var fitter = holder.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = cover ? AspectRatioFitter.AspectMode.EnvelopeParent : AspectRatioFitter.AspectMode.FitInParent;
-            fitter.aspectRatio = (float)texture.width / texture.height;
+            FitArt(image, name, fitter);
             return image;
         }
 

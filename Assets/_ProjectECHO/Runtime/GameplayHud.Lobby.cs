@@ -936,8 +936,7 @@ namespace ProjectEcho
         }
 
         /// <summary>
-        /// Tranh vật phẩm theo Túi đồ mockup (UI tr. 16): đèn pin, bom khói, bom choáng, bẫy EMP, giáp. Mồi nhử không có
-        /// tranh trong mockup nên dùng biểu tượng vẽ sẵn.
+        /// Tranh vật phẩm dùng chung cho Túi đồ và HUD.
         /// </summary>
         private static string ItemArt(string icon) => icon switch
         {

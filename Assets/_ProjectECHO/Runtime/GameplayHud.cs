@@ -498,10 +498,11 @@ namespace ProjectEcho
             if (selected != shownBigItem)
             {
                 shownBigItem = selected;
-                var art = ArtTexture(ItemArt(ItemIcon(selected)));
+                var key = ItemArt(ItemIcon(selected));
+                var art = ArtTexture(key);
                 bigArt.texture = art;
                 bigArt.enabled = art != null;
-                if (art != null) bigArt.GetComponent<AspectRatioFitter>().aspectRatio = (float)art.width / art.height;
+                if (art != null) FitArt(bigArt, key, bigArt.GetComponent<AspectRatioFitter>());
                 bigIcon.enabled = art == null;
                 bigIcon.sprite = UiArt.Icon(ItemIcon(selected));
             }
@@ -900,7 +901,8 @@ namespace ProjectEcho
             {
                 var slot = Rect(PlayerEquipment.ItemName(Slots[i]), hud, br, new Vector2(-104 - (Slots.Length - 1 - i) * 100, 100), Vector2.one * 88);
                 slotFrames[i] = Kit(slot, UiKit.Style.Slot);
-                var art = ArtTexture(ItemArt(ItemIcon(Slots[i])));
+                var key = ItemArt(ItemIcon(Slots[i]));
+                var art = ArtTexture(key);
                 if (art != null)
                 {
                     var frame = Rect("Art", slot, Center, new Vector2(0, 2), Vector2.one * 62);
@@ -909,7 +911,7 @@ namespace ProjectEcho
                     slotArts[i].raycastTarget = false;
                     var fit = slotArts[i].gameObject.AddComponent<AspectRatioFitter>();
                     fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                    fit.aspectRatio = (float)art.width / art.height;
+                    FitArt(slotArts[i], key, fit);
                 }
                 slotIcons[i] = Sprite(Rect("Icon", slot, Center, new Vector2(0, 2), Vector2.one * 44), UiArt.Icon(ItemIcon(Slots[i])), ItemColor(ItemIcon(Slots[i])));
                 slotIcons[i].enabled = art == null;
