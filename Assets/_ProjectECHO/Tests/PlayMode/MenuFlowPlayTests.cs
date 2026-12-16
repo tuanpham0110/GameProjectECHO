@@ -67,6 +67,52 @@ namespace ProjectEcho.Tests
 
         private static bool Has(string name) => Find(name) != null;
 
+        [UnityTest] public IEnumerator OfficeCaptureUsesBothRigsLowCameraAndRestoresPlay()
+        {
+            var level = game.level;
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            level.hunter.enabled = false;
+            var sequence = level.GetComponent<CaptureSequence>();
+            var camera = sequence.output;
+            var player = level.player;
+            Assert.That(level.playerSpawn.position.x, Is.EqualTo(-20.5f).Within(0.1f));
+            Assert.That(level.playerSpawn.forward.x, Is.GreaterThan(0.99f));
+            for (int i = 0; i < 8; i++) yield return null;
+            var viewport = camera.WorldToViewportPoint(level.cameraView.Pivot);
+            Assert.That(viewport.x, Is.EqualTo(0.5f).Within(0.02f));
+            Assert.That(viewport.y, Is.EqualTo(0.5f).Within(0.03f));
+            Assert.That(Resources.Load<Texture2D>("UI/Art/item_decoy"), Is.Not.Null);
+            var origin = level.playerSpawn.position + Vector3.right * 2;
+            level.hunter.GetComponent<NavMeshAgent>().Warp(origin);
+            game.Step(level.rules.spawnProtection);
+            Assert.That(game.TryCapture(), Is.True);
+            yield return null;
+            Assert.That(sequence.Showing, Is.True);
+            Assert.That(camera.transform.position.y, Is.LessThan(0.6f));
+            Assert.That(camera.transform.forward.y, Is.GreaterThan(0.1f));
+            var stage = level.transform.Find("Capture");
+            Assert.That(stage.childCount, Is.EqualTo(2));
+            var hip = stage.Find("Tay(Clone)/Main character/mixamorig:Hips");
+            float start = hip.position.y;
+            game.Step(1.25f);
+            yield return null;
+            Assert.That(hip.position.y, Is.GreaterThan(start + 0.7f));
+            game.TogglePause();
+            var held = hip.position;
+            yield return null;
+            Assert.That(hip.position, Is.EqualTo(held));
+            game.TogglePause();
+            game.Step(level.rules.captureSeconds);
+            yield return null;
+            Assert.That(sequence.Showing, Is.False);
+            Assert.That(player.GetComponentInChildren<TayAnimator>(), Is.Not.Null);
+            Assert.That(level.hunter.GetComponentInChildren<HunterAvatar>(), Is.Not.Null);
+            Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
+            Assert.That(camera.transform.position.x, Is.LessThan(player.transform.position.x));
+        }
+
         [UnityTest] public IEnumerator LobbyMusicAndCityEffectsRespectSeparateMixControls()
         {
             var audio = game.GetComponent<AudioFeedback>();
