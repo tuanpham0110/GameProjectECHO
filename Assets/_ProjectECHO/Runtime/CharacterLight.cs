@@ -28,7 +28,7 @@ namespace ProjectEcho
                 light.spotAngle = 62;
                 light.innerSpotAngle = 30;
                 light.range = 9;
-                light.intensity = 2.4f;
+                light.intensity = 7.2f;
                 light.color = new Color(0.84f, 0.91f, 1f);
                 light.shadows = LightShadows.None;
                 light.GetUniversalAdditionalLightData().renderingLayers = Layer;
