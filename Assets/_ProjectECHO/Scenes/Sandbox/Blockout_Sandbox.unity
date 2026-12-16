@@ -5842,6 +5842,7 @@ GameObject:
   - component: {fileID: 1618317298}
   - component: {fileID: 1618317296}
   - component: {fileID: 1618317297}
+  - component: {fileID: 1618317299}
   m_Layer: 0
   m_Name: Level systems
   m_TagString: Untagged
@@ -5911,6 +5912,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::ProjectEcho.GameManager
   level: {fileID: 1618317296}
+--- !u!114 &1618317299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1618317295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0238ff977da0009469500437c4d8fc5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echo.Runtime::ProjectEcho.DeviceEffects
+  emp:
+    model: {fileID: 919132149155446097, guid: 86ad55504b3fe4f4a9eb3163fa525974, type: 3}
+    clip: {fileID: 6933444343892652774, guid: 86ad55504b3fe4f4a9eb3163fa525974, type: 3}
+  stun:
+    model: {fileID: 919132149155446097, guid: f2bcc9fb9ce2c7241a9fb62f6b963501, type: 3}
+    clip: {fileID: 5304967320322417283, guid: f2bcc9fb9ce2c7241a9fb62f6b963501, type: 3}
+  smoke:
+    model: {fileID: 919132149155446097, guid: 182f1432bcb9ead47a14da761d2b0ab5, type: 3}
+    clip: {fileID: -4779434722460701573, guid: 182f1432bcb9ead47a14da761d2b0ab5, type: 3}
+  decoy:
+    model: {fileID: 919132149155446097, guid: 77fa431cc8d13f04aa03f2663fec29ee, type: 3}
+    clip: {fileID: -623603649343465320, guid: 77fa431cc8d13f04aa03f2663fec29ee, type: 3}
+  decoyDisc: {fileID: 919132149155446097, guid: 1963eb71923a0f64cb39f22ee51d4f4d, type: 3}
+  empModel: {fileID: 7520362084185072609, guid: 3a69581571b05054e982546e23dd5725, type: 3}
+  grenadeModel: {fileID: 7594841387843966596, guid: 712bf062f7ac6ce4790a13fc965a9615, type: 3}
 --- !u!4 &1618317298
 Transform:
   m_ObjectHideFlags: 0

@@ -351,6 +351,16 @@ namespace ProjectEcho.Tests
                 Assert.That(level.hunter.level, Is.SameAs(level));
                 Assert.That(level.cameraView.player, Is.SameAs(level.player));
                 Assert.That(level.navigation.navMeshData, Is.Not.Null);
+                var devices = level.GetComponent<DeviceEffects>();
+                Assert.That(devices, Is.Not.Null);
+                Assert.That(devices.empModel.Find("Body"), Is.Not.Null);
+                Assert.That(devices.grenadeModel.Find("Body"), Is.Not.Null);
+                Assert.That(devices.decoyDisc, Is.Not.Null);
+                foreach (var effect in new[] { devices.emp, devices.stun, devices.smoke, devices.decoy })
+                {
+                    Assert.That(effect.model, Is.Not.Null);
+                    Assert.That(effect.clip, Is.Not.Null);
+                }
                 var data = level.interactions.OfType<DataPickup>().ToArray();
                 Assert.That(data.Length, Is.EqualTo(level.rules.requiredData));
                 Assert.That(data.Select(item => item.dataId).Distinct().Count(), Is.EqualTo(data.Length));
