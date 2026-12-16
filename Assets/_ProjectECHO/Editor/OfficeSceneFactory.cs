@@ -446,7 +446,7 @@ namespace ProjectEcho.Editor
             var follow = rig.gameObject.AddComponent<CinemachineThirdPersonFollow>();
             // Bám giữa lưng TAY cả khi đi ngang.
             rig.Lens.FieldOfView = 52;
-            follow.CameraDistance = 2.85f;
+            follow.CameraDistance = 2.45f;
             follow.ShoulderOffset = Vector3.zero;
             follow.VerticalArmLength = 0;
             follow.CameraSide = 0.5f;
