@@ -132,6 +132,28 @@ namespace ProjectEcho
                 panel.position + Vector3.up, "verify-relay.png");
             SnapshotAt(camera, level.exit.transform.position + new Vector3(3.5f, 2.5f, -2.8f),
                 level.exit.transform.position + new Vector3(0, 1.3f, -2), "verify-lobby.png");
+            var lobby = GameObject.Find("Lobby console");
+            Require(lobby && !lobby.GetComponentInChildren<Interactable>() &&
+                FindObjectsByType<DataRelay>(FindObjectsSortMode.None).Length == 1, "single server relay and separate lobby console");
+            var console = lobby.transform.position;
+            SnapshotAt(camera, console + new Vector3(3.2f, 1.65f, 0.65f), console + Vector3.up, "verify-console.png");
+
+            var door = Array.Find(FindObjectsByType<OfficeDoor>(FindObjectsSortMode.None), d => d.name == "Server Room South Door");
+            Require(door && door.IsOpen, "open server doorway");
+            var opening = door.transform.position;
+            level.player.Teleport(opening + new Vector3(0, 0.04f, -1), Quaternion.identity);
+            Physics.SyncTransforms();
+            game.Inventory.Add(SupportItem.Emp);
+            level.player.equipment.UseItem();
+            var mine = FindFirstObjectByType<SupportDevice>();
+            Require(mine && mine.Item == SupportItem.Emp && Vector3.Distance(mine.transform.position, opening) < 0.12f,
+                "EMP placed in the doorway");
+            level.player.Teleport(level.playerSpawn.position, level.playerSpawn.rotation);
+            yield return new WaitForSeconds(0.2f);
+            SnapshotAt(camera, opening + new Vector3(0, 1.4f, 2.45f), opening + Vector3.up * 0.7f, "verify-door-emp.png");
+            Destroy(mine.gameObject);
+            yield return null;
+
             var eye = origin + new Vector3(-4.8f, 2.65f, 0);
             var aim = origin + Vector3.up * 1.35f;
             var tuning = level.player.tuning;
