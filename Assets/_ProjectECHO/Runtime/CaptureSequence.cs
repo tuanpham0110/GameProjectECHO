@@ -18,6 +18,7 @@ namespace ProjectEcho
         private static readonly Vector3 BodyHalfSize = new(0.74f, 1.42f, 1.32f);
         private static readonly Vector3 TightHalfSize = new(0.38f, 1.27f, 0.92f);
         private Transform stage;
+        private Light hunterLight;
         private GameObject hunterRig, tayRig;
         private GameObject hunterVisual, tayVisual;
         private Vector3 cameraPosition;
@@ -56,13 +57,16 @@ namespace ProjectEcho
                 tayRig = tay.Create(stage);
                 CacheReach(hunter, hunterRig);
                 CacheReach(tay, tayRig);
-                foreach (var renderer in stage.GetComponentsInChildren<Renderer>())
+                // Giáp sáng hơn áo TAY, dùng đèn riêng khi quay cận cảnh.
+                hunterLight = CharacterLight.AttachCaptureHunter(output.transform, hunterRig.transform);
+                foreach (var renderer in tayRig.GetComponentsInChildren<Renderer>())
                     renderer.renderingLayerMask |= CharacterLight.Layer;
                 hunterVisual = level.hunter.GetComponentInChildren<HunterAvatar>(true).gameObject;
                 tayVisual = level.player.GetComponentInChildren<TayAnimator>(true).gameObject;
             }
             originalFov = output.fieldOfView;
             stage.gameObject.SetActive(true);
+            hunterLight.enabled = true;
             hunterVisual.SetActive(false);
             tayVisual.SetActive(false);
             // Hai rig xuất cùng gốc, TAY ở phía +Z của Hunter.
@@ -185,6 +189,7 @@ namespace ProjectEcho
 
         private void End()
         {
+            if (hunterLight != null) hunterLight.enabled = false;
             if (!Showing) return;
             foreach (var mesh in hiddenDecoys)
                 if (mesh != null) mesh.forceRenderingOff = false;
