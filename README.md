@@ -31,6 +31,16 @@ Sau khi đổi bản đồ hoặc đèn, chạy **Tools > Project ECHO > Bake Of
 
 Chế độ này cần GPU, dùng hồ sơ tạm và tự thoát. Tìm `[verify] PASS` trong log sau khi cả bốn hiệu ứng, hai nhân vật trong cảnh bắt, camera thấp và hồi sinh đều đạt. Ảnh kiểm tra được ghi vào thư mục làm việc với tên `verify-office.png` và `verify-capture.png`.
 
+### Đo hiệu năng Office
+
+Chạy file Windows có cửa sổ để ánh sáng gián tiếp hiển thị đúng. Khi so sánh, giữ nguyên GPU, độ phân giải, chất lượng và đóng các phiên Unity đang chạy. Mỗi lần đo nên dùng thư mục riêng để tránh ghi đè ảnh.
+
+```powershell
+.\ProjectECHO.exe -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -echoPerf -echoPerfOut Logs/Office/perf.md -logFile perf.log
+```
+
+Thêm `-echoPerfVariant fixed` để chỉ đo 12 góc cố định. Biến thể `fixed,noceiling` tắt riêng các đèn Spot mang tên bắt đầu bằng “Trần ” và ghi số đèn đã tắt vào báo cáo. Scene đã tối ưu chỉ còn đèn trần bake nên số này phải bằng 0.
+
 ## Đóng gói Windows x64
 
 1. Trong Unity Hub, cài hỗ trợ build Windows cho bản Editor trên. Mở scene Office và lưu các thay đổi.
