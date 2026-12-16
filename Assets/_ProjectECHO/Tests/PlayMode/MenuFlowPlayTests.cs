@@ -250,6 +250,9 @@ namespace ProjectEcho.Tests
             game.StartRun();
             level.hunter.enabled = false;
             var tuning = level.player.tuning;
+            Assert.That(level.player.equipment.TryPlaceEmp(level.playerSpawn.forward, out var entry), Is.True,
+                "The shallow entry arrow must allow placement");
+            Assert.That(Mathf.Abs(entry.y - DeviceEffects.EmpGroundOffset), Is.LessThan(0.02f));
             var origin = level.player.transform.position + Vector3.right * 2;
             SupportDevice.Spawn(level, tuning, SupportItem.Emp, level.hunter.transform.position + Vector3.up * 0.08f, Vector3.zero);
             SupportDevice.Spawn(level, tuning, SupportItem.Stun, origin + Vector3.up, Vector3.zero);
@@ -261,6 +264,8 @@ namespace ProjectEcho.Tests
             var mesh = placed.sharedMesh;
             var bounds = placed.GetComponent<Renderer>().bounds;
             Assert.That(trap.GetComponentsInChildren<Renderer>().Length, Is.EqualTo(1));
+            var half = DeviceEffects.EmpHalfSize(tuning);
+            Assert.That(Vector3.Distance(half, bounds.extents), Is.LessThan(0.01f));
             foreach (var device in devices)
             {
                 var visual = device.transform.Find("Device");

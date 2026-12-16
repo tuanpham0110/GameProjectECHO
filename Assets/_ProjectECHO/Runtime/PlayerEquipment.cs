@@ -205,6 +205,32 @@ namespace ProjectEcho
             }
         }
 
+        internal bool TryPlaceEmp(Vector3 direction, out Vector3 position)
+        {
+            position = default;
+            const QueryTriggerInteraction ignore = QueryTriggerInteraction.Ignore;
+            var mask = player.Level.worldMask;
+            Vector3 half = DeviceEffects.EmpHalfSize(player.tuning);
+            float reach = Mathf.Abs(direction.x) * half.x + Mathf.Abs(direction.z) * half.z + 0.4f;
+            Vector3 start = player.Eye + direction * reach;
+            if (Physics.Linecast(player.Eye, start, mask, ignore) ||
+                !Physics.Raycast(start, Vector3.down, out var ground, 2.5f, mask, ignore) ||
+                ground.normal.y < 0.6f) return false;
+
+            // Chừa 2 cm dưới đáy để không tính mặt sàn là vật cản. Kiểm tra cả hai mép cửa.
+            var center = ground.point + Vector3.up * (half.y + 0.02f);
+            if (Physics.CheckBox(center, half, Quaternion.identity, mask, ignore)) return false;
+            // Đo cao độ cả bốn góc. Vạch nổi trên sàn có pháp tuyến nghiêng dù sàn phẳng.
+            for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                Vector3 corner = ground.point + new Vector3(x * half.x, 0.02f, z * half.z);
+                if (!Physics.Raycast(corner, Vector3.down, 0.04f, mask, ignore)) return false;
+            }
+            position = ground.point + Vector3.up * DeviceEffects.EmpGroundOffset;
+            return true;
+        }
+
         private void UseItem()
         {
             var level = player.Level;
@@ -217,16 +243,12 @@ namespace ProjectEcho
             Vector3 direction = player.view.Heading * Vector3.forward;
             if (SelectedItem == SupportItem.Emp)
             {
-                // Thân Bay chiếm 47% bán kính trường EMP. Chừa thêm khoảng đứng cho TAY.
-                Vector3 start = player.Eye + direction * (0.4f + player.tuning.empRadius * 0.47f);
-                if (Physics.Linecast(player.Eye, start, level.worldMask, QueryTriggerInteraction.Ignore) ||
-                    !Physics.Raycast(start, Vector3.down, out var ground, 2.5f, level.worldMask, QueryTriggerInteraction.Ignore) ||
-                    ground.normal.y < 0.6f)
+                if (!TryPlaceEmp(direction, out var position))
                 {
-                    level.game.Notify("Không thể đặt Bẫy EMP tại đây.");
+                    level.game.Notify("Cần mặt sàn phẳng và đủ chỗ để đặt bẫy EMP.");
                     return;
                 }
-                SupportDevice.Spawn(level, player.tuning, SelectedItem, ground.point + ground.normal * DeviceEffects.EmpGroundOffset, Vector3.zero);
+                SupportDevice.Spawn(level, player.tuning, SelectedItem, position, Vector3.zero);
             }
             else
             {
