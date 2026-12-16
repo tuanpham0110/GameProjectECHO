@@ -417,6 +417,15 @@ namespace ProjectEcho
         {
             if (!agent.isOnNavMesh || agent.isOnOffMeshLink || repath > 0) return false;
             repath = profile.repathSeconds;
+            // Ghế có thể có đảo NavMesh riêng trên đệm. Khi thấy TAY trên cao,
+            // tìm điểm tiếp cận trên sàn, giữ nguyên vị trí thật để kiểm tra tầm bắt.
+            if (Current == HunterState.Chase && IsTrackingPlayer && target.y > transform.position.y + 0.45f)
+            {
+                target.y = transform.position.y;
+                if (agent.Raycast(target, out var edge) &&
+                    (edge.position - target).sqrMagnitude <= profile.attackRange * profile.attackRange)
+                    target = edge.position;
+            }
             if (NavMesh.SamplePosition(target, out var hit, 2.5f, agent.areaMask) &&
                 agent.CalculatePath(hit.position, candidatePath))
             {
