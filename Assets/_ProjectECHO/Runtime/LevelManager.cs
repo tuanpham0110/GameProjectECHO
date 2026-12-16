@@ -32,6 +32,7 @@ namespace ProjectEcho
             foreach (var target in interactions) if (target != null) target.ResetRun();
             foreach (var device in FindObjectsByType<SupportDevice>(FindObjectsSortMode.None))
                 if (device.gameObject.scene == gameObject.scene) Destroy(device.gameObject);
+            foreach (var effect in GetComponentsInChildren<DeviceAnimation>()) Destroy(effect.gameObject);
             RespawnPlayer();
             player.ResetRun();
             hunter.ResetRun(hunterSpawn);

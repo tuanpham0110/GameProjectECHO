@@ -14,6 +14,8 @@ namespace ProjectEcho
         private bool deployed;
         private float cloudRemaining;
         private bool confusedHunter;
+        private DeviceEffects effects;
+        private GameObject disc;
 
         public SupportItem Item => item;
 
@@ -38,6 +40,14 @@ namespace ProjectEcho
             Tint(node.GetComponent<Renderer>(), ItemColor(item));
             var device = node.AddComponent<SupportDevice>();
             device.level = level;
+            device.effects = level.GetComponent<DeviceEffects>();
+            if (item == SupportItem.Decoy && device.effects != null)
+            {
+                node.GetComponent<Renderer>().enabled = false;
+                device.disc = Instantiate(device.effects.decoyDisc, node.transform, false);
+                device.disc.transform.localScale = Vector3.one * 2f;
+                DeviceEffects.CenterDisc(device.disc.transform, device.disc.GetComponent<Renderer>());
+            }
             device.tuning = tuning;
             device.item = item;
             device.velocity = velocity;
@@ -91,6 +101,7 @@ namespace ProjectEcho
                 if (InRange(hunter, position, tuning.empRadius))
                 {
                     hunter.ApplyEmp(tuning.empSeconds);
+                    if (effects != null) effects.Play(this, tuning);
                     level.game.Notify($"Bẫy EMP kích hoạt: Hunter chậm {(1 - tuning.empSlow) * 100:0}% và không vượt vật cản trong {tuning.empSeconds:0} s.", 3);
                     Destroy(gameObject);
                 }
@@ -121,6 +132,11 @@ namespace ProjectEcho
             {
                 case SupportItem.Decoy:
                     Settle();
+                    if (effects != null)
+                    {
+                        disc.SetActive(false);
+                        effects.Play(this, tuning);
+                    }
                     level.game.Notify("Mồi nhử phát tín hiệu giả. Hunter sẽ bỏ hướng đi để tới phá thiết bị.", 3);
                     return;
                 case SupportItem.Smoke:
@@ -130,6 +146,7 @@ namespace ProjectEcho
                     return;
             }
 
+            if (effects != null) effects.Play(this, tuning);
             bool inRange = InRange(hunter, position, tuning.stunRadius);
             bool stunned = inRange && hunter.ApplyStun(tuning.stunSeconds, tuning.enrageSeconds, tuning.enrageBonus);
             level.game.Notify(stunned ? $"Stun trúng: Hunter choáng {tuning.stunSeconds:0} s, sau đó nổi giận và nhanh hơn."
@@ -163,7 +180,12 @@ namespace ProjectEcho
             cloudRemaining = tuning.smokeSeconds;
             Clouds.Add(this);
             GetComponent<Renderer>().enabled = false;
-            // Placeholder như các thiết bị khác: vài khối cầu xám mờ đục tạo thành đám khói.
+            if (effects != null)
+            {
+                effects.Play(this, tuning);
+                return;
+            }
+            // Scene thử không gắn FBX.
             var color = ItemColor(SupportItem.Smoke);
             float r = tuning.smokeRadius;
             var offsets = new[] { Vector3.zero, new Vector3(0.45f, 0.1f, 0.2f), new Vector3(-0.4f, 0.15f, 0.3f), new Vector3(0.1f, 0.2f, -0.45f), new Vector3(-0.2f, 0.45f, -0.1f) };
