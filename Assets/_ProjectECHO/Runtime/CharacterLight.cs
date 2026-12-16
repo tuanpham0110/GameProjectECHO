@@ -22,13 +22,14 @@ namespace ProjectEcho
             if (existing == null)
             {
                 light.transform.SetParent(camera, false);
-                light.transform.localPosition = new Vector3(0, 0.35f, 0);
-                light.transform.localRotation = Quaternion.Euler(6, 0, 0);
+                light.transform.localPosition = new Vector3(-0.65f, 1.15f, -2);
+                light.transform.localRotation = Quaternion.Euler(14, 8, 0);
                 light.type = LightType.Spot;
                 light.spotAngle = 62;
                 light.innerSpotAngle = 30;
-                light.range = 9;
-                light.intensity = 7.2f;
+                // Lùi đèn để hạn chế cháy sáng khi camera ép sát lưng TAY.
+                light.range = 12;
+                light.intensity = 135f;
                 light.color = new Color(0.84f, 0.91f, 1f);
                 light.shadows = LightShadows.None;
                 light.GetUniversalAdditionalLightData().renderingLayers = Layer;
