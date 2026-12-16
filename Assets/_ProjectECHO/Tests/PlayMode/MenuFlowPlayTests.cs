@@ -182,6 +182,27 @@ namespace ProjectEcho.Tests
             finally { Time.captureDeltaTime = previous; }
         }
 
+        [UnityTest] public IEnumerator OfficeClimbRoutesAreBlockedAboveFurnitureButNotInAisles()
+        {
+            yield return null;
+            foreach (var point in new[]
+            {
+                new Vector3(-16.5f, 1.24f, -33), new Vector3(-15.25f, 0.84f, -31.5f),
+                new Vector3(-11.75f, 0.82f, -31.5f), new Vector3(0.25f, 1.1f, -47),
+                new Vector3(21, 1.88f, -29), new Vector3(-7.5f, 2.24f, -23.5f),
+                new Vector3(6.75f, 2.24f, -21.75f), new Vector3(7, 2.37f, -13.5f)
+            })
+                Assert.That(StandingSpaceBlocked(point), Is.True, point.ToString());
+
+            foreach (var point in new[] { new Vector3(7.9f, 0.02f, -42.2f), new Vector3(10.1f, 0.02f, -42),
+                         new Vector3(-17.1f, 0.02f, -46) })
+                Assert.That(StandingSpaceBlocked(point), Is.False, point.ToString());
+        }
+
+        private static bool StandingSpaceBlocked(Vector3 feet) =>
+            Physics.CheckCapsule(feet + Vector3.up * 0.35f, feet + Vector3.up * 1.47f, 0.31f,
+                1 << LayerMask.NameToLayer("Ignore Raycast"), QueryTriggerInteraction.Ignore);
+
         [UnityTest] public IEnumerator OfficeDeskBlocksJumpAndDecoyStaysAtLandingPoint()
         {
             var level = game.level;
