@@ -19,7 +19,7 @@ namespace ProjectEcho.Editor
         internal const string Folder = OfficeLevelTools.AssetsFolder + "/Props";
         /// <summary>Con chứa phần hình mới; tăng số khi đổi hình để prefab cũ được dựng lại.</summary>
         internal const string LookName = "Look v3";
-        private const string RelayLook = "Relay console v2";
+        private const string RelayLook = "Relay console v3";
         private const string ExitLook = "Exit laser v2";
         /// <summary>Renderer có tên bắt đầu bằng chữ này đổi màu theo loại vật phẩm (Decoy, Khói, Giáp dùng chung prefab).</summary>
         internal const string AccentPrefix = "Accent";
@@ -262,12 +262,24 @@ namespace ProjectEcho.Editor
         {
             var look = Reset(root);
             look.name = RelayLook;
-            look.localScale = new Vector3(1.65f, 1.5f, 1.5f);
-            BuildConsole(look);
-            root.GetComponent<DataRelay>().screen = look.Find("Screen").GetComponent<Renderer>();
+            // Máy trong FBX nhìn theo +X. Xoay mặt điều khiển về −Z và đặt đáy sát sàn.
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(OfficeLook.ModelPath).transform.Find(OfficeLook.RelaySource);
+            var mesh = source.GetComponent<MeshFilter>().sharedMesh;
+            look.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var screen = look.gameObject.AddComponent<MeshRenderer>();
+            screen.sharedMaterials = source.GetComponent<MeshRenderer>().sharedMaterials;
+            look.localRotation = Quaternion.Euler(0, 90, 0) * source.localRotation;
+            look.localScale = source.localScale * (1.86f / source.GetComponent<MeshRenderer>().bounds.size.y);
+            var size = screen.bounds.size;
+            look.localPosition = Vector3.up * (size.y / 2) - look.TransformVector(mesh.bounds.center);
+
+            var relay = root.GetComponent<DataRelay>();
+            relay.screen = screen;
+            relay.screenIndex = Array.FindIndex(screen.sharedMaterials, material => material.name == "Cyan interface");
+            if (relay.screenIndex < 0) throw new InvalidOperationException("Thiếu vật liệu giao diện Data Relay.");
             var box = root.gameObject.AddComponent<BoxCollider>();
-            box.center = Vector3.up * 0.93f;
-            box.size = new Vector3(2.1f, 1.86f, 0.98f);
+            box.center = Vector3.up * (size.y / 2);
+            box.size = size;
         }
 
         internal static void BuildExit(Transform root)
@@ -326,50 +338,6 @@ namespace ProjectEcho.Editor
             indicator.transform.localScale = new Vector3(1, 1, 2);
             indicator.SetActive(false);
             exit.openIndicator = indicator;
-        }
-
-        private static void BuildConsole(Transform look)
-        {
-            var metal = new MeshBuild();
-            metal.Bevel(Chamfered(1.36f, 0.74f, 0.06f), 0, 0.1f, 0.025f);
-            metal.Bevel(Chamfered(1.27f, 0.64f, 0.08f), 1.1f, 0.08f, 0.025f);
-            metal.Bevel(Regular(6, 0.018f, 0), 1.18f, 0.5f, 0.004f, Matrix4x4.Translate(new Vector3(0.45f, 0, 0.12f)));
-            metal.Bevel(Regular(6, 0.014f, 0), 1.18f, 0.34f, 0.004f, Matrix4x4.Translate(new Vector3(0.36f, 0, 0.18f)));
-            metal.Bevel(Regular(10, 0.13f, 0), -0.012f, 0.024f, 0.008f, Matrix4x4.TRS(new Vector3(-0.38f, 1.32f, 0.1f), Quaternion.Euler(-35, 0, 0), Vector3.one));
-            metal.Bevel(Regular(6, 0.02f, 0), 1.18f, 0.12f, 0.004f, Matrix4x4.Translate(new Vector3(-0.38f, 0, 0.12f)));
-            Part(look, "Frame", metal, "Relay", Lit("Prop gunmetal", new Color(0.13f, 0.16f, 0.2f), 0.75f, 0.58f));
-            var casing = new MeshBuild();
-            casing.Bevel(Chamfered(1.2f, 0.56f, 0.09f), 0.1f, 1.0f, 0.03f, Matrix4x4.Translate(new Vector3(0, 0, 0.03f)));
-            // Mặt điều khiển ngả 25° nhìn ra phía trước (−Z), màn hình đặt trên đó.
-            casing.Bevel(Chamfered(1.0f, 0.09f, 0.02f), -0.26f, 0.52f, 0.02f, Console(0));
-            Part(look, "Casing", casing, "Relay", Lit("Prop navy steel", new Color(0.09f, 0.17f, 0.25f), 0.6f, 0.5f));
-            var glow = new MeshBuild();
-            foreach (float x in new[] { -0.61f, 0.61f })
-                for (int i = 0; i < 4; i++)
-                    glow.Bevel(Chamfered(0.02f, 0.3f, 0.006f), 0.28f + i * 0.17f, 0.05f, 0.005f, Matrix4x4.Translate(new Vector3(x, 0, 0.03f)));
-            glow.Bevel(Chamfered(1.02f, 0.014f, 0.004f), 1.08f, 0.018f, 0.004f, Matrix4x4.Translate(new Vector3(0, 0, -0.27f)));
-            Part(look, "Vents", glow, "Relay", Lit("Prop cyan glow", new Color(0.1f, 0.85f, 0.92f), 0, 0.6f, new Color(0.1f, 1.6f, 1.6f)));
-            var lights = new MeshBuild();
-            for (int i = 0; i < 5; i++)
-                lights.Bevel(Chamfered(0.05f, 0.016f, 0.005f), 0.3f, 0.02f, 0.004f, Matrix4x4.Translate(new Vector3(-0.3f + i * 0.15f, 0, -0.256f)));
-            lights.Bevel(Regular(6, 0.012f, 0), 1.66f, 0.03f, 0.004f, Matrix4x4.Translate(new Vector3(0.45f, 0, 0.12f)));
-            Part(look, "Indicators", lights, "Relay", Lit("Prop magenta glow", new Color(0.85f, 0.05f, 0.55f), 0, 0.6f, new Color(1.5f, 0.05f, 0.9f)));
-            var screen = new MeshBuild();
-            screen.Quad(new Vector3(-0.42f, -0.2f, 0), new Vector3(0.42f, -0.2f, 0), new Vector3(0.42f, 0.2f, 0), new Vector3(-0.42f, 0.2f, 0));
-            var screenObject = Part(look, "Screen", screen, "Relay", ScreenMaterial(), false);
-            var place = Console(0.048f);
-            screenObject.transform.SetLocalPositionAndRotation(place.GetColumn(3), place.rotation);
-        }
-
-        /// <summary>
-        /// Khung của mặt điều khiển: tâm (0; 0,86; −0,28), ngả ra sau 25° so với phương đứng, mặt nhìn về phía người đứng trước (−Z).
-        /// Trục Y cục bộ chạy dọc mặt nghiêng (tấm vát được đùn theo trục này), −Z cục bộ là pháp tuyến mặt; quad màn hình (mặt trước
-        /// hướng −Z) đặt thẳng theo khung này. <paramref name="lift"/> đẩy ra ngoài mặt.
-        /// </summary>
-        private static Matrix4x4 Console(float lift)
-        {
-            var rotation = Quaternion.Euler(25, 0, 0);
-            return Matrix4x4.TRS(new Vector3(0, 0.86f, -0.28f) + rotation * Vector3.back * lift, rotation, Vector3.one);
         }
 
         // ───────────────────────────── Mesh, vật liệu, texture ─────────────────────────────
@@ -438,16 +406,6 @@ namespace ProjectEcho.Editor
             return material;
         }
 
-        private static Material ScreenMaterial()
-        {
-            var material = Lit("Prop relay screen", Color.white, 0, 0.9f, Color.white);
-            var texture = ScreenTexture();
-            material.SetTexture("_BaseMap", texture);
-            material.SetTexture("_EmissionMap", texture);
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
         private static Material Asset(string name, string shaderName)
         {
             EnsureFolder();
@@ -477,29 +435,6 @@ namespace ProjectEcho.Editor
             float lines = 0.85f + 0.15f * Mathf.Sin(v * 90);
             float a = edge * fade * lines * 0.9f;
             return new Color(a, a, a, a);
-        }, TextureWrapMode.Clamp);
-
-        /// <summary>Màn hình máy ở phòng server với khung, cột biểu đồ và đường tín hiệu.</summary>
-        private static Texture2D ScreenTexture() => Texture("Relay screen", 256, 128, (u, v) =>
-        {
-            float x = u * 256, y = v * 128;
-            float value = 0.07f;
-            if (x < 3 || x > 253 || y < 3 || y > 125) value = 0.9f;
-            if (Mathf.Abs(y - 104) < 1.2f && x > 12 && x < 244) value = 0.6f;
-            if (x > 14 && x < 120 && y > 14 && y < 92)
-            {
-                int bar = Mathf.FloorToInt((x - 14) / 13);
-                float height = 18 + 60 * Mathf.Abs(Mathf.Sin(bar * 1.7f + 0.6f));
-                if ((x - 14) % 13 < 9 && y - 14 < height) value = 0.75f;
-            }
-            if (x > 136 && x < 242 && y > 14 && y < 92)
-            {
-                float wave = 53 + 26 * Mathf.Sin((x - 136) * 0.11f) * Mathf.Cos((x - 136) * 0.031f);
-                if (Mathf.Abs(y - wave) < 2.2f) value = 1;
-                if (Mathf.Abs((x - 136) % 21) < 0.8f || Mathf.Abs((y - 14) % 13) < 0.8f) value = Mathf.Max(value, 0.22f);
-            }
-            if (y > 110 && y < 118 && x > 14 && x < 14 + 120 && ((int)(x - 14) / 8) % 3 != 2) value = Mathf.Max(value, 0.5f);
-            return new Color(value, value, value, 1);
         }, TextureWrapMode.Clamp);
 
         private static Texture2D Texture(string name, int width, int height, Func<float, float, Color> pixel, TextureWrapMode wrap)

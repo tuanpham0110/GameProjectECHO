@@ -19,7 +19,7 @@ namespace ProjectEcho.Editor
     /// </summary>
     internal sealed class OfficeMapImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
 
         private bool IsOffice => assetPath == OfficeLook.ModelPath;
 
@@ -31,7 +31,7 @@ namespace ProjectEcho.Editor
             var tuned = new HashSet<Material>();
             foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
             {
-                // Không đưa hai bản nháp ngoài sàn vào cảnh hoặc bake. Nếu Art đưa chúng về trong nhà thì dùng lại.
+                // Loại vật ngoài sàn và các mesh đã chuyển sang prefab gameplay khỏi cảnh và bake.
                 if (OfficeLook.ExcludedFromScene(renderer.transform))
                 {
                     renderer.gameObject.SetActive(false);
@@ -48,8 +48,9 @@ namespace ProjectEcho.Editor
     public static class OfficeLook
     {
         internal const string ModelPath = OfficeLevelTools.OfficeFolder + "/Map office (Tong hop).fbx";
+        internal const string RelaySource = "Document text";
         internal static bool ExcludedFromScene(Transform node) =>
-            node.name == "AETHER brand lettering" || OutsideOffice(node);
+            node.name is "AETHER brand lettering" or RelaySource || OutsideOffice(node);
 
         internal static bool OutsideOffice(Transform node) =>
             node.localPosition.z > 10 && node.childCount == 0 && node.name is "Cube.006" or "Wall.046";

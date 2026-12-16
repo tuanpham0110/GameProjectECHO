@@ -10,6 +10,7 @@ namespace ProjectEcho
         private static readonly Color Ready = new(0.13f, 1, 0.88f);
         private static readonly Color Done = new(0.18f, 1, 0.44f);
         [Tooltip("Màn hình đổi màu theo trạng thái; để trống sẽ dùng con tên \"Screen\".")] public Renderer screen;
+        [Tooltip("Chỉ đổi màu phần giao diện, giữ nguyên vỏ máy và đèn viền.")] public int screenIndex;
         private MaterialPropertyBlock block;
         private MissionStage stage;
         private bool missionKnown;
@@ -59,10 +60,10 @@ namespace ProjectEcho
                 MissionStage.Exit => Done,
                 _ => Ready
             };
-            float glow = stage == MissionStage.Collect ? 0.3f : stage == MissionStage.Relay ? 1.6f : 1.4f * pulse;
+            float glow = stage == MissionStage.Collect ? 1.15f : stage == MissionStage.Relay ? 1.6f : 1.4f * pulse;
             block.SetColor(BaseColor, color * pulse);
             block.SetColor(EmissionColor, color * glow);
-            screen.SetPropertyBlock(block);
+            screen.SetPropertyBlock(block, screenIndex);
         }
     }
 }

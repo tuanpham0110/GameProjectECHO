@@ -143,6 +143,17 @@ namespace ProjectEcho.Editor
                         light.transform.SetPositionAndRotation(position + direction * 0.12f, Quaternion.LookRotation(direction));
                         break;
                 }
+                // Hai đèn viền của máy tím trong FBX đi cùng Relay tới phòng máy chủ.
+                if (source.name is "HUNTER_Pink_2.001" or "Cyan screen spill.011")
+                {
+                    var relay = OfficeLevelTools.Layout(OfficeLevelTools.Office).relay;
+                    bool display = source.name == "Cyan screen spill.011";
+                    // Đèn ở sát vỏ máy, chỉ hắt nhẹ để giữ chữ DATA RELAY rõ nét.
+                    light.intensity = display ? 0.7f : 0.16f;
+                    var offset = display ? new Vector3(0, 1.6f, -0.68f) : new Vector3(0, 0.55f, -0.72f);
+                    light.transform.position = relay.position + relay.Rotation * offset;
+                    if (display) light.transform.rotation = relay.Rotation * Quaternion.Euler(14, 180, 0);
+                }
                 bool shadows = shadowed < MaxShadowedLights && watts >= 100;
                 light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
                 if (shadows)
