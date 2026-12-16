@@ -325,6 +325,16 @@ namespace ProjectEcho.Editor
                     if (bounds.min.y > layout.maxColliderBottom && !huge) continue;
                     var node = Mirror(filter.transform, map).gameObject;
                     node.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                    // Chặn cả nhảy từ ghế và lướt lên mặt bàn. Layer Ignore Raycast vẫn chặn
+                    // CharacterController nhưng không che camera, tia nhìn Hunter hoặc chỗ nấp dưới bàn.
+                    if (IsDesk(path, bounds))
+                    {
+                        var guard = new GameObject("Desk clearance " + filter.name) { layer = Physics.IgnoreRaycastLayer };
+                        guard.transform.SetParent(proxy.transform, false);
+                        guard.transform.localPosition = model.InverseTransformPoint(
+                            new Vector3(bounds.center.x, bounds.max.y + 1.1f, bounds.center.z));
+                        guard.AddComponent<BoxCollider>().size = new Vector3(bounds.size.x, 2.2f, bounds.size.z);
+                    }
                     // Trần/mái chỉ để chặn camera và tầm nhìn, không phải bề mặt đi lại của Hunter.
                     if (bounds.min.y > layout.maxColliderBottom) node.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
                     count++;
@@ -345,6 +355,16 @@ namespace ProjectEcho.Editor
             {
                 Object.DestroyImmediate(proxy);
             }
+        }
+
+        private static bool IsDesk(string path, Bounds bounds)
+        {
+            var size = bounds.size;
+            if (Mathf.Min(size.x, size.z) < 0.55f || bounds.max.y < 0.65f || bounds.max.y > 2) return false;
+            return path.StartsWith("Bench / ") || path.StartsWith("Office Desk") ||
+                   path.StartsWith("Coffee table") || path.StartsWith("Reception desk") ||
+                   path.StartsWith("Technical_Workbench_Top") || path.StartsWith("Cube.003_Material.007_0") ||
+                   path.Contains("Desk") && path.Contains("/Top");
         }
 
         private static Transform Mirror(Transform source, Dictionary<Transform, Transform> map)
