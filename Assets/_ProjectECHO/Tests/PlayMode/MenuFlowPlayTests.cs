@@ -87,6 +87,37 @@ namespace ProjectEcho.Tests
         }
 #endif
 
+        private void AssertCaptureFeetOnFloor(Transform stage)
+        {
+            var left = Vector3.up * float.MaxValue;
+            var right = left;
+            var mesh = new Mesh();
+            try
+            {
+                foreach (var skin in stage.Find("Hunter(Clone)").GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    skin.BakeMesh(mesh, true);
+                    var toStage = stage.worldToLocalMatrix * skin.transform.localToWorldMatrix;
+                    foreach (var vertex in mesh.vertices)
+                    {
+                        Vector3 p = toStage.MultiplyPoint3x4(vertex);
+                        if (p.x < 0 && p.y < left.y) left = p;
+                        if (p.x >= 0 && p.y < right.y) right = p;
+                    }
+                }
+            }
+            finally { Object.Destroy(mesh); }
+
+            foreach (var foot in new[] { left, right })
+            {
+                Vector3 sole = stage.TransformPoint(foot);
+                Assert.That(Physics.Raycast(sole + Vector3.up * 0.2f, Vector3.down, out var hit,
+                    0.4f, game.level.worldMask, QueryTriggerInteraction.Ignore), Is.True);
+                Assert.That(sole.y - hit.point.y, Is.InRange(-0.012f, 0.003f),
+                    $"Hunter at {game.CaptureProgress:P0}: sole {sole:F4}, floor {hit.point.y:F4}");
+            }
+        }
+
         [UnityTest] public IEnumerator OfficeCaptureUsesBothRigsLowCameraAndRestoresPlay()
         {
             var level = game.level;
@@ -114,6 +145,7 @@ namespace ProjectEcho.Tests
             Assert.That(camera.transform.forward.y, Is.GreaterThan(0.1f));
             var stage = level.transform.Find("Capture");
             Assert.That(stage.childCount, Is.EqualTo(2));
+            AssertCaptureFeetOnFloor(stage);
             var hunterLight = camera.transform.Find("Capture Hunter light").GetComponent<Light>();
             Assert.That(hunterLight.enabled, Is.True);
             Assert.That(hunterLight.intensity, Is.LessThan(camera.transform.Find(CharacterLight.Name).GetComponent<Light>().intensity));
@@ -129,11 +161,16 @@ namespace ProjectEcho.Tests
             game.Step(1.25f);
             yield return null;
             Assert.That(hip.position.y, Is.GreaterThan(start + 0.7f));
+            AssertCaptureFeetOnFloor(stage);
             game.TogglePause();
             var held = hip.position;
             yield return null;
             Assert.That(hip.position, Is.EqualTo(held));
+            AssertCaptureFeetOnFloor(stage);
             game.TogglePause();
+            game.Step(1.4f);
+            yield return null;
+            AssertCaptureFeetOnFloor(stage);
             game.Step(level.rules.captureSeconds);
             yield return null;
             Assert.That(sequence.Showing, Is.False);
@@ -167,6 +204,9 @@ namespace ProjectEcho.Tests
             var stage = level.transform.Find("Capture");
             foreach (float z in new[] { 0f, 1.2f })
                 Assert.That(stage.TransformPoint(0, 1, z).x, Is.GreaterThan(wall.GetComponent<Collider>().bounds.max.x + 0.25f));
+            game.Step(1.25f);
+            yield return null;
+            AssertCaptureFeetOnFloor(stage);
             Object.Destroy(wall);
         }
 
