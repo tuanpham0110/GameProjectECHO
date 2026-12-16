@@ -126,6 +126,23 @@ namespace ProjectEcho
             return true;
         }
 
+        // Hai đế chân của Hunter trong clip Capture giữ nguyên chỗ, thấp hơn gốc rig
+        // khoảng 3–12 mm. Đặt cả cặp theo sàn một lần để tay Hunter luôn khớp với TAY.
+        private bool TryGroundStage(ref Vector3 feet, Quaternion rotation, float scale)
+        {
+            Vector3 start = feet + Vector3.up * 0.3f + rotation * Vector3.back * (0.33f * scale);
+            Vector3 side = rotation * Vector3.right * (0.13f * scale);
+            if (!FloorAt(start - side, out var left) || !FloorAt(start + side, out var right) ||
+                Mathf.Abs(left.point.y - right.point.y) > 0.006f * scale) return false;
+
+            feet.y = Mathf.Min(left.point.y, right.point.y) + 0.003f * scale;
+            return true;
+
+            bool FloorAt(Vector3 point, out RaycastHit hit) =>
+                Physics.Raycast(point, Vector3.down, out hit, 0.6f, level.worldMask,
+                    QueryTriggerInteraction.Ignore) && hit.normal.y > 0.6f;
+        }
+
         // Khoảng trống cho cả hai rig, kể cả khi Hunter nhấc TAY lên. Chỉ dời
         // hình ảnh trong cảnh bắt, không dịch chuyển agent hay CharacterController.
         private void PlaceStage(Vector3 origin, Quaternion facing)
@@ -143,14 +160,14 @@ namespace ProjectEcho
                     for (int side = 0; side < (ring == 0 ? 1 : sides); side++)
                     {
                         var offset = facing * Quaternion.Euler(0, side * (360f / sides), 0) * Vector3.back * (ring * (tight ? 0.225f : 0.45f));
-                        var feet = origin + offset;
-                        if (ring > 0 && (Physics.Linecast(origin + Vector3.up, feet + Vector3.up, mask, ignore) ||
-                            !Physics.Raycast(feet + Vector3.up * 0.3f, Vector3.down, 0.6f, mask, ignore))) continue;
+                        var candidate = origin + offset;
+                        if (ring > 0 && Physics.Linecast(origin + Vector3.up, candidate + Vector3.up, mask, ignore)) continue;
                         for (int turn = 0; turn < 12; turn++)
                         {
                             int angle = (turn % 2 == 0 ? -1 : 1) * ((turn + 1) / 2) * 30;
                             var rotation = facing * Quaternion.Euler(0, angle, 0);
-                            if (!Fits(feet, rotation, scale)) continue;
+                            var feet = candidate;
+                            if (!TryGroundStage(ref feet, rotation, scale) || !Fits(feet, rotation, scale)) continue;
                             stage.localScale = Vector3.one * scale;
                             stage.SetPositionAndRotation(feet, rotation);
                             return;
@@ -159,9 +176,13 @@ namespace ProjectEcho
                 }
             }
             // Góc quá hẹp: giữ cặp rig trên đoạn nối hai vị trí nhân vật.
-            stage.localScale = Vector3.one * 0.85f;
-            stage.SetPositionAndRotation(origin + Vector3.ProjectOnPlane(
-                level.player.transform.position - origin - facing * Vector3.forward, Vector3.up) * 0.5f, facing);
+            const float fallbackScale = 0.85f;
+            var fallback = origin + Vector3.ProjectOnPlane(
+                level.player.transform.position - origin - facing * Vector3.forward, Vector3.up) * 0.5f;
+            if (!TryGroundStage(ref fallback, facing, fallbackScale))
+                fallback.y += level.FloorOffset(fallback);
+            stage.localScale = Vector3.one * fallbackScale;
+            stage.SetPositionAndRotation(fallback, facing);
         }
 
         private Vector3 FindView()
