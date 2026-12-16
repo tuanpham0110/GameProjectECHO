@@ -21,12 +21,7 @@ namespace ProjectEcho
             {
                 if (!accented) SupportDevice.Tint(renderer, color);
                 else if (renderer.name.StartsWith("Accent", System.StringComparison.Ordinal))
-                {
-                    var tint = new UnityEngine.MaterialPropertyBlock();
-                    tint.SetColor("_BaseColor", color);
-                    tint.SetColor("_EmissionColor", color * 1.6f);
-                    renderer.SetPropertyBlock(tint);
-                }
+                    SupportDevice.Tint(renderer, color, true);
             }
         }
         public override void Interact(PlayerController player)

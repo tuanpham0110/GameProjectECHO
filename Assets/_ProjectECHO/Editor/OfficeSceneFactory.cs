@@ -150,6 +150,10 @@ namespace ProjectEcho.Editor
                 }
             }
 
+            effects.empModel = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Prefabs/EMP Mine Pickup.prefab")
+                .transform.Find(OfficeProps.LookName);
+            effects.grenadeModel = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Prefabs/Stun Grenade Pickup.prefab")
+                .transform.Find(OfficeProps.LookName);
             var doors = Node("Doors", objects);
             foreach (var point in layout.doors) PlaceDoor(doors, point, environment);
             var hides = Node("Hide spots", objects);

@@ -15,39 +15,18 @@ namespace ProjectEcho
         private float cloudRemaining;
         private bool confusedHunter;
         private DeviceEffects effects;
-        private GameObject disc;
+        private GameObject visual;
 
         public SupportItem Item => item;
 
         public static void Spawn(LevelManager level, PlayerTuning tuning, SupportItem item, Vector3 position, Vector3 velocity)
         {
-            var node = GameObject.CreatePrimitive(item switch
-            {
-                SupportItem.Emp => PrimitiveType.Cylinder,
-                SupportItem.Decoy => PrimitiveType.Cube,
-                _ => PrimitiveType.Sphere
-            });
-            node.name = PlayerEquipment.ItemName(item);
-            node.layer = 2;
-            node.GetComponent<Collider>().enabled = false;
-            node.transform.SetPositionAndRotation(position, Quaternion.identity);
-            node.transform.localScale = item switch
-            {
-                SupportItem.Emp => new Vector3(0.33f, 0.07f, 0.33f),
-                SupportItem.Decoy => new Vector3(0.22f, 0.14f, 0.22f),
-                _ => Vector3.one * 0.21f
-            };
-            Tint(node.GetComponent<Renderer>(), ItemColor(item));
+            var node = new GameObject(PlayerEquipment.ItemName(item)) { layer = 2 };
+            node.transform.position = position;
             var device = node.AddComponent<SupportDevice>();
             device.level = level;
             device.effects = level.GetComponent<DeviceEffects>();
-            if (item == SupportItem.Decoy && device.effects != null)
-            {
-                node.GetComponent<Renderer>().enabled = false;
-                device.disc = Instantiate(device.effects.decoyDisc, node.transform, false);
-                device.disc.transform.localScale = Vector3.one * 2f;
-                DeviceEffects.CenterDisc(device.disc.transform, device.disc.GetComponent<Renderer>());
-            }
+            if (device.effects != null) device.visual = device.effects.CreateVisual(item, node.transform);
             device.tuning = tuning;
             device.item = item;
             device.velocity = velocity;
@@ -64,11 +43,12 @@ namespace ProjectEcho
             _ => new Color(1, 0.56f, 0.17f)
         };
 
-        public static void Tint(Renderer renderer, Color color)
+        public static void Tint(Renderer renderer, Color color, bool emissive = false)
         {
             if (renderer == null) return;
             var tint = new MaterialPropertyBlock();
             tint.SetColor("_BaseColor", color);
+            if (emissive) tint.SetColor("_EmissionColor", color * 1.6f);
             renderer.SetPropertyBlock(tint);
         }
 
@@ -116,6 +96,8 @@ namespace ProjectEcho
                 return;
             }
 
+            if (visual != null && item is SupportItem.Smoke or SupportItem.Stun)
+                visual.transform.Rotate(Vector3.right, 420 * delta);
             fuse -= delta;
             velocity += Physics.gravity * delta;
             Vector3 step = velocity * delta;
@@ -134,7 +116,7 @@ namespace ProjectEcho
                     Settle();
                     if (effects != null)
                     {
-                        disc.SetActive(false);
+                        visual.SetActive(false);
                         effects.Play(this, tuning);
                     }
                     level.game.Notify("Mồi nhử phát tín hiệu giả. Hunter sẽ bỏ hướng đi để tới phá thiết bị.", 3);
@@ -162,7 +144,7 @@ namespace ProjectEcho
             deployed = true;
             velocity = Vector3.zero;
             if (Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, out var ground, 6, level.worldMask, QueryTriggerInteraction.Ignore))
-                transform.position = ground.point + Vector3.up * transform.localScale.y * 0.5f;
+                transform.position = ground.point + Vector3.up * (item == SupportItem.Decoy ? 0.07f : 0.105f);
         }
 
         /// <summary>
@@ -179,7 +161,7 @@ namespace ProjectEcho
         {
             cloudRemaining = tuning.smokeSeconds;
             Clouds.Add(this);
-            GetComponent<Renderer>().enabled = false;
+            if (visual != null) visual.SetActive(false);
             if (effects != null)
             {
                 effects.Play(this, tuning);
@@ -197,8 +179,7 @@ namespace ProjectEcho
                 puff.GetComponent<Collider>().enabled = false;
                 puff.transform.SetParent(transform, false);
                 puff.transform.position = transform.position + offset * r + Vector3.up * r * 0.35f;
-                // Cha đang co nhỏ (0,21) nên quy đổi để khối khói có đường kính ~1,25 × bán kính vùng khói.
-                puff.transform.localScale = new Vector3(r * 1.25f / transform.lossyScale.x, r * 1.25f / transform.lossyScale.y, r * 1.25f / transform.lossyScale.z);
+                puff.transform.localScale = Vector3.one * (r * 1.25f);
                 var renderer = puff.GetComponent<Renderer>();
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 Tint(renderer, color);

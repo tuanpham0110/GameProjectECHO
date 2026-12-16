@@ -6,11 +6,36 @@ namespace ProjectEcho
     {
         public AnimatedModel emp, stun, smoke, decoy;
         public GameObject decoyDisc;
+        public Transform empModel, grenadeModel;
 
         // Tâm đĩa trong các bản xuất FBX nằm cách gốc khoảng 30 m.
         public static void CenterDisc(Transform disc, Renderer body)
         {
             disc.position += disc.parent.position - body.bounds.center;
+        }
+
+        internal GameObject CreateVisual(SupportItem item, Transform parent)
+        {
+            if (item == SupportItem.Decoy)
+            {
+                var disc = Instantiate(decoyDisc, parent, false);
+                disc.transform.localScale = Vector3.one * 0.44f;
+                CenterDisc(disc.transform, disc.GetComponent<Renderer>());
+                return disc;
+            }
+
+            // Chỉ lấy thân thiết bị. Đế và cột chiếu dành riêng cho vật phẩm chưa nhặt.
+            var visual = new GameObject("Device");
+            visual.transform.SetParent(parent, false);
+            foreach (Transform part in item == SupportItem.Emp ? empModel : grenadeModel)
+            {
+                if (part.name is "Pad" or "Accent pad" or "Accent projection") continue;
+                var mesh = Instantiate(part, visual.transform, false);
+                mesh.name = part.name;
+                if (part.name == "Accent cell")
+                    SupportDevice.Tint(mesh.GetComponent<Renderer>(), SupportDevice.ItemColor(item), true);
+            }
+            return visual;
         }
 
         public void Play(SupportDevice device, PlayerTuning tuning)
