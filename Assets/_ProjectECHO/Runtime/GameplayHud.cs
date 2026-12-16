@@ -507,8 +507,10 @@ namespace ProjectEcho
                 bigIcon.sprite = UiArt.Icon(ItemIcon(selected));
             }
             var tint = ItemColor(ItemIcon(selected));
-            bigIcon.color = selectedCount > 0 ? tint : new Color(tint.r, tint.g, tint.b, 0.3f);
-            bigArt.color = selectedCount > 0 ? Color.white : new Color(0.45f, 0.5f, 0.52f, 0.6f);
+            var emptyTint = new Color(1, 1, 1, 0.84f);
+            bigIcon.color = selectedCount > 0 ? tint : tint * emptyTint;
+            bigArt.color = selectedCount > 0 ? Color.white : emptyTint;
+            bigCount.color = selectedCount > 0 ? ink : orange;
             bigCount.text = selectedCount.ToString();
             bigName.text = PlayerEquipment.ItemName(selected).ToUpperInvariant();
             for (int i = 0; i < Slots.Length; i++)
@@ -516,8 +518,9 @@ namespace ProjectEcho
                 int count = inventory.Count(Slots[i]);
                 slotCounts[i].text = count.ToString();
                 var color = ItemColor(ItemIcon(Slots[i]));
-                slotIcons[i].color = count > 0 ? color : new Color(color.r, color.g, color.b, 0.28f);
-                if (slotArts[i] != null) slotArts[i].color = count > 0 ? Color.white : new Color(0.45f, 0.5f, 0.52f, 0.55f);
+                slotIcons[i].color = count > 0 ? color : color * emptyTint;
+                if (slotArts[i] != null) slotArts[i].color = count > 0 ? Color.white : emptyTint;
+                slotCounts[i].color = count > 0 ? ink : orange;
                 var frame = UiKit.Get(Slots[i] == selected ? UiKit.Style.SlotActive : UiKit.Style.Slot, slotFrames[i].rectTransform.sizeDelta);
                 if (slotFrames[i].sprite != frame) slotFrames[i].sprite = frame;
             }
@@ -888,7 +891,7 @@ namespace ProjectEcho
             var br = new Vector2(1, 0);
             var big = Rect("Selected item", hud, br, new Vector2(-104, 246), Vector2.one * 112);
             Kit(big, UiKit.Style.SlotActive);
-            var holder = Rect("Art", big, Center, Vector2.zero, Vector2.one * 84);
+            var holder = Rect("Art", big, Center, Vector2.zero, Vector2.one * 94);
             bigArt = Stretched("Image", holder).gameObject.AddComponent<RawImage>();
             bigArt.raycastTarget = false;
             bigArt.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -905,7 +908,7 @@ namespace ProjectEcho
                 var art = ArtTexture(key);
                 if (art != null)
                 {
-                    var frame = Rect("Art", slot, Center, new Vector2(0, 2), Vector2.one * 62);
+                    var frame = Rect("Art", slot, Center, new Vector2(0, 2), Vector2.one * 72);
                     slotArts[i] = Stretched("Image", frame).gameObject.AddComponent<RawImage>();
                     slotArts[i].texture = art;
                     slotArts[i].raycastTarget = false;
