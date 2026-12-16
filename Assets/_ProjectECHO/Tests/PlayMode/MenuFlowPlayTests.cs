@@ -19,7 +19,7 @@ using Object = UnityEngine.Object;
 namespace ProjectEcho.Tests
 {
     /// <summary>Đi qua menu thật của scene Office bằng các nút uGUI: Sảnh → Arc → Cửa hàng → Túi đồ → Cài đặt → dịch vụ → vào chơi → tạm dừng → sảnh.</summary>
-    public sealed class MenuFlowPlayTests
+    public sealed partial class MenuFlowPlayTests
     {
         private const string Scene = "Office_Level01";
         private string saveDirectory;
@@ -508,25 +508,7 @@ namespace ProjectEcho.Tests
             player.Teleport(panel.position - panel.forward, panel.rotation);
             yield return null;
             yield return null;
-            Assert.That(player.interaction.Target, Is.SameAs(level.relay), "Phím F trước máy chủ phải chọn Data Relay.");
-            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
-            var background = InputSystem.settings.backgroundBehavior;
-            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            var keyboard = InputSystem.AddDevice<Keyboard>();
-            try
-            {
-                yield return null;
-                Assert.That(player.input.Interact.enabled, Is.True);
-                Assert.That(level.IsInRelayRange, Is.True);
-                yield return Press(keyboard, Key.F);
-            }
-            finally
-            {
-                InputSystem.RemoveDevice(keyboard);
-                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
-                InputSystem.settings.backgroundBehavior = background;
-            }
+            yield return PressInteract(level.relay);
             Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Transmitting));
             Assert.That(level.exit.State, Is.EqualTo(ExitGateState.Locked));
             var gate = level.exit.transform;
@@ -554,7 +536,39 @@ namespace ProjectEcho.Tests
             Assert.That(level.exit.openIndicator.activeSelf, Is.True);
             Assert.That(ExitRouteLength(), Is.LessThan(3.1f), "Từ sảnh phải đi thẳng qua cổng đã mở.");
             Assert.That(game.State.Current, Is.EqualTo(GameState.Playing));
-            player.Teleport(approach, gate.rotation);
+            WalkThroughLobbyGate(approach);
+        }
+
+        private IEnumerator PressInteract(Interactable target)
+        {
+            var level = game.level;
+            var player = level.player;
+            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                yield return null;
+                Assert.That(player.input.Interact.enabled, Is.True);
+                Assert.That(player.interaction.Target, Is.SameAs(target), target.name);
+                if (target == level.relay) Assert.That(level.IsInRelayRange, Is.True);
+                yield return Press(keyboard, Key.F);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+                InputSystem.settings.backgroundBehavior = background;
+            }
+        }
+
+        private void WalkThroughLobbyGate(Vector3 approach)
+        {
+            var level = game.level;
+            var player = level.player;
+            player.Teleport(approach, level.exit.transform.rotation);
             Assert.That(level.IsInRelayRange, Is.False, "Sảnh phải nằm ngoài vùng truyền của phòng máy chủ.");
             Assert.That(level.IsAtExit, Is.False);
             for (int i = 0; i < 14 && !level.IsAtExit; i++)
