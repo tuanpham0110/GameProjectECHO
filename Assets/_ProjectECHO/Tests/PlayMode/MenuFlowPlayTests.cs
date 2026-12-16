@@ -311,6 +311,66 @@ namespace ProjectEcho.Tests
             Assert.That(player.transform.position.y, Is.LessThan(0.15f));
         }
 
+        [UnityTest] public IEnumerator TayCannotCrossSwingingOrOpenDoorLeavesButCanUseTheGap()
+        {
+            game.OpenBriefing();
+            game.Select(Skill.BurstSprint);
+            game.StartRun();
+            game.level.hunter.enabled = false;
+            yield return null;
+            var player = game.level.player;
+            var motor = player.GetComponent<CharacterController>();
+            var doors = Object.FindObjectsByType<OfficeDoor>(FindObjectsSortMode.None);
+            var door = Array.Find(doors, d => d.name == "Server Room South Door");
+            door.startsOpen = false;
+            door.ResetRun();
+            Physics.SyncTransforms();
+            var leaves = Array.ConvertAll(door.visuals, v => v.GetComponentInChildren<Renderer>());
+            var closed = Array.ConvertAll(leaves, r => r.transform.rotation);
+            void CheckLeaves()
+            {
+                for (int i = 0; i < leaves.Length; i++)
+                {
+                    var leaf = leaves[i];
+                    Vector3 normal = leaf.transform.rotation * Quaternion.Inverse(closed[i]) * Vector3.back;
+                    Vector3 center = leaf.bounds.center;
+                    center.y = door.transform.position.y + 0.04f;
+                    player.Teleport(center - normal * 0.6f, Quaternion.LookRotation(normal));
+                    Physics.SyncTransforms();
+                    var flags = motor.Move(normal * 1.2f);
+                    Assert.That(flags.HasFlag(CollisionFlags.Sides), Is.True, leaf.name);
+                    Assert.That(Vector3.Dot(player.transform.position - center, normal), Is.LessThan(-0.2f), leaf.name);
+                }
+            }
+
+            door.swingSeconds = 1;
+            door.Interact(player);
+            yield return new WaitForSeconds(0.45f);
+            Assert.That(Quaternion.Angle(closed[0], leaves[0].transform.rotation), Is.InRange(20f, 85f));
+            CheckLeaves();
+            var approach = door.transform.position + new Vector3(0, 0.04f, 1);
+            player.Teleport(approach, Quaternion.identity);
+            yield return new WaitForSeconds(0.65f);
+            Assert.That(Quaternion.Angle(closed[0], leaves[0].transform.rotation), Is.EqualTo(door.swingAngle).Within(0.1f));
+            CheckLeaves();
+            player.Teleport(approach, Quaternion.LookRotation(Vector3.back));
+            Physics.SyncTransforms();
+            motor.Move(Vector3.back * 2);
+            Assert.That(player.transform.position.z, Is.LessThan(door.transform.position.z - 0.8f));
+
+            // Khi TAY đứng trong cung quét, cửa phải dừng rồi tiếp tục mở khi TAY lùi ra.
+            door.ResetRun();
+            door.swingSeconds = 0.1f;
+            player.Teleport(door.transform.position + new Vector3(0, 0.04f, -0.6f), Quaternion.identity);
+            Physics.SyncTransforms();
+            door.Interact(player);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(Quaternion.Angle(closed[0], leaves[0].transform.rotation), Is.LessThan(45f));
+            player.Teleport(approach, Quaternion.identity);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(Quaternion.Angle(closed[0], leaves[0].transform.rotation), Is.EqualTo(door.swingAngle).Within(0.1f));
+        }
+
         [UnityTest] public IEnumerator EmpFitsOpenOfficeDoorwaysAndKeepsTheDoorOpen()
         {
             game.OpenBriefing();
