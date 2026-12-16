@@ -751,7 +751,7 @@ namespace ProjectEcho
             evidenceToast.supportRichText = false;
             evidenceToast.verticalOverflow = VerticalWrapMode.Truncate;
 
-            captureBanner = Rect("Captured", hud, Center, new Vector2(0, 40), new Vector2(500, 110));
+            captureBanner = Rect("Captured", hud, new Vector2(0.5f, 0.22f), Vector2.zero, new Vector2(500, 110));
             var head = Panel(captureBanner, new Vector2(0.5f, 1), new Vector2(0, -33), new Vector2(500, 66), new Color(0.17f, 0.03f, 0.03f, 0.96f), new Color(1, 0.38f, 0.22f), 2);
             Image(Rect("Line L", head, Center, new Vector2(-185, -20), new Vector2(90, 2)), orange);
             Image(Rect("Line R", head, Center, new Vector2(185, -20), new Vector2(90, 2)), orange);
