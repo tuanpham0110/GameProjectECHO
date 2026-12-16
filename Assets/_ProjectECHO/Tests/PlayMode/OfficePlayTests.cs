@@ -634,6 +634,81 @@ namespace ProjectEcho.Tests
             Assert.That(game.Status, Does.Contain("Mất 2 dữ liệu").And.Contain("Đồng hồ vẫn chạy"));
         }
 
+        [Test] public void OnlyScannerHighlightsPickupsAndAttractsHunter()
+        {
+            StartRun();
+            var equipment = player.equipment;
+            var light = equipment.scannerLight = Child("Lamp", player.Eye).AddComponent<Light>();
+            light.type = LightType.Spot;
+            light.enabled = false;
+            var tier = hunterProfile.patrol;
+            var aim = player.view.transform.rotation;
+            var data = Child("Data", player.Eye + aim * new Vector3(3, 0, 5)).AddComponent<DataPickup>();
+            var item = Child("Item", player.Eye + aim * Vector3.forward * 4);
+            var part = item.AddComponent<MeshRenderer>();
+            var pickup = item.AddComponent<SupportPickup>();
+            level.interactions = new Interactable[] { data, pickup };
+            var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+            var background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            void Press(Key key, float seconds)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+                InputSystem.Update();
+                equipment.Tick(seconds, true);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                InputSystem.Update();
+            }
+            try
+            {
+                Press(Key.T, tuning.scannerExposure + 1);
+                Assert.That(light.enabled, Is.True);
+                Assert.That(light.intensity, Is.EqualTo(tuning.flashlightIntensity));
+                Assert.That(equipment.ScannerExposure, Is.Zero);
+                Assert.That(hunter.LastKnownPosition, Is.Null);
+                Assert.That(hunter.SightRange(tier), Is.EqualTo(tier.sight));
+                Assert.That(data.Glow, Is.Null);
+                Assert.That(part.HasPropertyBlock(), Is.False);
+
+                Press(Key.R, 1);
+                Assert.That(light.intensity, Is.EqualTo(tuning.scannerIntensity));
+                Assert.That(hunter.SightRange(tier), Is.EqualTo(tier.sight * hunterProfile.lightSightMultiplier));
+                Assert.That(data.Glow, Is.EqualTo(DataPickup.ScanGlow));
+                Assert.That(part.HasPropertyBlock(), Is.True);
+                player.view.transform.rotation = aim * Quaternion.Euler(60, 0, 0);
+                equipment.Tick(0.1f, true);
+                Assert.That(data.Glow, Is.Null);
+                Assert.That(part.HasPropertyBlock(), Is.False);
+
+                player.view.transform.rotation = aim;
+                var wall = Child("Wall", player.Eye + aim * Vector3.forward * 2).AddComponent<BoxCollider>();
+                Physics.SyncTransforms();
+                equipment.Tick(0.1f, true);
+                Assert.That(part.HasPropertyBlock(), Is.False);
+                Assert.That(data.Glow, Is.EqualTo(DataPickup.ScanGlow));
+                wall.enabled = false;
+                equipment.Tick(0.1f, true);
+                Assert.That(part.HasPropertyBlock(), Is.True);
+                Press(Key.T, 0.1f);
+                Assert.That(data.Glow, Is.Null);
+                Assert.That(part.HasPropertyBlock(), Is.False);
+                Assert.That(equipment.ScannerCooldown, Is.Positive);
+                Press(Key.R, 0.1f);
+                Assert.That(equipment.ScannerOn, Is.False);
+                Assert.That(light.enabled, Is.True);
+                equipment.Tick(0.1f, false);
+                Assert.That(light.enabled, Is.False);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+                InputSystem.settings.backgroundBehavior = background;
+            }
+        }
+
         [Test] public void ScannerSignalsAtTwentySecondsAndCannotBypassCooldown()
         {
             StartRun();

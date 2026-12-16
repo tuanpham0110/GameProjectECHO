@@ -483,11 +483,13 @@ namespace ProjectEcho
             float exposure = equipment.ScannerExposure / Mathf.Max(0.01f, tuning.scannerExposure);
             scannerFill.anchorMax = new Vector2(Mathf.Clamp01(exposure), 1);
             scannerFill.GetComponent<Image>().color = exposure > 0.75f ? red : equipment.ScannerOn ? cyan : muted;
-            scannerIcon.color = equipment.ScannerOn ? cyan : muted;
-            // Tên hiển thị "Đèn pin" theo GDD 2.2.3.2 và mockup (UI tr. 16, 21, 33); trong code vẫn gọi là Scanner.
-            scannerLabel.text = equipment.ScannerCooldown > 0 ? $"ĐÈN PIN · HỒI {Mathf.CeilToInt(equipment.ScannerCooldown)}s"
-                : equipment.ScannerSignalled ? "ĐÈN PIN · ĐÃ PHÁT SÓNG" : equipment.ScannerOn ? "ĐÈN PIN · BẬT" : "ĐÈN PIN · TẮT";
-            scannerLabel.color = equipment.ScannerSignalled ? red : equipment.ScannerOn ? ink : muted;
+            scannerIcon.color = equipment.ScannerOn ? cyan : equipment.FlashlightOn ? ink : muted;
+            string lamp = equipment.FlashlightOn ? "SOI" : "TẮT";
+            scannerLabel.text = equipment.ScannerSignalled ? "QUÉT · ĐÃ PHÁT SÓNG"
+                : equipment.ScannerOn ? $"QUÉT · PHÁT SÓNG {Mathf.CeilToInt(equipment.ScannerSignalIn)}s"
+                : equipment.ScannerCooldown > 0 ? $"{lamp} · HỒI QUÉT {Mathf.CeilToInt(equipment.ScannerCooldown)}s"
+                : $"{lamp} · [R] QUÉT";
+            scannerLabel.color = equipment.ScannerSignalled ? red : equipment.FlashlightOn ? ink : muted;
         }
 
         private void UpdateItems()
