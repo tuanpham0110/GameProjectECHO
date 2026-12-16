@@ -439,6 +439,20 @@ namespace ProjectEcho.Tests
                         "Assets/_ProjectECHO/Art/Environments/Office/Map office (Tong hop).fbx"), Is.True);
                     Assert.That(OfficeLevelTools.Components<MeshCollider>(scene).Count(), Is.GreaterThan(0));
                     Assert.That(OfficeLevelTools.Components<DataRelay>(scene).Count(), Is.EqualTo(1));
+                    var lobby = OfficeLevelTools.Components<Transform>(scene).Single(t => t.name == OfficeProps.LobbyConsole);
+                    var original = OfficeLevelTools.Components<Transform>(scene).Single(t => t.name == OfficeLook.RelaySource);
+                    Assert.That(original.gameObject.activeInHierarchy, Is.False);
+                    var center = original.GetComponent<Renderer>().bounds.center;
+                    Assert.That(Vector3.ProjectOnPlane(lobby.position - center, Vector3.up).magnitude, Is.LessThan(0.01f));
+                    Assert.That(lobby.GetComponentsInChildren<Interactable>(), Is.Empty);
+                    Assert.That(lobby.GetComponent<BoxCollider>().enabled, Is.True);
+                    var parts = lobby.GetComponentsInChildren<MeshFilter>();
+                    Assert.That(parts.Length, Is.EqualTo(5));
+                    foreach (var part in parts)
+                    {
+                        Assert.That(part.sharedMesh.name, Is.EqualTo("Relay " + part.name));
+                        Assert.That(part.GetComponent<Renderer>().sharedMaterial, Is.Not.Null);
+                    }
                     var panel = level.relay.transform;
                     var pose = OfficeLevelTools.Layout(OfficeLevelTools.Office).relay;
                     Assert.That(Vector3.Distance(panel.position, pose.position + Vector3.up * 0.02f), Is.LessThan(0.01f));

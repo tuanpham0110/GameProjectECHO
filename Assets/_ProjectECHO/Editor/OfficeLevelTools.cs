@@ -243,6 +243,7 @@ namespace ProjectEcho.Editor
             if (model == null) throw new InvalidOperationException($"Project ECHO: Không tìm thấy model '{layout.modelName}' trong {layout.modelFolder}.");
             var instance = ModelInstance(environment, model);
             int colliders = BuildCollision(instance, layout, target);
+            if (target == Office) OfficeProps.PlaceLobbyConsole(environment, instance);
             BuildBoundary(environment, layout);
             ApplyInteriorLighting();
             OfficeLighting.Apply(environment, instance);

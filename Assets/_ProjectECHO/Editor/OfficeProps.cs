@@ -282,6 +282,49 @@ namespace ProjectEcho.Editor
             box.size = size;
         }
 
+        // Máy cũ hiển thị biểu đồ tại vị trí máy tím trong sảnh. Chỉ máy tím ở phòng server nhận dữ liệu.
+        internal const string LobbyConsole = "Lobby console";
+
+        internal static void PlaceLobbyConsole(Transform environment, Transform model)
+        {
+            var source = model.Find(OfficeLook.RelaySource).GetComponent<Renderer>().bounds;
+            var root = environment.Find(LobbyConsole);
+            if (root == null)
+            {
+                root = new GameObject(LobbyConsole).transform;
+                root.SetParent(environment, false);
+            }
+            root.SetPositionAndRotation(new Vector3(source.center.x, source.min.y, source.center.z), Quaternion.Euler(0, -90, 0));
+            var look = Reset(root);
+            // Máy quay mặt ra hành lang (+X), vừa bề ngang vị trí cũ.
+            look.localScale = new Vector3(source.size.z / 1.28f, 1.5f, 1.5f);
+            void Add(string part, string material)
+            {
+                var node = new GameObject(part);
+                node.transform.SetParent(look, false);
+                node.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{Folder}/Relay {part}.asset")
+                    ?? throw new InvalidOperationException($"Thiếu mesh máy sảnh: {part}");
+                var renderer = node.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/Prop {material}.mat")
+                    ?? throw new InvalidOperationException($"Thiếu vật liệu máy sảnh: {material}");
+                renderer.receiveGI = ReceiveGI.LightProbes;
+                GameObjectUtility.SetStaticEditorFlags(node, StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic);
+            }
+            Add("Frame", "gunmetal");
+            Add("Casing", "navy steel");
+            Add("Indicators", "magenta glow");
+            Add("Vents", "cyan glow");
+            Add("Screen", "relay screen");
+            var screen = look.Find("Screen");
+            var tilt = Quaternion.Euler(25, 0, 0);
+            screen.SetLocalPositionAndRotation(new Vector3(0, 0.86f, -0.28f) + tilt * Vector3.back * 0.048f, tilt);
+            screen.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var box = root.gameObject.AddComponent<BoxCollider>();
+            box.size = new Vector3(source.size.z, 1.86f, 0.98f);
+            box.center = Vector3.up * (box.size.y * 0.5f);
+        }
+
         internal static void BuildExit(Transform root)
         {
             var exit = root.GetComponent<ExitGate>();
