@@ -166,7 +166,13 @@ namespace ProjectEcho.Editor
             Bake(scene);
         }
 
-        /// <summary>Gọi từ dòng lệnh: <c>-executeMethod ProjectEcho.Editor.OfficeLook.BakeBatch</c>.</summary>
+        /// <summary>Dựng lại Office rồi bake. Dùng BakeBatch riêng nếu chỉ cần cập nhật ánh sáng.</summary>
+        public static void RebuildAndBake()
+        {
+            OfficeLevelTools.BuildVerticalSlice();
+            BakeBatch();
+        }
+
         public static void BakeBatch()
         {
             var scene = EditorSceneManager.OpenScene(OfficeLevelTools.ScenePath, OpenSceneMode.Single);
@@ -192,7 +198,7 @@ namespace ProjectEcho.Editor
                     // Mixed: phần trực tiếp vẫn realtime như trước, phần dội bake vào probe. Ánh sáng dội nhân lên để bù phần nền đều
                     // (ambient) không còn chiếu vào trong nhà kín khi dùng probe.
                     light.lightmapBakeType = LightmapBakeType.Mixed;
-                    light.bounceIntensity = fill ? 1.6f : 2.2f;
+                    light.bounceIntensity = fill ? 1.1f : 1.5f;
                     if (fill) baked++; else mixed++;
                     EditorUtility.SetDirty(light);
                 }
@@ -205,7 +211,7 @@ namespace ProjectEcho.Editor
                 if (light.type is not (LightType.Rectangle or LightType.Disc)) continue;
                 light.enabled = true;
                 light.lightmapBakeType = LightmapBakeType.Baked;
-                light.intensity = Mathf.Clamp(0.6f * Mathf.Sqrt(Mathf.Max(0, Original(light))), 1.5f, 10f);
+                light.intensity = Mathf.Clamp(0.4f * Mathf.Sqrt(Mathf.Max(0, Original(light))), 1f, 6.5f);
                 light.bounceIntensity = 1.5f;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(light);
                 area++;
@@ -219,6 +225,7 @@ namespace ProjectEcho.Editor
             AssignBakingSet(scene);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             bool ok = Lightmapping.Bake();
+            if (!ok) throw new InvalidOperationException("Office lighting bake failed.");
             Debug.Log($"[map] Office lighting baked={ok} in {clock.Elapsed.TotalSeconds:0} s — {mixed} mixed, {baked} mixed fill, {area} baked area, {bounce} baked bounce, {probes} reflection probes");
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -263,7 +270,7 @@ namespace ProjectEcho.Editor
                 light.transform.position = new Vector3(centre.x, Mathf.Max(floor.point.y + 1.8f, ceiling.point.y - 0.5f), centre.z);
                 light.type = LightType.Point;
                 light.color = new Color(0.55f, 0.66f, 0.86f);
-                light.intensity = 1.6f;
+                light.intensity = 1.05f;
                 light.range = 8;
                 light.shadows = LightShadows.Soft;
                 light.lightmapBakeType = LightmapBakeType.Baked;
@@ -328,7 +335,7 @@ namespace ProjectEcho.Editor
             settings.indirectSampleCount = 512;
             settings.environmentSampleCount = 256;
             settings.maxBounces = 3;
-            settings.indirectScale = 2f;
+            settings.indirectScale = 1.4f;
             // Unity 6 không còn tự bake (autoGenerate đã lỗi thời): chỉ bake khi chạy Bake Office Lighting.
             EditorUtility.SetDirty(settings);
             Lightmapping.lightingSettings = settings;
