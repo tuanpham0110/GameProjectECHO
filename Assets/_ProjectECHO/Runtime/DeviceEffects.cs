@@ -6,7 +6,11 @@ namespace ProjectEcho
     {
         public AnimatedModel emp, stun, smoke, decoy;
         public GameObject decoyDisc;
-        public Transform empModel, grenadeModel;
+        public Transform grenadeModel;
+
+        // Cùng tỉ lệ và điểm đặt cho thân Bay ở trạng thái chờ và toàn bộ FBX khi kích hoạt.
+        internal const float EmpGroundOffset = 0.08f;
+        private static float EmpScale(PlayerTuning tuning) => tuning.empRadius / 4.85f;
 
         // Tâm đĩa trong các bản xuất FBX nằm cách gốc khoảng 30 m.
         public static void CenterDisc(Transform disc, Renderer body)
@@ -14,8 +18,20 @@ namespace ProjectEcho
             disc.position += disc.parent.position - body.bounds.center;
         }
 
-        internal GameObject CreateVisual(SupportItem item, Transform parent)
+        internal GameObject CreateVisual(SupportItem item, Transform parent, PlayerTuning tuning)
         {
+            if (item == SupportItem.Emp)
+            {
+                var trap = new GameObject("Device").transform;
+                trap.SetParent(parent, false);
+                trap.localPosition = Vector3.down * EmpGroundOffset;
+                // Bay kế thừa góc xoay đổi trục từ gốc FBX.
+                trap.localRotation = emp.model.transform.localRotation;
+                trap.localScale = emp.model.transform.localScale * EmpScale(tuning);
+                Instantiate(emp.model.transform.Find("Bay"), trap, false).name = "Bay";
+                return trap.gameObject;
+            }
+
             if (item == SupportItem.Decoy)
             {
                 var disc = Instantiate(decoyDisc, parent, false);
@@ -27,7 +43,7 @@ namespace ProjectEcho
             // Chỉ lấy thân thiết bị. Đế và cột chiếu dành riêng cho vật phẩm chưa nhặt.
             var visual = new GameObject("Device");
             visual.transform.SetParent(parent, false);
-            foreach (Transform part in item == SupportItem.Emp ? empModel : grenadeModel)
+            foreach (Transform part in grenadeModel)
             {
                 if (part.name is "Pad" or "Accent pad" or "Accent projection") continue;
                 var mesh = Instantiate(part, visual.transform, false);
@@ -53,7 +69,7 @@ namespace ProjectEcho
             effect.position = device.transform.position;
             float scale = device.Item switch
             {
-                SupportItem.Emp => tuning.empRadius / 4.85f,
+                SupportItem.Emp => EmpScale(tuning),
                 SupportItem.Stun => tuning.stunRadius / 4.55f,
                 SupportItem.Smoke => tuning.smokeRadius / 3f,
                 _ => 1
@@ -63,7 +79,7 @@ namespace ProjectEcho
             var rig = model.Create(effect);
             if (device.Item == SupportItem.Decoy)
                 CenterDisc(rig.transform, rig.transform.Find("Hologram").GetComponent<Renderer>());
-            if (device.Item == SupportItem.Emp) effect.position -= Vector3.up * 0.08f;
+            if (device.Item == SupportItem.Emp) effect.position -= Vector3.up * EmpGroundOffset;
             float duration = device.Item == SupportItem.Smoke ? tuning.smokeSeconds : model.clip.length;
             effect.gameObject.AddComponent<DeviceAnimation>().Play(rig, model, duration, device.Item == SupportItem.Decoy);
         }
