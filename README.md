@@ -29,7 +29,7 @@ Sau khi đổi bản đồ hoặc đèn, chạy **Tools > Project ECHO > Bake Of
 .\ProjectECHO.exe -echoVerify -logFile verify.log
 ```
 
-Chế độ này cần GPU, dùng hồ sơ tạm và tự thoát. Tìm `[verify] PASS` trong log sau khi cả bốn hiệu ứng, hai nhân vật trong cảnh bắt, camera thấp và hồi sinh đều đạt. Ảnh kiểm tra được ghi vào thư mục làm việc với tên `verify-office.png` và `verify-capture.png`.
+Chế độ này cần GPU, dùng hồ sơ tạm và tự thoát. Tìm `[verify] PASS` trong log sau khi cả bốn hiệu ứng, hai nhân vật trong cảnh bắt, camera thấp và hồi sinh đều đạt. Ảnh kiểm tra được ghi vào thư mục làm việc với tên `verify-*.png`, gồm phòng server, Relay, sảnh, bẫy trước khi kích hoạt, từng hiệu ứng và cảnh bắt.
 
 ### Đo hiệu năng Office
 

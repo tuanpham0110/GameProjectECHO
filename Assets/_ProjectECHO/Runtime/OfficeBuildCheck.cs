@@ -94,6 +94,18 @@ namespace ProjectEcho
             }
         }
 
+        private static void SnapshotAt(Camera camera, Vector3 eye, Vector3 aim, string file)
+        {
+            var view = camera.transform;
+            view.GetPositionAndRotation(out var position, out var rotation);
+            try
+            {
+                view.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye));
+                Snapshot(camera, file);
+            }
+            finally { view.SetPositionAndRotation(position, rotation); }
+        }
+
         private IEnumerator Start()
         {
             yield return null;
@@ -110,21 +122,37 @@ namespace ProjectEcho
             Require(game.State.Current == GameState.Playing, "Office started");
             var camera = level.GetComponent<CaptureSequence>().output;
             Snapshot(camera, "verify-office.png");
-            Require(agent.Warp(origin), "Hunter on NavMesh");
+            var panel = level.relay.transform;
+            level.player.Teleport(panel.position - panel.forward * 1.6f, panel.rotation);
+            yield return new WaitForSeconds(0.6f);
+            Snapshot(camera, "verify-server.png");
+            level.player.Teleport(level.playerSpawn.position, level.playerSpawn.rotation);
+            yield return new WaitForSeconds(0.6f);
+            SnapshotAt(camera, panel.position - panel.forward * 2.5f + Vector3.up * 1.45f,
+                panel.position + Vector3.up, "verify-relay.png");
+            SnapshotAt(camera, level.exit.transform.position + new Vector3(3.5f, 2.5f, -2.8f),
+                level.exit.transform.position + new Vector3(0, 1.3f, -2), "verify-lobby.png");
+            var eye = origin + new Vector3(-4.8f, 2.65f, 0);
+            var aim = origin + Vector3.up * 1.35f;
             var tuning = level.player.tuning;
+            Require(agent.Warp(origin + Vector3.forward * 1.55f), "Hunter beside trap");
+            // Chờ từng hiệu ứng kết thúc để khói, choáng và EMP không che nhau trong ảnh.
             foreach (var item in new[] { SupportItem.Emp, SupportItem.Stun, SupportItem.Smoke, SupportItem.Decoy })
             {
-                var position = item == SupportItem.Emp ? agent.transform.position + Vector3.up * 0.08f : origin + Vector3.up;
+                bool trap = item == SupportItem.Emp;
+                var position = origin + Vector3.up * (trap ? DeviceEffects.EmpGroundOffset : 1);
                 SupportDevice.Spawn(level, tuning, item, position, Vector3.zero);
+                if (trap) SnapshotAt(camera, eye, aim, "verify-placed.png");
+                yield return new WaitForSeconds(trap ? 0.35f : 1.05f);
+                var effect = FindFirstObjectByType<DeviceAnimation>();
+                Require(effect && effect.name == item + " effect", item + " active");
+                int pose = Pose(effect.transform);
+                yield return new WaitForSeconds(0.18f);
+                Require(effect && Pose(effect.transform) != pose, item + " animated");
+                if (item == SupportItem.Smoke) yield return new WaitForSeconds(0.8f);
+                SnapshotAt(camera, eye, aim, "verify-" + item + ".png");
+                if (item != SupportItem.Decoy) yield return new WaitUntil(() => !effect);
             }
-            yield return new WaitForSeconds(1.05f);
-            var effects = FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None);
-            Require(effects.Length == 4, "four device effects active");
-            var poses = Array.ConvertAll(effects, effect => Pose(effect.transform));
-            yield return new WaitForSeconds(0.18f);
-            for (int i = 0; i < effects.Length; i++)
-                Require(effects[i] && Pose(effects[i].transform) != poses[i], effects[i].name + " animated");
-            yield return new WaitForSeconds(tuning.smokeSeconds);
             game.Step(level.rules.spawnProtection);
             Require(game.TryCapture(), "capture started");
             yield return null;
