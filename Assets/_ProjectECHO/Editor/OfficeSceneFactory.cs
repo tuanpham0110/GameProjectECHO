@@ -127,6 +127,12 @@ namespace ProjectEcho.Editor
             }
             level.relay = Instance<DataRelay>("Data Relay", objectives, layout.relay.position + Vector3.up * 0.02f, MakeRelay);
             level.relay.transform.rotation = layout.relay.Rotation;
+            // Không cho dùng ghế bên cạnh làm bậc nhảy lên nóc máy. Tia tương tác vẫn tới màn hình.
+            var relayBody = level.relay.GetComponent<BoxCollider>();
+            var roof = new GameObject("Relay clearance") { layer = LayerMask.NameToLayer("Ignore Raycast") };
+            roof.transform.SetParent(level.relay.transform, false);
+            roof.transform.localPosition = relayBody.center + Vector3.up * (relayBody.size.y * 0.5f + 1.1f);
+            roof.AddComponent<BoxCollider>().size = new Vector3(relayBody.size.x, 2.2f, relayBody.size.z);
             level.exit = Instance<ExitGate>("Exit Gate", objectives, layout.exit.position + Vector3.up * 0.02f, MakeExit);
             level.exit.transform.rotation = layout.exit.Rotation;
             var supports = Node("Support items", objects);
