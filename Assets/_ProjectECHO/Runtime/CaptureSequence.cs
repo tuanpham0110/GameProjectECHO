@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectEcho
@@ -11,6 +12,7 @@ namespace ProjectEcho
         public AnimatedModel hunter;
         public AnimatedModel tay;
 
+        private readonly List<Renderer> hiddenDecoys = new();
         private Transform stage;
         private GameObject hunterRig, tayRig;
         private GameObject hunterVisual, tayVisual;
@@ -35,7 +37,7 @@ namespace ProjectEcho
             }
             // Theo nhịp nhấc lên và hạ xuống của cặp clip, giữ chân máy sát sàn.
             float lift = Mathf.SmoothStep(0, 1, progress * 4) * Mathf.SmoothStep(0, 1, (0.75f - progress) * 5);
-            Vector3 focus = stage.TransformPoint(0, 1.22f + 0.46f * lift, 0.55f);
+            Vector3 focus = stage.TransformPoint(0, 1.22f + 0.22f * lift, 0.55f);
             output.fieldOfView = 64;
             output.transform.SetPositionAndRotation(cameraPosition, Quaternion.LookRotation(focus - cameraPosition));
         }
@@ -63,6 +65,18 @@ namespace ProjectEcho
             if (direction.sqrMagnitude < 0.01f) direction = level.hunter.transform.forward;
             PlaceStage(origin, Quaternion.LookRotation(direction));
             cameraPosition = FindView();
+            // Hologram có thể nằm ngay giữa hai rig. Chỉ ẩn hình trong cảnh bắt, giữ nguyên tín hiệu mồi.
+            var center = stage.TransformPoint(0, 1, 0.55f);
+            foreach (var device in FindObjectsByType<SupportDevice>(FindObjectsSortMode.None))
+            {
+                if (device.Item != SupportItem.Decoy) continue;
+                foreach (var mesh in device.GetComponentsInChildren<Renderer>())
+                {
+                    if (mesh.forceRenderingOff || mesh.bounds.SqrDistance(center) > 1.5f) continue;
+                    mesh.forceRenderingOff = true;
+                    hiddenDecoys.Add(mesh);
+                }
+            }
         }
 
         // Khoảng trống cho cả hai rig, kể cả khi Hunter nhấc TAY lên. Chỉ dời
@@ -127,6 +141,9 @@ namespace ProjectEcho
         private void End()
         {
             if (!Showing) return;
+            foreach (var mesh in hiddenDecoys)
+                if (mesh != null) mesh.forceRenderingOff = false;
+            hiddenDecoys.Clear();
             stage.gameObject.SetActive(false);
             if (hunterVisual != null) hunterVisual.SetActive(true);
             if (tayVisual != null) tayVisual.SetActive(true);
