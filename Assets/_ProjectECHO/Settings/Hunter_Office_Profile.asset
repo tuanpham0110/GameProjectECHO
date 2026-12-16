@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::ProjectEcho.HunterProfile
   patrol:
     patrolSpeed: 1.5
-    chaseSpeed: 3.8
+    chaseSpeed: 1.85
     sight: 8
     angle: 90
     hearing: 0
@@ -22,7 +22,7 @@ MonoBehaviour:
     searchSeconds: 3
   search:
     patrolSpeed: 1.8
-    chaseSpeed: 4.3
+    chaseSpeed: 2.1
     sight: 8
     angle: 110
     hearing: 0

@@ -363,7 +363,9 @@ namespace ProjectEcho.Tests
             Assert.That(hunter.Runs, Is.EqualTo(runs));
             var tier = hunterProfile.ForLevel(threat);
             Assert.That(agent.speed, Is.EqualTo(tier.chaseSpeed).Within(0.001f));
-            Assert.That(agent.speed, Is.GreaterThan(tuning.forwardSpeed));
+            Assert.That(agent.speed, Is.GreaterThan(tier.patrolSpeed));
+            if (runs) Assert.That(agent.speed, Is.GreaterThan(tuning.sprintSpeed));
+            else Assert.That(agent.speed, Is.LessThan(tuning.forwardSpeed));
             player.Teleport(hunter.transform.position + Vector3.back * 15, Quaternion.identity);
             hunter.Step(0.01f);
             Assert.That(agent.speed, Is.EqualTo(tier.patrolSpeed).Within(0.001f));
