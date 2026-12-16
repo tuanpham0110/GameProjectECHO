@@ -45,9 +45,8 @@ namespace ProjectEcho.Editor
                 // Lá chậu cây cạnh cửa phụ phòng họp chặn TAY ở (-3,3; 0,2) dù NavMesh coi là đi được (playtest 2026-11-22).
                 "faceted leaf", "Plant stem" };
 
-            // Sảnh lễ tân (logo AETHER) là điểm xâm nhập; Hunter khởi động ở dải trống phía bắc phòng server.
-            // Dải sàn bên ngoài tường bao không có cửa nối vào tòa nhà nên không đặt gameplay ở đó.
-            layout.playerSpawn = new LevelLayout.Pose(-12, -38.5f, 0);
+            // Mũi tên trên sàn dẫn từ cửa sau vào khu làm việc theo hướng +X.
+            layout.playerSpawn = new LevelLayout.Pose(-20.5f, -18.67f, 90);
             layout.hunterSpawn = new LevelLayout.Pose(24.5f, -9.8f, 270);
             // Data Relay ở khu trống phía nam phòng server (rack + đèn ServerRed); màn hình quay về lối vào phía bắc.
             layout.relay = new LevelLayout.Pose(23.2f, -28.6f, 180);

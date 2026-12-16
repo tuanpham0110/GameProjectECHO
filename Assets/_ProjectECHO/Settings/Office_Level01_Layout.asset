@@ -34,8 +34,8 @@ MonoBehaviour:
   - faceted leaf
   - Plant stem
   playerSpawn:
-    position: {x: -12, y: 0, z: -38.5}
-    yaw: 0
+    position: {x: -20.5, y: 0, z: -18.67}
+    yaw: 90
   hunterSpawn:
     position: {x: 24.5, y: 0, z: -9.8}
     yaw: 270
