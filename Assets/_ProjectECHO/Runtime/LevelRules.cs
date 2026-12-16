@@ -34,7 +34,7 @@ namespace ProjectEcho
         public Skill[] playtestSkills = Array.Empty<Skill>();
         public Skill completionUnlock = Skill.BurstSprint;
         [Tooltip("Mô tả vị trí Relay trong briefing và HUD.")] public string relayLocation = "phía nam phòng server";
-        [Tooltip("Mô tả vị trí cổng thoát trong briefing và HUD.")] public string exitLocation = "sảnh lễ tân, logo AETHER";
+        [Tooltip("Mô tả vị trí cổng thoát trong briefing và HUD.")] public string exitLocation = "sảnh hành lang, cổng laser";
 
         public int GetThreat(int validData)
         {

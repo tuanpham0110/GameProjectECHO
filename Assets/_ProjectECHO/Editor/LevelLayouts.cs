@@ -48,10 +48,10 @@ namespace ProjectEcho.Editor
             // Mũi tên trên sàn dẫn từ cửa sau vào khu làm việc theo hướng +X.
             layout.playerSpawn = new LevelLayout.Pose(-20.5f, -18.67f, 90);
             layout.hunterSpawn = new LevelLayout.Pose(24.5f, -9.8f, 270);
-            // Data Relay ở khu trống phía nam phòng server (rack + đèn ServerRed); màn hình quay về lối vào phía bắc.
-            layout.relay = new LevelLayout.Pose(23.2f, -28.6f, 180);
-            // Cổng thoát ở khe 3,5 m giữa sảnh và phòng phía tây nam, đi qua theo hướng nam.
-            layout.exit = new LevelLayout.Pose(-15.9f, -40.4f, 180);
+            // Đặt màn hình Relay thẳng với lối đi giữa hai dãy rack ở phía nam phòng server.
+            layout.relay = new LevelLayout.Pose(21.82f, -28.6f, 180);
+            // Cổng laser chắn hành lang phía tây sảnh, lối thoát theo hướng −X.
+            layout.exit = new LevelLayout.Pose(-17.3f, -38.08f, 270);
 
             Vector3[] data =
             {
