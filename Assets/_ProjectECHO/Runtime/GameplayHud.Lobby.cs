@@ -941,7 +941,7 @@ namespace ProjectEcho
         /// </summary>
         private static string ItemArt(string icon) => icon switch
         {
-            "emp" => "item_emp", "stun" => "item_stun", "smoke" => "item_smoke", "armor" => "item_armor", "scanner" => "item_flash", _ => null
+            "emp" => "item_emp", "stun" => "item_stun", "decoy" => "item_decoy", "smoke" => "item_smoke", "armor" => "item_armor", "scanner" => "item_flash", _ => null
         };
 
         private void BagItems(RectTransform panel, PlayerTuning tuning)
