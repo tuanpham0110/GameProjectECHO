@@ -369,6 +369,21 @@ namespace ProjectEcho.Tests
             Assert.That(agent.speed, Is.EqualTo(tier.patrolSpeed).Within(0.001f));
         }
 
+        [Test] public void CannotStartOrFinishTransmissionFromRelayRoof()
+        {
+            StartRun();
+            FillData();
+            var roof = level.relay.transform.position + Vector3.up * 1.88f;
+            player.Teleport(roof, Quaternion.identity);
+            game.BeginRelay();
+            Assert.That(game.Mission.Relay, Is.EqualTo(RelayState.Idle));
+            player.Teleport(level.relay.transform.position, Quaternion.identity);
+            game.BeginRelay();
+            player.Teleport(roof, Quaternion.identity);
+            game.Step(rules.relaySeconds);
+            Assert.That(game.Mission.RelayProgress, Is.Zero);
+        }
+
         [Test] public void HunterCatchesJumpingTayInHorizontalRange()
         {
             StartRun();

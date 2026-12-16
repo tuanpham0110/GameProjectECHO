@@ -21,7 +21,15 @@ namespace ProjectEcho
         public Interactable[] interactions;
 
         public event Action<Vector3, float> Noise;
-        public bool IsInRelayRange => (player.transform.position - relay.transform.position).sqrMagnitude <= rules.relayRadius * rules.relayRadius;
+        public bool IsInRelayRange
+        {
+            get
+            {
+                var offset = player.transform.position - relay.transform.position;
+                // Vùng truyền ở sàn quanh máy, kể cả khi nhảy từ sàn, không tính nóc máy.
+                return offset.y <= player.tuning.jumpHeight + 0.1f && offset.sqrMagnitude <= rules.relayRadius * rules.relayRadius;
+            }
+        }
         /// <summary>TAY đã vào lối thoát của cổng (điều kiện Extraction duy nhất, dùng chung cho tự thoát và F).</summary>
         public bool IsAtExit => exit.HasEntered(player.transform.position);
 
