@@ -195,7 +195,7 @@ namespace ProjectEcho
                 HunterPerception.HasSight(Eye, transform.forward, level.player.Eye, SightRange(tier), tier.angle, Obstacles);
         }
 
-        /// <summary>GDD 2.4.1.2: đèn pin đang bật làm TAY lộ diện từ xa hơn (<see cref="HunterProfile.lightSightMultiplier"/>).</summary>
+        /// <summary>Chỉ chế độ quét làm TAY lộ diện từ xa hơn.</summary>
         internal float SightRange(HunterTier tier) =>
             tier.sight * (level.player.equipment != null && level.player.equipment.ScannerOn ? profile.lightSightMultiplier : 1);
 

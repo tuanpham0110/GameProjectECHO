@@ -258,10 +258,11 @@ namespace ProjectEcho.Editor
                 Paint("TAY suit", new Color(0.19f, 0.48f, 0.58f)), PrimitiveType.Capsule, false).GetComponent<Renderer>();
             var light = Node("Scanner", root.transform, new Vector3(0.22f, 1.38f, 0.28f)).gameObject.AddComponent<Light>();
             light.type = LightType.Spot;
-            light.color = new Color(0.3f, 0.92f, 1);
-            light.range = 9;
-            light.spotAngle = 50;
-            light.intensity = 4;
+            light.color = new Color(1, 0.96f, 0.87f);
+            light.range = player.tuning.scannerRange;
+            light.spotAngle = player.tuning.scannerAngle;
+            light.innerSpotAngle = light.spotAngle * 0.6f;
+            light.intensity = player.tuning.flashlightIntensity;
             light.enabled = false;
             player.equipment.scannerLight = light;
             CharacterModels.AttachTay(player);

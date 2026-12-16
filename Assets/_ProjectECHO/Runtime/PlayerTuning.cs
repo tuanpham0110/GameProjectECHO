@@ -25,11 +25,13 @@ namespace ProjectEcho
         [Min(0.1f)] public float hideInteractionRange = 1.5f;
         [Tooltip("GDD 4.4.4: Scanner phát tín hiệu điện từ sau 20 giây quét liên tục.")]
         [Min(1)] public float scannerExposure = 20;
-        [Tooltip("Số giây chờ trước khi bật lại đèn. Đặt 0 để bỏ thời gian chờ.")]
+        [Tooltip("Số giây chờ trước khi quét lại. Đèn thường vẫn dùng được trong lúc chờ.")]
         [Min(0)] public float scannerCooldown = 2;
         [Tooltip("GDD chỉ nói \"phát tín hiệu\", không có bán kính.")]
         [Min(0.1f)] public float scannerSignalRadius = 15;
-        [Tooltip("Tầm chiếu của đèn Scanner (gán vào Light khi bắt đầu lượt). Tài liệu chưa quy định.")]
+        [Min(0)] public float flashlightIntensity = 48;
+        [Min(0)] public float scannerIntensity = 80;
+        [Tooltip("Tầm chiếu chung cho đèn thường và máy quét (m).")]
         [Min(0.5f)] public float scannerRange = 9;
         [Tooltip("Góc chiếu chung cho đèn thường và máy quét (độ).")]
         [Range(5, 120)] public float scannerAngle = 76;

@@ -14,6 +14,7 @@ namespace ProjectEcho
         public InputAction Hide { get; private set; }
         public InputAction Interact { get; private set; }
         public InputAction Ability { get; private set; }
+        public InputAction Flashlight { get; private set; }
         public InputAction Scanner { get; private set; }
         public InputAction UseItem { get; private set; }
         public InputAction SelectEmp { get; private set; }
@@ -37,7 +38,8 @@ namespace ProjectEcho
             Hide = Button("Hide", "c");
             Interact = Button("Interact", "f");
             Ability = Button("Ability", "e");
-            Scanner = Button("Scanner", "t");
+            Flashlight = Button("Flashlight", "t");
+            Scanner = Button("Scanner", "r");
             // GDD 2.2.3.2: Q dùng vật phẩm tự thân, phím số chọn vật phẩm.
             UseItem = Button("Use item", "q");
             SelectEmp = Button("Select EMP", "1");

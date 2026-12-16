@@ -42,7 +42,7 @@ namespace ProjectEcho
         [Min(0.1f)] public float captureRange = 1.5f;
         [Tooltip("\"vùng tấn công\" (GDD 4.3.6) chưa có số; 3 m là số tài liệu cũ. Đang đuổi và TAY trong bán kính này thì Hunter lao thẳng vào TAY.")]
         [Min(0.1f)] public float attackRange = 3;
-        [Tooltip("GDD 2.4.1.2: bật đèn pin (T) khiến Hunter dễ nhận biết TAY hơn nhưng không ghi số; ×1,5 tầm nhìn là số tạm, chờ chốt.")]
+        [Tooltip("Hệ số tăng tầm nhìn của Hunter khi TAY quét (R). Đèn thường (T) không làm tăng tầm nhìn.")]
         [Min(1)] public float lightSightMultiplier = 1.5f;
         [Min(0.1f)] public float eyeHeight = 1.85f;
         [Tooltip("Độ cao Hunter có thể với tay tới, không thay đổi tầm nhìn hay bán kính bắt ngang.")]

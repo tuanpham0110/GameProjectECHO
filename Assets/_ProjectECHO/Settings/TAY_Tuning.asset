@@ -27,6 +27,8 @@ MonoBehaviour:
   scannerExposure: 20
   scannerCooldown: 2
   scannerSignalRadius: 15
+  flashlightIntensity: 48
+  scannerIntensity: 80
   scannerRange: 9
   scannerAngle: 76
   crouchStepNoise: 2
