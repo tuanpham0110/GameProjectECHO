@@ -194,6 +194,16 @@ namespace ProjectEcho.Tests
             SupportDevice.Spawn(level, tuning, SupportItem.Emp, level.hunter.transform.position + Vector3.up * 0.08f, Vector3.zero);
             SupportDevice.Spawn(level, tuning, SupportItem.Stun, origin + Vector3.up, Vector3.zero);
             SupportDevice.Spawn(level, tuning, SupportItem.Smoke, origin + Vector3.up, Vector3.zero);
+            var devices = Object.FindObjectsByType<SupportDevice>(FindObjectsSortMode.None);
+            Assert.That(devices.Length, Is.EqualTo(3));
+            foreach (var device in devices)
+            {
+                var visual = device.transform.Find("Device");
+                Assert.That(visual.Find("Body"), Is.Not.Null);
+                Assert.That(visual.Find("Pad"), Is.Null);
+                Assert.That(visual.Find(device.Item == SupportItem.Emp ? "Accent glow" : "Accent cell"), Is.Not.Null);
+                Assert.That(visual.GetComponentsInChildren<Collider>(), Is.Empty);
+            }
             yield return new WaitForSeconds(1.25f);
             Assert.That(Object.FindObjectsByType<DeviceAnimation>(FindObjectsSortMode.None).Length, Is.EqualTo(3));
             Assert.That(SupportDevice.SmokeBlocks(origin, origin + Vector3.up), Is.True);
