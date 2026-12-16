@@ -85,7 +85,7 @@ namespace ProjectEcho
                 CenterDisc(rig.transform, rig.transform.Find("Hologram").GetComponent<Renderer>());
             if (device.Item == SupportItem.Emp) effect.position -= Vector3.up * EmpGroundOffset;
             float duration = device.Item == SupportItem.Smoke ? tuning.smokeSeconds : model.clip.length;
-            effect.gameObject.AddComponent<DeviceAnimation>().Play(rig, model, duration, device.Item == SupportItem.Decoy);
+            effect.gameObject.AddComponent<DeviceAnimation>().Play(rig, model, duration, device.Item);
         }
     }
 }
