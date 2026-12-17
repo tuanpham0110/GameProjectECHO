@@ -87,8 +87,17 @@ namespace ProjectEcho.Tests
         }
 #endif
 
+        private static void AssertInFrame(Camera camera, Vector3 point)
+        {
+            var screen = camera.WorldToViewportPoint(point);
+            Assert.That(screen.z, Is.GreaterThan(camera.nearClipPlane));
+            Assert.That(screen.x, Is.InRange(0f, 1f));
+            Assert.That(screen.y, Is.InRange(0f, 1f));
+        }
+
         private void AssertCaptureFeetOnFloor(Transform stage)
         {
+            var camera = game.level.GetComponent<CaptureSequence>().output;
             var left = Vector3.up * float.MaxValue;
             var right = left;
             var mesh = new Mesh();
@@ -111,6 +120,7 @@ namespace ProjectEcho.Tests
             foreach (var foot in new[] { left, right })
             {
                 Vector3 sole = stage.TransformPoint(foot);
+                AssertInFrame(camera, sole);
                 Assert.That(Physics.Raycast(sole + Vector3.up * 0.2f, Vector3.down, out var hit,
                     0.4f, game.level.worldMask, QueryTriggerInteraction.Ignore), Is.True);
                 Assert.That(sole.y - hit.point.y, Is.InRange(-0.012f, 0.003f),
@@ -145,6 +155,8 @@ namespace ProjectEcho.Tests
             Assert.That(camera.transform.forward.y, Is.GreaterThan(0.1f));
             var stage = level.transform.Find("Capture");
             Assert.That(stage.childCount, Is.EqualTo(2));
+            var cameraOffset = stage.InverseTransformPoint(camera.transform.position);
+            Assert.That(new Vector2(cameraOffset.x, cameraOffset.z).magnitude, Is.InRange(2.4f, 2.85f));
             AssertCaptureFeetOnFloor(stage);
             var hunterLight = camera.transform.Find("Capture Hunter light").GetComponent<Light>();
             Assert.That(hunterLight.enabled, Is.True);
@@ -161,6 +173,9 @@ namespace ProjectEcho.Tests
             game.Step(1.25f);
             yield return null;
             Assert.That(hip.position.y, Is.GreaterThan(start + 0.7f));
+            var head = Array.Find(hip.GetComponentsInChildren<Transform>(), t => t.name == "mixamorig:Head");
+            Assert.That(head, Is.Not.Null);
+            AssertInFrame(camera, head.position);
             AssertCaptureFeetOnFloor(stage);
             game.TogglePause();
             var held = hip.position;
