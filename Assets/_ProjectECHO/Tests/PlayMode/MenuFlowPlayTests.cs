@@ -142,7 +142,12 @@ namespace ProjectEcho.Tests
             Assert.That(level.playerSpawn.forward.x, Is.GreaterThan(0.99f));
             for (int i = 0; i < 8; i++) yield return null;
             var viewport = camera.WorldToViewportPoint(level.cameraView.Pivot);
-            Assert.That(Vector3.Distance(camera.transform.position, level.cameraView.Pivot), Is.EqualTo(2.05f).Within(0.03f));
+            Assert.That(Vector3.Distance(camera.transform.position, level.cameraView.Pivot), Is.EqualTo(1.75f).Within(0.03f));
+#if UNITY_EDITOR
+            var bounds = CharacterAnimationPlayTests.LocalMeshBounds(player.gameObject);
+            AssertInFrame(camera, player.transform.TransformPoint(bounds.center + Vector3.up * bounds.extents.y));
+            AssertInFrame(camera, player.transform.TransformPoint(bounds.center - Vector3.up * bounds.extents.y));
+#endif
             Assert.That(viewport.x, Is.EqualTo(0.5f).Within(0.02f));
             Assert.That(viewport.y, Is.EqualTo(0.5f).Within(0.03f));
             Assert.That(Resources.Load<Texture2D>("UI/Art/item_decoy"), Is.Not.Null);
