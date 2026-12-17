@@ -156,7 +156,7 @@ namespace ProjectEcho.Tests
             var stage = level.transform.Find("Capture");
             Assert.That(stage.childCount, Is.EqualTo(2));
             var cameraOffset = stage.InverseTransformPoint(camera.transform.position);
-            Assert.That(new Vector2(cameraOffset.x, cameraOffset.z).magnitude, Is.InRange(2.4f, 2.85f));
+            Assert.That(new Vector2(cameraOffset.x, cameraOffset.z - 0.55f).magnitude, Is.EqualTo(3.05f).Within(0.02f));
             AssertCaptureFeetOnFloor(stage);
             var hunterLight = camera.transform.Find("Capture Hunter light").GetComponent<Light>();
             Assert.That(hunterLight.enabled, Is.True);
