@@ -17,6 +17,8 @@ namespace ProjectEcho
         private static readonly Vector3 BodyCenter = new(0, 1.48f, 0.55f);
         private static readonly Vector3 BodyHalfSize = new(0.74f, 1.42f, 1.32f);
         private static readonly Vector3 TightHalfSize = new(0.38f, 1.27f, 0.92f);
+        private const float FocusZ = 0.35f;
+        private const float CameraDistance = 2.55f;
         private Transform stage;
         private Light hunterLight;
         private GameObject hunterRig, tayRig;
@@ -42,7 +44,7 @@ namespace ProjectEcho
             }
             // Theo nhịp nhấc lên và hạ xuống của cặp clip, giữ chân máy sát sàn.
             float lift = Mathf.SmoothStep(0, 1, progress * 4) * Mathf.SmoothStep(0, 1, (0.75f - progress) * 5);
-            Vector3 focus = stage.TransformPoint(0, 1.22f + 0.22f * lift, 0.55f);
+            Vector3 focus = stage.TransformPoint(0, 1.22f + 0.15f * lift, FocusZ);
             output.fieldOfView = 64;
             output.transform.SetPositionAndRotation(cameraPosition, Quaternion.LookRotation(focus - cameraPosition));
         }
@@ -187,21 +189,20 @@ namespace ProjectEcho
 
         private Vector3 FindView()
         {
-            Vector3 focus = stage.TransformPoint(0, 1.3f, 0.55f);
+            Vector3 focus = stage.TransformPoint(0, 1.3f, FocusZ);
             Vector3 best = focus;
             float longest = 0;
             // Thử hai bên trước rồi mới đến chính diện khi sát tường hoặc trong hành lang.
             foreach (float angle in new[] { 68f, -68f, 105f, -105f, 35f, -35f, 0, 180 })
             {
-                var offset = stage.TransformVector(Quaternion.Euler(0, angle, 0) * new Vector3(0, -1.04f, 3.05f));
-                float distance = offset.magnitude;
-                if (Physics.SphereCast(focus, 0.16f, offset.normalized, out var hit, distance,
+                var offset = stage.TransformVector(Quaternion.Euler(0, angle, 0) * new Vector3(0, -1.04f, CameraDistance));
+                if (!Physics.SphereCast(focus, 0.16f, offset.normalized, out var hit, offset.magnitude,
                         level.worldMask, QueryTriggerInteraction.Ignore))
-                    distance = Mathf.Max(0, hit.distance - 0.04f);
+                    return focus + offset;
+                float distance = Mathf.Max(0, hit.distance - 0.04f);
                 if (distance <= longest) continue;
                 best = focus + offset.normalized * distance;
                 longest = distance;
-                if (distance >= 3.1f * stage.localScale.x) break;
             }
             return best;
         }
